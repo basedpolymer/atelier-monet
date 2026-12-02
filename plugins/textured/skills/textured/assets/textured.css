@@ -329,7 +329,9 @@ kbd { padding: .05em .35em; border: 1px solid var(--trait); border-bottom-width:
 
 /*@ tableaux | <table\b */
 /* booktabs : \toprule, \midrule, \bottomrule ; légende en dessous */
-.tableau { overflow-x: auto; margin: 1.2em 0; }
+/* défilement en largeur seulement : overflow-x seul rend aussi overflow-y « auto », et un pixel d'arrondi sur la hauteur
+   du tableau faisait alors apparaître une barre verticale ; le pixel de marge intérieure garde le filet du bas */
+.tableau { overflow-x: auto; overflow-y: hidden; padding-bottom: 1px; margin: 1.2em 0; }
 table {
   border-collapse: collapse; margin: 0 auto; max-width: 100%; font-size: .94em; line-height: 1.38;
   border-top: 1.5px solid var(--encre); border-bottom: 1.5px solid var(--encre);
