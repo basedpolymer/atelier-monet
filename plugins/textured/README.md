@@ -8,7 +8,7 @@ Installation, dans une session Claude Code :
 
 ```
 /plugin marketplace add basedpolymer/atelier-monet
-/plugin install atelier@atelier-monet
+/plugin install atelier@monet
 ```
 
 Le skill et sa documentation sont dans [`skills/textured`](skills/textured) (README, SKILL.md, exemples). Une fois le
