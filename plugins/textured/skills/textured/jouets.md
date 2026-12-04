@@ -6,7 +6,7 @@ ne l'embarque que dans une page dont un script appelle `Cours.`.
 ## Squelette
 
 ```html
-<div class="jouet" id="jouet-dgm">
+<div class="jouet large" id="jouet-dgm">
 <h4>Titre du jouet, formules permises : \(\Delta g_m(\phi_2)\)</h4>
 <div class="commandes">
 <label>\(\chi_{12}\) <input type="range" data-k="chi" min="0.010" max="0.030" step="0.0005" value="0.022" data-fmt="4"><output></output></label>
@@ -44,7 +44,7 @@ Règles :
   garde un état à lui (point cliqué, graine) le remet à zéro en écoutant `j.addEventListener("cours:reinit", …)`.
 - Deux graphes côte à côte : `<div class="deux-graphes"><figure><canvas></canvas><figcaption>…</figcaption></figure>…</div>`.
   Des boutons dans les commandes : `<div class="ligne-boutons"><button type="button">Nouveau tirage</button></div>`.
-- Jouet plus large que la colonne : `<div class="jouet large">`.
+- Un jouet est large d'office (`<div class="jouet large">`, ou dans `::: large`) ; `<div class="jouet">` seul le garde dans la colonne.
 - Le titre s'écrit `<h4>` : `textured.py` lui donne le niveau de sa place (h3 sous une section `##`), et décale
   d'autant les titres écrits dans le jouet. Un libellé fait d'une formule (`\(k\)`) donne aussi son nom au curseur
   (`aria-label`, posé à la construction) ; un titre créé par le script du jouet prend le niveau du titre plus un.

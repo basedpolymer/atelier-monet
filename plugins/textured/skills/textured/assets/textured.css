@@ -360,7 +360,7 @@ figure img.cadre { border: 1px solid var(--trait); border-radius: 3px; }
 figure img { background: light-dark(transparent, #f4f1ea); border-radius: 2px; }
 figcaption { margin-top: .5em; font-size: .9em; line-height: 1.38; color: var(--doux); text-align: center; text-wrap: balance; }
 svg text { font-family: var(--sans); fill: currentColor; }
-.figures, .paire { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: 1em 1.4em; align-items: start; margin: 1.2em 0; }
+.figures, .paire { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: 1em 1.4em; align-items: start; margin-block: 1.2em; }
 .figures > figure, .paire > figure { margin: 0; }
 .cote { display: grid; grid-template-columns: minmax(0, 1fr) 15em; gap: 1.6em; align-items: start; }
 @media (max-width: 42em) { .cote { grid-template-columns: 1fr; } }
@@ -493,7 +493,7 @@ main .pied-nav a:hover { color: var(--doux); }
 
 /*@ jouets | class="(jouet|commandes|legende|verdict|lire)\b */
 /* figure interactive : cadre, curseurs, légende, lecture ; le script de la figure est fourni par la page */
-.jouet { margin: 1.5em 0; padding: .8em 1em 1em; border: 1px solid var(--jouet-bord); border-radius: 4px; background: var(--papier); }
+.jouet { margin-block: 1.5em; padding: .8em 1em 1em; border: 1px solid var(--jouet-bord); border-radius: 4px; background: var(--papier); }
 .jouet > :is(h2, h3, h4):first-child { margin: 0 0 .5em; font-size: 1em; color: var(--jouet-bord); }
 .jouet canvas, figure canvas { display: block; width: 100%; background: var(--papier); border: 1px solid var(--grille); border-radius: 3px; touch-action: pan-y; }
 .jouet > svg { display: block; height: auto; margin-inline: auto; }
