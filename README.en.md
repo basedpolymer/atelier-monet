@@ -31,14 +31,14 @@ In a Claude Code session:
 
 ```
 /plugin marketplace add basedpolymer/atelier-monet
-/plugin install atelier@atelier-monet
-/plugin install atelier-vitrail@atelier-monet
+/plugin install atelier@monet
+/plugin install atelier-vitrail@monet
 ```
 
 From a shell: `claude plugin marketplace add basedpolymer/atelier-monet`, then
-`claude plugin install atelier@atelier-monet`. In the desktop app, where `/plugin` does not run: + next to the input
+`claude plugin install atelier@monet`. In the desktop app, where `/plugin` does not run: + next to the input
 box, Plugins, Add marketplace with `basedpolymer/atelier-monet`, then Add plugin. Update with
-`/plugin marketplace update atelier-monet`.
+`/plugin marketplace update monet`.
 
 Each tool also installs without the plugin system; its README says how.
 
