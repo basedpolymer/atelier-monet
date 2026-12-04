@@ -40,7 +40,7 @@ En plugin, dans une session Claude Code :
 
 ```
 /plugin marketplace add basedpolymer/atelier-monet
-/plugin install textured@atelier-monet
+/plugin install atelier@atelier-monet
 ```
 
 Ou à la main, en skill personnel (macOS, Linux) :

@@ -41,7 +41,7 @@ As a plugin, in a Claude Code session:
 
 ```
 /plugin marketplace add basedpolymer/atelier-monet
-/plugin install textured@atelier-monet
+/plugin install atelier@atelier-monet
 ```
 
 Or by hand, as a personal skill (macOS, Linux):

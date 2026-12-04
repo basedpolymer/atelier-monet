@@ -8,9 +8,9 @@
   },
   "plugins": [
     {
-      "name": "textured",
+      "name": "atelier",
       "source": "./plugins/textured",
-      "description": "Documents, rapports et cours complets en HTML au style LaTeX (gabarit TeXtured) : formules, jouets interactifs, thème clair et sombre, PDF A4, couvertures."
+      "description": "Documents et cours HTML au style LaTeX (TeXtured) : formules, PDF A4, thème clair et sombre."
     },
     {
       "name": "atelier-vitrail",

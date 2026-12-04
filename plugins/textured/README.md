@@ -8,8 +8,8 @@ Installation, dans une session Claude Code :
 
 ```
 /plugin marketplace add basedpolymer/atelier-monet
-/plugin install textured@atelier-monet
+/plugin install atelier@atelier-monet
 ```
 
 Le skill et sa documentation sont dans [`skills/textured`](skills/textured) (README, SKILL.md, exemples). Une fois le
-plugin installé, demander à Claude « un rapport en TeXtured sur … » ou taper `/textured:textured`.
+plugin installé, demander à Claude « un rapport en TeXtured sur … » ou taper `/atelier:textured`.
