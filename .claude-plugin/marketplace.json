@@ -21,6 +21,11 @@
       "name": "atelier-vitrine",
       "source": "./plugins/atelier-vitrine",
       "description": "Un panneau à côté de l'agent dans le terminal (terminal-browser) : vitrine y affiche cours TeXtured, schémas, molécules, sites locaux et pages web, et l'agent sait quand s'en servir."
+    },
+    {
+      "name": "bun",
+      "source": "./plugins/bun",
+      "description": "bun d'abord : un hook refuse une première fois npx, node fichier.js, npm, yarn et pnpm en donnant la commande bun équivalente ; la même commande relancée passe."
     }
   ]
 }

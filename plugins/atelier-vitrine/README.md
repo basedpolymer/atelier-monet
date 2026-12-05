@@ -25,6 +25,17 @@ terminal (Rex, Ghostty, kitty, WezTerm, iTerm2, tmux…).
   hors d'un terminal (app de bureau), où il n'y a pas de panneau. Le texte revient après une compaction.
 - **Avec [textured](../textured/skills/textured)** : quand il est installé, le hook le recommande pour toute page à écrire
   (explication, cours, note), et `textured.py page.md --ouvrir` ouvre la page dans le panneau.
+- **`/tokens [jours]`** (ou `/atelier-vitrine:tokens`) : la consommation de Claude Code en page TeXtured dans le
+  panneau, d'après [ccusage](https://ccusage.com) (`bunx ccusage claude daily|session|monthly|blocks --json`) :
+  coût par jour sur 14 jours (graphique par famille de modèles et tableau), par modèle (cache lu, cache écrit, entrée,
+  sortie), par projet, les dix sessions les plus coûteuses (avec l'identifiant pour `claude --resume`) et le bloc de
+  5 h en cours (coût, rythme, projection). Montants au tarif de l'API, tels que ccusage les calcule ; la page dit où
+  part la consommation, le pourcentage réel des limites reste dans la barre d'état. La page est écrite dans
+  `~/.cache/atelier-vitrine/tokens/` (une seconde commande la recharge) ; la télémétrie de ccusage est coupée
+  (`CCUSAGE_TELEMETRY_DISABLED=1`). Il faut bun (ou, à défaut, npx), python3 et textured.
+  Autres machines : `VITRINE_TOKENS_HOTES="hote1 hote2"` (hôtes ssh joignables sans mot de passe, bun installé
+  là-bas ; shell Unix ou PowerShell) ajoute leurs sessions, avec la part de chaque machine. Couverture sur mesure :
+  `VITRINE_TOKENS_COUVERTURE=jetons` (par défaut), `cache`, `fenetre`, `flux` ou `non`.
 
 ## Sans panneau
 

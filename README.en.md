@@ -8,7 +8,8 @@ The skills and tools I use with my AI agents, gathered in a Claude Code plugin m
 |---|---|---|
 | [textured](plugins/textured/skills/textured) | skill | LaTeX-style HTML documents, reports and full courses: formulas, interactive figures, revision priorities, A4 PDF, covers; live example: [basedpolymer.eu/textured](https://basedpolymer.eu/textured/en) |
 | [atelier-vitrail](plugins/atelier-vitrail) | theme | Claude Code in Catppuccin colours (Latte by day, Frappé by night), over an animated ASCII background drawn afresh for each session |
-| [atelier-vitrine](plugins/atelier-vitrine) | command and hook | a panel next to the agent in the terminal ([terminal-browser](https://terminal-browser.sh)): the agent shows a TeXtured page, a diagram, a molecule or a local site there on its own; elsewhere, the browser of the computer you sit at |
+| [atelier-vitrine](plugins/atelier-vitrine) | command, skill and hook | a panel next to the agent in the terminal ([terminal-browser](https://terminal-browser.sh)): the agent shows a TeXtured page, a diagram, a molecule or a local site there on its own; elsewhere, the browser of the computer you sit at; `/tokens` shows Claude Code usage there (ccusage) |
+| [bun](plugins/bun) | hook | bun first: `npx`, `node file.js`, `npm`, `yarn` and `pnpm` are refused once with the equivalent bun command; the same command run again goes through, and a project that has its own package manager keeps it for installs |
 
 The tools' instructions and interfaces are in French; Claude follows them whatever language you write in.
 
@@ -35,6 +36,7 @@ In a Claude Code session:
 /plugin install textured@monet
 /plugin install atelier-vitrail@monet
 /plugin install atelier-vitrine@monet
+/plugin install bun@monet
 ```
 
 From a shell: `claude plugin marketplace add basedpolymer/atelier-monet`, then

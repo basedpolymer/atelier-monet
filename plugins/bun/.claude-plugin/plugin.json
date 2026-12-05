@@ -1,0 +1,8 @@
+{
+  "name": "bun",
+  "version": "0.1.0",
+  "description": "bun d'abord : un hook refuse une première fois npx, node fichier.js, npm, yarn et pnpm en donnant la commande bun équivalente ; la même commande relancée passe, et un projet qui a déjà son gestionnaire le garde pour installer.",
+  "author": {
+    "name": "basedpolymer"
+  }
+}
