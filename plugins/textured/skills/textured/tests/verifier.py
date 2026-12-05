@@ -299,6 +299,24 @@ CHOIX.update({
 HORS_SUJET.update({"Disque de Poincaré": "sillon", "Rythmes biologiques": "euclide", "Tissus biologiques": "armure",
                    "Théorie des jeux": "hex", "Arbres de décision": "ouvertures"})
 
+# psychologie, psychiatrie et cognition
+CHOIX.update({
+    "Mémoire et oubli": "oubli", "Spaced repetition and the forgetting curve": "oubli",
+    "Le trouble de stress post-traumatique": "intrusions", "PTSD and intrusive memories": "intrusions",
+    "Le trouble bipolaire": "humeur", "Major depression": "humeur",
+    "Conditionnement opérant et habitudes": "renforcement", "Reinforcement schedules": "renforcement",
+    "Addiction, rechute et rémission": "rechute", "Relapse prevention in addiction": "rechute",
+    "Attention et perception visuelle": "saillance", "Visual search and salience": "saillance",
+    "Troubles anxieux et thérapie d'exposition": "exposition", "Panic disorder and CBT": "exposition",
+    "Troubles du comportement alimentaire": "restriction", "Anorexia nervosa": "restriction",
+    "Psychologie du développement": "elagage", "Synaptic pruning in adolescence": "elagage",
+    "Régulation émotionnelle et fenêtre de tolérance": "fenetre", "Emotion regulation": "fenetre",
+})
+HORS_SUJET.update({
+    "Dépression atmosphérique et cyclones": "humeur", "Plasticité des métaux": "elagage", "Constante de dissociation d'un acide": "fenetre",
+    "Rythmes circadiens et mélatonine": "humeur", "Troubles du sommeil": "fenetre", "Développement durable": "elagage",
+})
+
 
 def choix_par_sujet():
     """Chaque sujet de CHOIX désigne son motif, seul en tête ; chaque motif a sa marque de favicon."""
