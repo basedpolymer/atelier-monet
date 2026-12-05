@@ -16,7 +16,8 @@ terminal (Rex, Ghostty, kitty, WezTerm, iTerm2, tmux…).
   - `vitrine --fermer` ferme le panneau, `vitrine --etat` dit ce que vitrine ferait ici.
 - **Un hook de début de session** dit à l'agent ce que vitrine peut montrer d'ici et quand s'en servir. Il ne dit rien
   hors d'un terminal (app de bureau), où il n'y a pas de panneau. Le texte revient après une compaction.
-- **Avec [textured](../textured/skills/textured)** : `textured.py page.md --ouvrir` ouvre la page dans le panneau.
+- **Avec [textured](../textured/skills/textured)** : quand il est installé, le hook le recommande pour toute page à écrire
+  (explication, cours, note), et `textured.py page.md --ouvrir` ouvre la page dans le panneau.
 
 ## Sans panneau
 
