@@ -128,6 +128,9 @@ HORS_SUJET = {
     "Essai de compression": "quadrants", "Diagrammes binaires liquide-vapeur": "binaire", "Ponts hydrogène": "isostatiques",
     "Mobilité des porteurs de charge": "migrations", "Attracteur de Lorenz": "fortunes", "Nuage de points et régression": "lidar",
     "Dosage acido-basique": "dose", "Laser beam focusing": "isostatiques", "Diffusion de la chaleur": "debruitage",
+    # alimentation, nutrition, cuisine et pharmacologie
+    "Régime permanent et régime transitoire": "adipeux", "Régime laminaire": "adipeux", "Alimentation électrique": "ration",
+    "Conservation de l'énergie": "decimation", "Saturation d'un amplificateur": "insaturation", "Chronic pain": "alveoles",
     "Classification périodique": "decision", "Inflation cosmique": "volatilite", "Énergie libre de mélange": "mix",
 }
 
@@ -315,6 +318,20 @@ CHOIX.update({
 HORS_SUJET.update({
     "Dépression atmosphérique et cyclones": "humeur", "Plasticité des métaux": "elagage", "Constante de dissociation d'un acide": "fenetre",
     "Rythmes circadiens et mélatonine": "humeur", "Troubles du sommeil": "fenetre", "Développement durable": "elagage",
+})
+
+# alimentation, nutrition, cuisine et pharmacologie
+CHOIX.update({
+    "Index glycémique et pics de glycémie": "glycemie", "Blood glucose after meals": "glycemie",
+    "Guide de la rétatrutide": "accumulation", "Pharmacokinetics of weekly injections": "accumulation",
+    "Classement des skyrs": "egouttage", "Yogurt and cheese making": "egouttage",
+    "Acides gras saturés et insaturés": "insaturation", "Dietary fats and omega-3": "insaturation",
+    "Le pain au levain": "alveoles", "Sourdough bread baking": "alveoles",
+    "Mayonnaise et émulsions": "emulsion", "Milk homogenization": "emulsion",
+    "Pasteurisation et conservation des aliments": "decimation", "Food safety and sterilization": "decimation",
+    "Cuisson de la viande": "cuisson", "Cooking science": "cuisson",
+    "Nutrition par euro": "ration", "Daily nutrient requirements": "ration",
+    "Perte de poids et obésité": "adipeux", "Adipose tissue and weight loss": "adipeux",
 })
 
 

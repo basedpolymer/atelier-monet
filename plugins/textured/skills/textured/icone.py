@@ -277,7 +277,7 @@ def _marques():
                       for k in range(8) if k not in (0, 3, 6)]
                      + [T([(16 + 10.5 * math.cos(math.radians(-90 + 45 * k)), 16 + 10.5 * math.sin(math.radians(-90 + 45 * k))) for k in (0, 3, 6, 0)], 2.4, "a")]
                      + [D(16 + 10.5 * math.cos(math.radians(-90 + 45 * k)), 16 + 10.5 * math.sin(math.radians(-90 + 45 * k)), 3.4) for k in (0, 3, 6)])
-    G["alveoles"] = [F([(cx + 4.7 * math.cos(math.radians(60 * k - 90)), cy + 4.7 * math.sin(math.radians(60 * k - 90))) for k in range(6)], role)
+    G["ruche"] = [F([(cx + 4.7 * math.cos(math.radians(60 * k - 90)), cy + 4.7 * math.sin(math.radians(60 * k - 90))) for k in range(6)], role)
                      for cx, cy, role in ((11.67, 8.5, "g"), (16, 16, "a"), (20.33, 23.5, "g"))]
     G["serge"] = [rect(5.4 + 7.4 * x, 7.4 * y + 7.2, 6.4, 2.8) if (x + y) % 3 else rect(7.2 + 7.4 * x, 5.4 + 7.4 * y, 2.8, 6.4, "a")
                   for y in range(3) for x in range(3)]
@@ -286,6 +286,16 @@ def _marques():
     G["recul"] = [T([(4, 25), (12, 12.5), (17.5, 20.5), (28, 6.5)], 3), D(17.5, 20.5, 3.4, "a")]
     G["lobes"] = [T([(3.5, 16), (28.5, 16)], 2.4), F([(4.5 + 10 * q / 12, 16 - 10 * math.sin(math.pi * q / 12) ** .7) for q in range(13)]),
                   F([(17.5 + 10 * q / 12, 16 + 10 * math.sin(math.pi * q / 12) ** .7) for q in range(13)], "a")]
+    # alimentation, nutrition, cuisine et pharmacologie
+    pic = courbe(lambda x: 25 - 17 * ((x - 6) / 4.5) * math.exp(1 - (x - 6) / 4.5), 6, 28, 30)
+    G["pic"] = [F(pic + [(28, 25), (6, 25)], "a"), T(pic, 2.8), T([(3.5, 25), (28.5, 25)], 2.8)]
+    dents, xd = [], [4.5, 10.5, 16.5, 22.5]
+    for q, x0 in enumerate(xd):
+        c0 = sum(.5 ** (q - p_) for p_ in range(q))
+        dents += [(x0, 27 - 9.5 * c0), (x0, 27 - 9.5 * (c0 + 1))] + [(x0 + 6 * t / 6, 27 - 9.5 * (c0 + 1) * .5 ** (t / 6)) for t in range(1, 7)]
+    G["dents"] = [T(dents[:-8], 2.6), T(dents[-9:], 2.8, "a")]
+    G["coude"] = [T([(7, 3.5), (11.5, 9.5), (7, 15.5), (11.5, 21.5), (7, 28.5)], 2.6),
+                  T([(17, 3.5), (21.5, 9.5), (17.5, 15.5), (24.5, 19), (22, 26.5), (28, 28.5)], 2.6, "a")]
     return G
 
 
@@ -342,13 +352,18 @@ MARQUE_DE.update({
 })
 # arts, musique, jeux et sport
 MARQUE_DE.update({
-    "sillon": "spirale", "euclide": "tresillo", "tonnetz": "simplexe", "hex": "alveoles", "attaques": "damier",
+    "sillon": "spirale", "euclide": "tresillo", "tonnetz": "simplexe", "hex": "ruche", "attaques": "damier",
     "ouvertures": "bifurcation", "armure": "serge", "gris": "bandes", "seances": "periodes", "imbrication": "creneaux",
 })
 # psychologie, psychiatrie et cognition
 MARQUE_DE.update({
     "oubli": "rappel", "intrusions": "brisure", "humeur": "lobes", "renforcement": "escalier", "rechute": "recul",
     "saillance": "tirets", "exposition": "points", "restriction": "sablier", "elagage": "liens", "fenetre": "consigne",
+})
+# alimentation, nutrition, cuisine et pharmacologie
+MARQUE_DE.update({
+    "glycemie": "pic", "accumulation": "dents", "egouttage": "stries", "insaturation": "coude", "alveoles": "grains",
+    "emulsion": "points", "decimation": "damier", "cuisson": "cernes", "ration": "segments", "adipeux": "eclats",
 })
 FORMES = {"carre": "carre", "carree": "carre", "square": "carre", "rond": "rond", "ronde": "rond", "round": "rond", "disque": "rond",
           "nu": "nu", "nue": "nu", "seul": "nu", "bare": "nu"}
