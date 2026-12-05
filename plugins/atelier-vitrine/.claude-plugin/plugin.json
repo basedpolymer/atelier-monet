@@ -1,6 +1,6 @@
 {
   "name": "atelier-vitrine",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Un panneau à côté de l'agent dans le terminal : vitrine y affiche une page (cours TeXtured, schéma, molécule, site local, page web), et l'agent sait de lui-même quand s'en servir.",
   "author": {
     "name": "basedpolymer"
