@@ -16,6 +16,8 @@ terminal (Rex, Ghostty, kitty, WezTerm, iTerm2, tmux…).
 
 - **`vitrine <fichier.html | url | port>`**, une commande que les sessions Claude Code trouvent dans leur `PATH` :
   - un seul panneau par volet d'agent, ouvert à droite la première fois ;
+  - un panneau déjà ouvert dans le même onglet sur la même page (ouvert à la main, ou laissé avant la reprise de la
+    conversation dans un autre volet) est adopté plutôt que doublé ;
   - une page déjà ouverte y est rechargée (l'agent vient de la réécrire), une autre y prend un onglet ;
   - le curseur reste dans le volet de l'agent ;
   - `vitrine --fermer` ferme le panneau, `vitrine --etat` dit ce que vitrine ferait ici.

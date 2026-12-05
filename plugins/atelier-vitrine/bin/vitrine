@@ -69,6 +69,22 @@ sys.exit(0 if any(b.get("key") == cle for b in d.get("browsers", [])) else 1)' "
   fi
 }
 
+# sinon, un panneau déjà ouvert dans le même onglet sur la même page (ouvert à la main, ou laissé par l'agent avant une
+# reprise de la conversation dans un autre volet) : vitrine l'adopte pour ce volet au lieu d'en ouvrir un second
+navigateur_de_la_page() {
+  local url=$1 cle
+  cle=$(terminal-browser ls --json 2>/dev/null | python3 -I -c '
+import json, sys
+url = sys.argv[1].split("#")[0]
+for b in json.load(sys.stdin).get("browsers", []):
+    if b.get("inCurrentTab") and any((t.get("url") or "").split("#")[0] == url for t in b.get("tabs", [])):
+        print(b["key"]); break' "$url")
+  if [ -n "$cle" ]; then
+    mkdir -p "$etat_dir" && printf '%s\n' "$cle" > "$etat_dir/$(cle_volet)"
+    printf '%s\n' "$cle"
+  fi
+}
+
 rendre_le_curseur() {
   if dans_rex; then
     "$rex_bin" focus "$REX_BLOCK" >/dev/null 2>&1 || true
@@ -78,6 +94,7 @@ rendre_le_curseur() {
 montrer_dans_le_panneau() {
   local url=$1 cle sortie onglet
   cle=$(navigateur_du_volet)
+  [ -n "$cle" ] || cle=$(navigateur_de_la_page "$url")
   if [ -n "$cle" ]; then
     # une page déjà ouverte est rechargée dans son onglet (l'agent vient de la réécrire) ; une autre prend un onglet
     # neuf, les précédentes restent dans la barre d'onglets du panneau
