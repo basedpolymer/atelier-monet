@@ -32,7 +32,7 @@ auteur.
 
 ## Installer
 
-Dépendances : Python 3.10 ou plus, [pandoc](https://pandoc.org), [node](https://nodejs.org) ; pour `--pdf` et
+Dépendances : Python 3.10 ou plus, [pandoc](https://pandoc.org), [bun](https://bun.sh) ou [node](https://nodejs.org) (bun s'il est là) ; pour `--pdf` et
 `--apercu`, Google Chrome, à défaut Microsoft Edge (présent sous Windows). macOS : `brew install pandoc node` ;
 Windows : `winget install JohnMacFarlane.Pandoc OpenJS.NodeJS.LTS`.
 
@@ -56,7 +56,7 @@ Ensuite, demander à Claude « un rapport en TeXtured sur … », « un cours co
 ## Utiliser à la main
 
 ```bash
-python3 textured.py doc.md --ouvrir      # doc.html, ouvert dans le navigateur (Windows : python)
+python3 textured.py doc.md --ouvrir      # doc.html, ouvert dans le navigateur ou le panneau de vitrine (Windows : python)
 python3 textured.py doc.md --pdf         # et doc.pdf (A4)
 python3 textured.py doc.md --apercu      # et doc.preview.jpg (1200 × 630, og:image)
 python3 textured.py cours/               # un cours entier : index.md et ses chapitres
@@ -81,6 +81,9 @@ les composants), `exemples/cours/` (un cours de deux chapitres et deux jouets).
   (`unicode-range`), et réécrit le bloc `polices` de `textured.css`.
 - `assets/textured.css`, `assets/couverture.css`, `assets/textured.js` : découpés en blocs `/*@ nom | motif */` ; un bloc
   n'est embarqué que si son motif apparaît dans la page.
+- `assets/rendu-math.cjs` (KaTeX et son extension mhchem) et `assets/rendu-smiles.cjs` (SmilesDrawer, avec un DOM
+  minimal) rendent formules et molécules à la construction, par bun ou node : la page n'a besoin d'aucun script pour
+  les afficher, ni le PDF.
 - Après un changement : `python3 tests/verifier.py --pdf` (construit l'exemple, le cours d'exemple et une couverture,
   exige des bilans propres et des jouets sans erreur ; tourne aussi sur GitHub), puis regarder les pages en clair, en
   sombre, à largeur de téléphone et sur papier.
@@ -89,5 +92,6 @@ les composants), `exemples/cours/` (un cours de deux chapitres et deux jouets).
 
 ## Licences
 
-Code et documentation du skill : MIT (`LICENSE`). KaTeX (MIT), LaTeX.css (MIT), TeXtured (CC0) et les polices Latin
-Modern et TeX Gyre Chorus (GUST Font License) gardent les leurs : `LICENCES-TIERCES.md`.
+Code et documentation du skill : MIT (`LICENSE`). KaTeX et mhchem (MIT, Apache 2.0), SmilesDrawer (MIT, avec
+chroma.js), LaTeX.css (MIT), TeXtured (CC0) et les polices Latin Modern et TeX Gyre Chorus (GUST Font License) gardent
+les leurs : `LICENCES-TIERCES.md`.

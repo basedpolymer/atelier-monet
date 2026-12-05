@@ -366,6 +366,15 @@ svg text { font-family: var(--sans); fill: currentColor; }
 @media (max-width: 42em) { .cote { grid-template-columns: 1fr; } }
 figure.etroite { max-width: 28em; margin-inline: auto; }
 
+/*@ molecules | class="molecule(-ligne)?\b */
+/* molécules dessinées d'après leur SMILES (textured.py, rendu-smiles.cjs) : traits et lettres à la couleur du texte ;
+   étiquettes d'atomes à la taille que le dessin a prévue (11 pt, en unités du dessin) */
+svg :is(.mol-at, .mol-sub) { font-family: var(--sans); fill: currentColor; }
+svg .mol-at { font-size: 14.67px; }
+svg .mol-sub { font-size: 10px; }
+figure.molecule svg { overflow: visible; }
+.molecule-ligne svg { display: inline-block; vertical-align: middle; height: auto; max-width: 100%; margin: .2em .1em; overflow: visible; }
+
 /*@ formules | class="katex */
 .katex { font-size: 1.04em; text-rendering: auto; position: relative; }
 .katex-display { margin: .8em 0; padding: .15em 0; overflow-x: auto; overflow-y: hidden; }
@@ -427,6 +436,8 @@ details > .corps > :last-child { margin-bottom: 0; }
   display: inline-block; max-width: 100%; padding: .02em .3em; border-radius: .2em; vertical-align: baseline;
   background: var(--cite-fond); box-shadow: inset 0 0 0 1px var(--cite-cadre); font: 400 .74em/1.35 var(--sans); color: var(--doux); text-align: left;
 }
+/* un nom de fichier en `code` dans la citation : pas de seconde boîte dans la première */
+.src code { font: inherit; padding: 0; background: none; border: 0; }
 .hs { background: var(--pastel-fond); border-radius: 2px; padding: 0 .2em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .hs::before { content: "hors source : "; font: 400 .76em var(--sans); color: var(--doux); }
 main a.footnote-ref, main a[role="doc-noteref"] { background: var(--cite-fond); border: 1px solid var(--cite-cadre); padding: 0 calc(.15em - 1px); font: 400 .78em var(--sans); }

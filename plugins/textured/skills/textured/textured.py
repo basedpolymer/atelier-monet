@@ -478,6 +478,82 @@ def images(corps, dossier, embarquer):
     return hors(PROTEGE, corps, lambda t: re.sub(r"<img\b([^>]*?)\s*/?>", un, t))
 
 
+def moteur_js(pour):
+    """bun s'il est installé (il démarre plus vite), sinon node : l'un des deux rend formules et molécules."""
+    for nom in ("bun", "node"):
+        chemin = shutil.which(nom)
+        if chemin:
+            return chemin
+    sys.exit(f"textured : ni bun ni node : il en faut un pour rendre {pour}.")
+
+
+# taille d'un dessin de molécule : em de texte par unité du dessin (une liaison fait 30 unités, une étiquette d'atome
+# 11 pt, soit 14,7 unités : à 0,062 em, l'étiquette fait 0,9 em, comme le texte autour) ; plus petit dans la ligne
+MOL_EM, MOL_EM_LIGNE = 0.062, 0.055
+
+
+def molecules(corps):
+    """Molécules dessinées d'après leur SMILES (SmilesDrawer, au trait, à la couleur du texte) :
+    « ::: molecule Légende {#fig-id smiles="…"} » → figure numérotée ; `SMILES`{.smiles} → dessin dans la ligne (un
+    tableau de monomères, par exemple). Rend (corps, [(identifiant ou SMILES, formule brute), …])."""
+    trouvees = []   # (début, fin, smiles, gabarit où poser le SVG, nom au bilan, nom accessible, échelle)
+    for m in re.finditer(r'<div\b([^>]*\bclass="(?:[^"]*\s)?molecule(?:\s[^"]*)?"[^>]*)>', corps):
+        a = attributs(m.group(1))
+        fin = fin_balise(corps, m.end(), "div")
+        if not fin:
+            continue
+        smiles = html.unescape(a.get("data-smiles", "")).strip()
+        dedans = corps[m.end():fin[0]].strip()
+        # le titre vient d'un attribut, que pandoc ne passe pas en typographie française : l'apostrophe, au moins
+        titre = (a.get("data-titre") or "").replace("'", "\u2019").replace("&#39;", "\u2019")
+        legende = titre or re.sub(r"^<p>(.*)</p>$", r"\1", dedans, flags=re.S)
+        if dedans and titre:
+            legende += " " + re.sub(r"^<p>(.*)</p>$", r"\1", dedans, flags=re.S)
+        autres = " ".join(c for c in a.get("class", "").split() if c != "molecule")
+        ident = f' id="{a["id"]}"' if a.get("id") else ""
+        fig = f'<figure{ident} class="molecule{" " + autres if autres else ""}">{{svg}}' + \
+              (f"<figcaption>{legende}</figcaption>" if legende else "") + "</figure>"
+        trouvees.append((m.start(), fin[1], smiles, fig, a.get("id") or smiles, nu(legende) or smiles, MOL_EM))
+
+    figures_mol = [(t[0], t[1]) for t in trouvees]
+
+    def en_ligne(texte, decalage):
+        for m in re.finditer(r'<code class="smiles">(.*?)</code>', texte, re.S):
+            if any(d <= decalage + m.start() < f for d, f in figures_mol):
+                erreurs.append("`SMILES`{.smiles} dans la légende d'une molécule : le sortir de la légende")
+                continue
+            smiles = html.unescape(m.group(1)).strip()
+            trouvees.append((decalage + m.start(), decalage + m.end(), smiles, '<span class="molecule-ligne">{svg}</span>',
+                             smiles, smiles, MOL_EM_LIGNE))
+    fin = 0
+    for m in PROTEGE.finditer(corps):
+        en_ligne(corps[fin:m.start()], fin)
+        fin = m.end()
+    en_ligne(corps[fin:], fin)
+    if not trouvees:
+        return corps, []
+    for t in trouvees:
+        if not t[2]:
+            erreurs.append(f"molécule sans SMILES ({t[4] or 'sans identifiant'}) : ::: molecule Légende {{smiles=\"…\"}}")
+    trouvees = sorted((t for t in trouvees if t[2]), key=lambda t: t[0])
+    r = subprocess.run([moteur_js("les molécules (SmilesDrawer)"), str(ASSETS / "rendu-smiles.cjs")],
+                       input=json.dumps([t[2] for t in trouvees]), capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit("textured : dessin des molécules impossible : " + r.stderr.strip()[:400])
+    rendus, bilan = json.loads(r.stdout), []
+    for (debut, fin, smiles, gabarit, nom, libelle, echelle), rendu in reversed(list(zip(trouvees, rendus))):
+        if "e" in rendu:
+            erreurs.append(f"SMILES refusé : {smiles[:70]} → {rendu['e'][:110]}")
+            svg = f'<code class="katex-erreur">{html.escape(smiles)}</code>'
+        else:
+            etiquette = html.escape(f"{libelle} ({rendu['f']})" if libelle != smiles else f"{smiles} ({rendu['f']})", quote=True)
+            svg = rendu["s"].replace("<svg ", f'<svg width="{rendu["l"] * echelle:.2f}em" role="img" aria-label="{etiquette}" '
+                                     'xmlns="http://www.w3.org/2000/svg" ', 1)
+            bilan.append((nom, rendu["f"]))
+        corps = corps[:debut] + gabarit.replace("{svg}", svg) + corps[fin:]
+    return corps, bilan[::-1]
+
+
 def formules(page):
     """Rend \\( … \\) et \\[ … \\] avec KaTeX (HTML et MathML). Rend (page, nombre de formules)."""
     trouvees = []
@@ -494,9 +570,8 @@ def formules(page):
     page = hors(PROTEGE_MATH, page, reperer)
     if not trouvees:
         return page, 0
-    if not shutil.which("node"):
-        sys.exit("textured : node est introuvable, il rend les formules (KaTeX).")
-    r = subprocess.run(["node", str(ASSETS / "rendu-math.cjs")], input=json.dumps(trouvees), capture_output=True, text=True)
+    r = subprocess.run([moteur_js("les formules (KaTeX)"), str(ASSETS / "rendu-math.cjs")], input=json.dumps(trouvees),
+                       capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit("textured : rendu des formules impossible : " + r.stderr.strip()[:400])
     rendus = json.loads(r.stdout)
@@ -842,6 +917,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     elif not tirage:
         tirage, encre_auto = encre_par_defaut(cours["nom"] if cours else titre_nu), True
 
+    corps, mols = molecules(corps)
     corps = blocs_titres(corps, T)
     corps, plan, etiquettes = titres(corps, meta)
     corps = niveaux_blocs(corps, plan)
@@ -1150,7 +1226,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     bilan = {"sections": sum(1 for p in plan if p[0] == 2), "formules": n_formules, "plan": bool(nav),
              "polices": "liées" if assets else mode, "encre": (tirage or "aucune") + (" (auto)" if encre_auto else ""),
              "jouets": len(re.findall(r'class="jouet\b', motifs)), "cours": cours, "couverture": couv["resume"] if couv else "",
-             "icone": fav.get("resume", ""), "onglet": onglet}
+             "icone": fav.get("resume", ""), "onglet": onglet, "molecules": mols}
     return sortie, bilan
 
 
@@ -1336,6 +1412,9 @@ def page(src, cible, o):
     if bilan["couverture"]:
         print(f"  couverture : {bilan['couverture']}")
     print(f"  onglet : « {bilan['onglet']} » · favicon : {bilan['icone']}")
+    if bilan["molecules"]:
+        # la formule brute que le SMILES donne : à comparer avec celle attendue (un SMILES faux se dessine sans erreur)
+        print("  molécules : " + " ; ".join(f"{nom} {formule}" for nom, formule in bilan["molecules"]))
     for nom, ecrit in produits:
         if ecrit:
             print(f"  {nom} : {ecrit}")
@@ -1344,7 +1423,11 @@ def page(src, cible, o):
     for x in list(dict.fromkeys(avis))[:30]:
         print("  avis : " + x)
     if o.ouvrir:
-        if sys.platform == "win32":
+        # vitrine (plugin atelier-vitrine) : dans un panneau à côté de l'agent quand le terminal en a un, sinon le navigateur
+        vitrine = shutil.which("vitrine")   # sous Windows : vitrine.cmd, que seul son chemin complet lance
+        if vitrine:
+            subprocess.run([vitrine, str(cible)], check=False)
+        elif sys.platform == "win32":
             os.startfile(str(cible))
         else:
             subprocess.run(["open" if sys.platform == "darwin" else "xdg-open", str(cible)], check=False)
@@ -1356,7 +1439,7 @@ def main():
     p.add_argument("source", nargs="?", help="fichier .md ou .tx.html (« - » : entrée standard, Markdown), ou un dossier "
                                              "(toutes ses sources : un cours entier)")
     p.add_argument("-o", "--sortie", help="fichier produit (défaut : même nom, en .html) ; pour un dossier, dossier de sortie")
-    p.add_argument("--ouvrir", action="store_true", help="ouvrir la page dans le navigateur")
+    p.add_argument("--ouvrir", action="store_true", help="ouvrir la page : dans le panneau de vitrine s'il est installé, sinon dans le navigateur")
     p.add_argument("--polices", choices=["embarquees", "locales"], help="embarquees (défaut) ou locales (Latin Modern du système)")
     p.add_argument("--assets", help="adresse d'un dossier exporté (site) : styles, moteur et polices liés au lieu d'être embarqués")
     p.add_argument("--images", choices=["embarquees", "liees"], default="embarquees")

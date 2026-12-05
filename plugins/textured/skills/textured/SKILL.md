@@ -13,7 +13,7 @@ seulement quand la demande les appelle : `cours.md` (cours complet, priorités),
 ## Marche à suivre
 
 1. Écrire `nom.md` à côté de l'endroit où la page doit vivre (on modifie la source pour mettre à jour).
-2. `python3 <skill>/textured.py nom.md --ouvrir` → `nom.html` ; `<skill>` est le dossier de ce fichier (sous Windows :
+2. `python3 <skill>/textured.py nom.md --ouvrir` → `nom.html`, ouvert dans le panneau de `vitrine` s'il est installé (sinon le navigateur) ; `<skill>` est le dossier de ce fichier (sous Windows :
    `python`, `python3` n'y étant qu'un raccourci vers le Microsoft Store).
 3. Lire la ligne de bilan ; corriger la source et relancer tant qu'il reste une ligne `erreur :` ou `avis :`.
 
@@ -55,7 +55,8 @@ identifiant). Pas de `#` : le titre vient de l'en-tête.
 
 | Besoin | Source |
 |---|---|
-| Formule | `\(…\)`, `\[…\]` (KaTeX : pas de `\ce` ; `\text{kJ}\cdot\text{mol}^{-1}`) |
+| Formule | `\(…\)`, `\[…\]` (KaTeX) ; chimie (mhchem) : `\ce{CH4 + 2 O2 -> CO2 + 2 H2O}`, `\ce{A <=> B}`, unités `\pu{-890 kJ mol-1}` ; coefficient littéral entre `$` (`\ce{$(n+1)$ CH2=CHC6H5}`, sinon lu comme une charge) ; équation longue : deux lignes dans `aligned`, la seconde ouverte par `\ce{-> …}` |
+| Molécule | `::: molecule Légende. {#fig-id smiles="C=Cc1ccccc1"}` puis `:::` : formule développée numérotée comme une figure (au trait, couleur du texte) ; dans une ligne ou un tableau : `` `C=CCl`{.smiles} ``. Le bilan donne la formule brute de chaque SMILES : la comparer à l'attendue (un SMILES faux se dessine sans erreur) |
 | Renvoi | `[](#id)` → « § 2.1 », « figure 3 », « tableau 1 » (jamais de numéro tapé) |
 | Source citée | `[Thermo 2026, p. 12]{.src}` ; apport extérieur : `[texte]{.hs}` |
 | Note | `texte[^1]` puis `[^1]: La note.` |

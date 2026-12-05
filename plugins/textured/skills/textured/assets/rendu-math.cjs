@@ -1,6 +1,11 @@
-// Rend des formules KaTeX hors navigateur. Entrée (stdin) : JSON [[tex, bloc], …] ; sortie : JSON [{h: html} | {e: erreur}, …].
+// Rend des formules KaTeX hors navigateur (bun ou node). Entrée (stdin) : JSON [[tex, bloc], …] ;
+// sortie : JSON [{h: html} | {e: erreur}, …]. mhchem ajoute \ce{…} (équations chimiques) et \pu{…} (unités).
 'use strict';
+const fs = require('fs');
+const path = require('path');
 const katex = require('./katex.min.js');
+// mhchem est un module UMD qui attend « katex » ; lu comme un script, il prend l'objet qu'on lui tend.
+new Function('self', fs.readFileSync(path.join(__dirname, 'mhchem.min.js'), 'utf8'))({ katex });
 let brut = '';
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', d => { brut += d; });

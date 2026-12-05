@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Vérification du skill : construit exemple.md et le cours d'exemple dans un dossier temporaire et exige des bilans
-propres (« OK », aucune ligne « erreur : » ni « avis : »), avec une couverture et sa planche ; compose chaque motif dans
+propres (« OK », aucune ligne « erreur : » ni « avis : »), avec une couverture et sa planche ; une page de chimie
+(mhchem, molécules d'après leur SMILES) ; compose chaque motif dans
 chaque place et chaque teinte, sur plusieurs tirages ; contrôle favicons et titres d'onglet (le même favicon sur tout le
 cours, l'icône d'écran d'accueil d'une page publiée, les clés icone: et onglet:, les dessins sur mesure) ; si un
 navigateur Chromium est là, ouvre chaque page à jouets sans interface et exige que leur code ait tourné sans erreur ;
@@ -333,6 +334,49 @@ def favicons(tmp):
             echecs.append(f"{valeur} : favicon attendu absent")
 
 
+CHIMIE = """---
+titre: Chimie
+auteur: A. Auteur
+date: 2026-12-05
+description: mhchem et molécules dessinées d'après leur SMILES.
+tirage: #00838a
+---
+
+## Équations
+
+La combustion : \\[\\ce{CH4 + 2 O2 -> CO2 + 2 H2O}\\qquad \\pu{-890 kJ mol-1}\\] et \\(\\ce{H2O <=> H+ + OH-}\\).
+
+## Molécules
+
+::: molecule Styrène, d'après son SMILES. {#fig-styrene smiles="C=Cc1ccccc1"}
+:::
+
+La [](#fig-styrene) ; le chlorure de vinyle dans la ligne : `C=CCl`{.smiles}.
+"""
+
+
+def chimie(tmp):
+    """mhchem (\\ce, \\pu) et molécules : figure numérotée, dessin dans la ligne, formules brutes au bilan, SMILES
+    faux refusé."""
+    src = tmp / "chimie.md"
+    src.write_text(CHIMIE, encoding="utf-8")
+    sortie = lancer([str(src), "-o", str(tmp / "chimie.html")])
+    page = (tmp / "chimie.html").read_text(encoding="utf-8") if (tmp / "chimie.html").is_file() else ""
+    if "molécules : fig-styrene C8H8 ; C=CCl C2H3Cl" not in sortie:
+        echecs.append("chimie : formules brutes absentes ou fausses dans le bilan")
+    if not re.search(r'<figure id="fig-styrene" class="molecule"><svg width="[\d.]+em" role="img"', page):
+        echecs.append("chimie : figure de la molécule absente")
+    if 'class="molecule-ligne"' not in page or "figure 1" not in page or 'class="katex-erreur"' in page:
+        echecs.append("chimie : molécule dans la ligne, renvoi ou formule mhchem en défaut")
+    faux = tmp / "faux.md"
+    faux.write_text(CHIMIE.replace('smiles="C=Cc1ccccc1"', 'smiles="C1CC("'), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(RACINE / "textured.py"), str(faux), "-o", str(tmp / "faux.html")],
+                       capture_output=True, text=True)
+    if "SMILES refusé" not in r.stdout:
+        echecs.append("chimie : un SMILES faux passe sans erreur")
+    print(f"  chimie : {'ok' if not any(e.startswith('chimie') for e in echecs) else 'erreur'}")
+
+
 def lancer(args):
     r = subprocess.run([sys.executable, str(RACINE / "textured.py"), *args], capture_output=True, text=True)
     sortie = r.stdout + r.stderr
@@ -369,6 +413,7 @@ def main():
         if o.pdf and not (tmp / "exemple.pdf").is_file():
             echecs.append("exemple.pdf absent")
         lancer([str(RACINE / "exemples" / "cours"), "-o", str(tmp / "cours")])
+        chimie(tmp)
         motifs_et_glyphes()
         choix_par_sujet()
         sujets()
