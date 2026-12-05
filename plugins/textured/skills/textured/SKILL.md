@@ -56,7 +56,7 @@ identifiant). Pas de `#` : le titre vient de l'en-tête.
 | Besoin | Source |
 |---|---|
 | Formule | `\(…\)`, `\[…\]` (KaTeX) ; chimie (mhchem) : `\ce{CH4 + 2 O2 -> CO2 + 2 H2O}`, `\ce{A <=> B}`, unités `\pu{-890 kJ mol-1}` ; coefficient littéral entre `$` (`\ce{$(n+1)$ CH2=CHC6H5}`, sinon lu comme une charge) ; équation longue : deux lignes dans `aligned`, la seconde ouverte par `\ce{-> …}` |
-| Molécule | `::: molecule Légende. {#fig-id smiles="C=Cc1ccccc1"}` puis `:::` : formule développée numérotée comme une figure (au trait, couleur du texte) ; dans une ligne ou un tableau : `` `C=CCl`{.smiles} ``. Le bilan donne la formule brute de chaque SMILES : la comparer à l'attendue (un SMILES faux se dessine sans erreur) |
+| Molécule | `::: molecule Légende. {#fig-id smiles="C=Cc1ccccc1"}` puis `:::` : formule développée numérotée comme une figure (au trait, couleur du texte) ; dans une ligne ou un tableau : `` `C=CCl`{.smiles} ``. Le bilan donne la formule brute de chaque SMILES : la comparer à l'attendue (un SMILES faux se dessine sans erreur). Bon pour une molécule seule, une série, une colonne de tableau ; pas pour une équation où l'on suit des atomes : le rendu ne colore aucun groupe, n'écrit pas de nom dessous et oriente seul chaque molécule (un ester peut s'y lire à l'envers) ; là, un schéma SVG dessiné. Regarder le rendu |
 | Renvoi | `[](#id)` → « § 2.1 », « figure 3 », « tableau 1 » (jamais de numéro tapé) |
 | Source citée | `[Thermo 2026, p. 12]{.src}` ; apport extérieur : `[texte]{.hs}` |
 | Note | `texte[^1]` puis `[^1]: La note.` |
