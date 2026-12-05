@@ -8,9 +8,10 @@ if [ -n "${REX_BIN_DIR:-}" ] && [ -x "$REX_BIN_DIR/rex" ]; then
   rex_bin=$REX_BIN_DIR/rex
 fi
 
-# le skill textured (même marketplace) : installé à la main ou par le plugin atelier
+# le skill textured (même marketplace) : installé à la main ou par le plugin textured (nommé atelier jusqu'au 05/12/2026)
 textured=
-for f in "$HOME"/.claude/skills/textured/textured.py "$HOME"/.claude/plugins/cache/*/atelier/*/skills/textured/textured.py; do
+for f in "$HOME"/.claude/skills/textured/textured.py "$HOME"/.claude/plugins/cache/*/textured/*/skills/textured/textured.py \
+    "$HOME"/.claude/plugins/cache/*/atelier/*/skills/textured/textured.py; do
   if [ -f "$f" ]; then textured=$f; break; fi
 done
 

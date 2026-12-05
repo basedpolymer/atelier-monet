@@ -30,13 +30,13 @@ Dans une session Claude Code :
 
 ```
 /plugin marketplace add basedpolymer/atelier-monet
-/plugin install atelier@monet
+/plugin install textured@monet
 /plugin install atelier-vitrail@monet
 /plugin install atelier-vitrine@monet
 ```
 
 Depuis un shell : `claude plugin marketplace add basedpolymer/atelier-monet`, puis
-`claude plugin install atelier@monet`. Dans l'app de bureau, où `/plugin` ne s'exécute pas : + à côté de la
+`claude plugin install textured@monet`. Dans l'app de bureau, où `/plugin` ne s'exécute pas : + à côté de la
 zone de saisie, Plugins, Add marketplace avec `basedpolymer/atelier-monet`, puis Add plugin. Mettre à jour :
 `/plugin marketplace update monet`.
 

@@ -32,13 +32,13 @@ In a Claude Code session:
 
 ```
 /plugin marketplace add basedpolymer/atelier-monet
-/plugin install atelier@monet
+/plugin install textured@monet
 /plugin install atelier-vitrail@monet
 /plugin install atelier-vitrine@monet
 ```
 
 From a shell: `claude plugin marketplace add basedpolymer/atelier-monet`, then
-`claude plugin install atelier@monet`. In the desktop app, where `/plugin` does not run: + next to the input
+`claude plugin install textured@monet`. In the desktop app, where `/plugin` does not run: + next to the input
 box, Plugins, Add marketplace with `basedpolymer/atelier-monet`, then Add plugin. Update with
 `/plugin marketplace update monet`.
 
