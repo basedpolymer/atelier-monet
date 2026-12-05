@@ -71,7 +71,10 @@ de l'atelier et un thème, **Atelier et vitrail (terminal)** (`themes/vitrail.js
 Il ne prend que les seize couleurs du terminal : avec les palettes Catppuccin du terminal (Latte le jour, Frappé la
 nuit, comme les propose Rex), il change avec elles, sans rien régler. Le texte des réponses garde la couleur du
 terminal ; l'accent est le rose (le mauve n'est pas parmi les seize couleurs), le mode plan la sarcelle, les erreurs le
-rouge. Chaque couleur a été choisie pour rester lisible sur les deux fonds. Il suppose une palette où le « noir » est
+rouge. Chaque couleur a été choisie pour rester lisible sur les deux fonds. Seize couleurs n'ont pas de rouge ou de vert
+pâle : les lignes d'un diff passent sur un fond gris, la ligne retirée estompée, les signes `-` et `+` en rouge et en
+vert. Claude Code lit le Markdown (code en ligne, succès, avertissements) dans le thème de base, sans le thème : le code
+en ligne y reste bleu vif, net le jour, plus proche du texte la nuit. Il suppose une palette où le « noir » est
 proche du fond et le « blanc » proche du texte, ce qui est le cas des palettes Catppuccin de Rex et de Ghostty, de jour
 comme de nuit.
 

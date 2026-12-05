@@ -30,14 +30,18 @@
     "error": "ansi:red",
     "warning": "ansi:yellow",
     "warningShimmer": "ansi:yellowBright",
-    "diffAdded": "ansi:green",
-    "diffRemoved": "ansi:red",
-    "diffAddedDimmed": "ansi:green",
-    "diffRemovedDimmed": "ansi:red",
-    "diffAddedWord": "ansi:green",
-    "diffRemovedWord": "ansi:red",
+    "diffAdded": "ansi:black",
+    "diffRemoved": "ansi:black",
+    "diffAddedDimmed": "ansi:black",
+    "diffRemovedDimmed": "ansi:black",
+    "diffAddedWord": "ansi:blackBright",
+    "diffRemovedWord": "ansi:blackBright",
     "fastMode": "ansi:red",
     "selectionBg": "ansi:blackBright",
-    "rate_limit_fill": "ansi:blue"
+    "rate_limit_fill": "ansi:blue",
+    "userMessageBackground": "ansi:black",
+    "userMessageBackgroundHover": "ansi:blackBright",
+    "memoryBackgroundColor": "ansi:black",
+    "bashMessageBackgroundColor": "ansi:black"
   }
 }

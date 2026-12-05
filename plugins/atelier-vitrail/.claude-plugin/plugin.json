@@ -1,6 +1,6 @@
 {
   "name": "atelier-vitrail",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Thème LaTeX et ASCII aux couleurs de Catppuccin (Latte le jour, Frappé la nuit) : des pelotes de polymère qui se replient, une réaction en formule topologique et des schémas de génie chimique en caractères, tirés au sort à chaque session et animés au rythme du travail de Claude ; dans le terminal, un thème aux couleurs du terminal (Catppuccin de Rex), qui suit le jour et la nuit.",
   "author": {
     "name": "basedpolymer"
