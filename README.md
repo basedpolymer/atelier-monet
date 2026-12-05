@@ -10,6 +10,7 @@ Les skills et outils que j'utilise avec mes agents IA, réunis en un marketplace
 | [atelier-vitrail](plugins/atelier-vitrail) | thème | Claude Code aux couleurs de Catppuccin (Latte le jour, Frappé la nuit), sur un fond animé en caractères ASCII, tiré au sort à chaque session |
 | [atelier-vitrine](plugins/atelier-vitrine) | commande, skill et hook | un panneau à côté de l'agent dans le terminal ([terminal-browser](https://terminal-browser.sh)) : l'agent y montre de lui-même une page TeXtured, un schéma, une molécule, un site local ; ailleurs, le navigateur de l'ordinateur où l'on est ; `/tokens` y montre la consommation de Claude Code (ccusage) |
 | [bun](plugins/bun) | hook | bun d'abord : `npx`, `node fichier.js`, `npm`, `yarn` et `pnpm` sont refusés une première fois avec la commande bun équivalente ; la même commande relancée passe, un projet qui a son gestionnaire le garde pour installer |
+| [rex](plugins/rex) | hook | le hook de session de Rex, réservé aux sessions principales : un `claude -p` lancé par un agent hérite du volet Rex, et sans ce garde il renomme la session du parent |
 
 ## textured
 
@@ -35,6 +36,7 @@ Dans une session Claude Code :
 /plugin install atelier-vitrail@monet
 /plugin install atelier-vitrine@monet
 /plugin install bun@monet
+/plugin install rex@monet
 ```
 
 Depuis un shell : `claude plugin marketplace add basedpolymer/atelier-monet`, puis

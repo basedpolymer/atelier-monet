@@ -1,0 +1,8 @@
+{
+  "name": "rex",
+  "version": "0.1.0",
+  "description": "Le hook de session de Rex, réservé aux sessions principales : un claude -p lancé depuis l'outil Bash d'un agent hérite de REX_BLOCK, et sans ce garde Rex lui demande de renommer la session du parent.",
+  "author": {
+    "name": "basedpolymer"
+  }
+}
