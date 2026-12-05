@@ -69,6 +69,12 @@ BLOCS = ("chapeau", "def", "res", "retenir", "piege", "remarque", "exemple", "me
 BLOCS_VOISINS = {"definition": "def", "theoreme": "res", "resultat": "res", "propriete": "res", "proposition": "res",
                  "lemme": "res", "attention": "piege", "preuve": "demo", "demonstration": "demo", "exercice": "exo",
                  "correction": "corr", "solution": "corr", "note": "remarque", "important": "retenir", "resume": "retenir"}
+# un titre de ces encadrés qui ne dit que le genre du bloc (« À retenir », « Piège ») devient une étiquette (data-etiq),
+# et son titre en gras ne s'affiche plus (.bloc-titre.generique) ; un vrai titre, ou pas de titre : pas d'étiquette
+ETIQUETES = ("retenir", "piege", "remarque", "exemple", "methode")
+GENERIQUES = {"a retenir", "retenir", "piege", "pieges", "attention", "remarque", "remarques", "note", "nota", "exemple",
+              "exemples", "methode", "important", "a noter", "en resume", "resume", "key point", "remember", "remark",
+              "example", "method", "warning", "pitfall", "watch out", "caution"}
 VIDES = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 FERMETURE_LIBRE = {"p", "li", "td", "th", "tr", "dt", "dd", "thead", "tbody", "tfoot", "colgroup", "option", "caption"}
 LOCALES = {
@@ -263,6 +269,15 @@ def blocs_titres(corps, T):
         classes = a.get("class", "").split()
         titre = a.get("data-titre")
         repli = next((c for c in classes if c in REPLIS), None) if m.group(1).lower() == "div" else None
+        genre = next((c for c in classes if c in ETIQUETES), None) if m.group(1).lower() == "div" and not repli else None
+        generique = False
+        if genre and titre and "data-etiq" not in a:
+            cle = re.sub(r"[.:!…\s]+$", "", unicodedata.normalize("NFD", nu(titre)).encode("ascii", "ignore").decode().lower())
+            generique = cle in GENERIQUES
+            if generique:
+                etiq = re.sub(r"[.:!…\s]+$", "", nu(titre))
+                corps = corps[:m.start()] + f'<{m.group(1)}{m.group(2)} data-etiq="{html.escape(etiq)}">' + corps[m.end():]
+                m = motif.match(corps, m.start())
         if titre is None and not repli:
             continue
         reste = re.sub(r'\s*data-titre="[^"]*"', "", m.group(2))
@@ -281,7 +296,8 @@ def blocs_titres(corps, T):
             corps = corps[:m.start()] + f"<{m.group(1)}{reste}><h4>{titre}</h4>" + corps[m.end():]
         else:
             point = "" if re.search(r"[.?!:…]$", nu(titre)) else "."
-            corps = corps[:m.start()] + f'<{m.group(1)}{reste}><p class="bloc-titre">{titre}{point}</p>' + corps[m.end():]
+            classe = "bloc-titre generique" if generique else "bloc-titre"
+            corps = corps[:m.start()] + f'<{m.group(1)}{reste}><p class="{classe}">{titre}{point}</p>' + corps[m.end():]
     return corps
 
 
@@ -406,6 +422,29 @@ def figures_tableaux(corps, T, etiquettes):
 
     corps = hors(PROTEGE, corps, lambda t: re.sub(r"<figure\b([^>]*)>(.*?)</figure>", figure, t, flags=re.S))
     corps = re.sub(r"<table\b([^>]*)>(.*?)</table>", tableau, corps, flags=re.S)
+    return corps
+
+
+def largeurs_blocs(corps):
+    """Bloc large qui ne tient qu'un schéma SVG sans width : largeur à la mesure de sa viewBox (un peu agrandie), entre
+    la colonne et la pleine largeur, pour que son texte garde à peu près la taille du texte courant."""
+    for m in reversed(list(re.finditer(r'<div class="large"([^>]*)>', corps))):
+        if "--large" in m.group(1):
+            continue
+        fin = fin_balise(corps, m.end(), "div")
+        if not fin:
+            continue
+        dedans = corps[m.end():fin[0]]
+        svgs = re.findall(r"<figure\b[^>]*>\s*<svg\b([^>]*)>", dedans)
+        if len(svgs) != 1 or re.search(r'class="(?:jouet|tableau)\b', dedans):
+            continue
+        a = attributs(svgs[0])
+        nombres = re.findall(r"-?[\d.]+", a.get("viewbox") or a.get("viewBox") or "")
+        if "width" in a or len(nombres) != 4:
+            continue
+        em = float(nombres[2]) / 15 * 1.05
+        if em < 57:
+            corps = corps[:m.start()] + f'<div class="large" style="--large:{max(em, 41):.1f}em"{m.group(1)}>' + corps[m.end():]
     return corps
 
 
@@ -951,6 +990,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     corps = niveaux_blocs(corps, plan)
     corps = figures_tableaux(corps, T, etiquettes)
     corps = renvois(corps, etiquettes)
+    corps = largeurs_blocs(corps)
     corps = images(corps, dossier, options.images != "liees")
     # couverture (sur demande seulement) : module à part, à l'encre de la page (la sienne si la page est grise)
     couv = couverture.preparer(dict(meta, tirage=tirage), corps, plan, lang, avis, brut)
@@ -1025,8 +1065,11 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
                    f'<ol>{"".join(lignes)}</ol></nav>\n')
 
     # bloc de titre
+    marque = meta.get("marque", "").strip()
+    if marque.lower() in ("non", "no", "false"):
+        marque = ""
     lettrine = meta.get("lettrine", "") or chapitre
-    if lettrine.lower() in ("non", "no", "false"):
+    if lettrine.lower() in ("non", "no", "false") or marque:
         lettrine = ""
     elif not lettrine:
         premier = next((c for c in unicodedata.normalize("NFD", titre_nu) if c.isalnum() and c.isascii()), "")
@@ -1038,7 +1081,15 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
         tete.append(f'<p class="surtitre"><a href="{e(lien_cours(cours["fichier_index"], cours, assets))}">{e(cours["nom"])}</a> · {T["chapitre"]} {e(chapitre)}</p>')
     elif meta.get("surtitre"):
         tete.append(f'<p class="surtitre">{e(meta["surtitre"])}</p>')
-    tete.append(f"<h1>{titre_html}</h1>")
+    if marque:
+        # titre-marque : le mot imprimé deux fois (l'encre, puis le tirage décalé), la bande inclinée, la suite du titre
+        mot, sep, suite = titre_html.partition(" : ")
+        bande = "" if marque.lower() in ("oui", "yes", "true") else f'<span class="bande" aria-hidden="true">{e(marque)}</span>'
+        h1 = (f'<span class="marque"><span class="mot" data-mot="{e(nu(mot).lower())}"><span>{mot}</span></span>{bande}</span>'
+              + (f'<span class="sr"> : </span><span class="suite">{suite[:1].upper() + suite[1:]}</span>' if sep else ""))
+        tete.append(f'<h1 class="a-marque">{h1}</h1>')
+    else:
+        tete.append(f"<h1>{titre_html}</h1>")
     if meta.get("soustitre"):
         tete.append(f'<p class="soustitre">{e(meta["soustitre"])}</p>')
     ligne = [e(meta["auteur"])] if meta.get("auteur") else []
@@ -1112,6 +1163,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     mode = options.polices or meta.get("polices") or "embarquees"
     garde_couv = "couv-garde" in page
     utiles = (set(TOUJOURS) | controle.polices | ({"texgyrechorus-mediumitalic"} if lettrine or garde_couv else set())
+              | ({"lmroman10-bolditalic"} if 'class="marque"' in page else set())
               | ({"lmroman10-italic"} if 'class="couv-sous"' in page or "couv-entiere" in page or garde_couv else set()))
     motifs = sans_code(page)
     js = scripts(motifs)

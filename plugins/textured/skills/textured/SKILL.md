@@ -1,6 +1,6 @@
 ---
 name: textured
-description: Produit un document, un rapport, une note ou un cours complet en HTML avec le gabarit TeXtured (style LaTeX : Latin Modern, titres sans-serif, filets à losanges, tableaux booktabs, encadrés, formules KaTeX, jouets interactifs, thème clair et sombre, PDF A4). Utiliser quand l'utilisateur demande « avec mon template TeXtured », « en TeXtured », « /textured », ou un rapport ou un cours HTML dans ce style.
+description: Produit un document, un rapport, une note ou un cours complet en HTML avec le gabarit TeXtured (style LaTeX : Latin Modern, titres sans-serif, filets à losanges, tableaux booktabs, encadrés en cartes de papier posées, titre-marque, formules KaTeX, jouets interactifs, thème clair et sombre, PDF A4). Utiliser quand l'utilisateur demande « avec mon template TeXtured », « en TeXtured », « /textured », ou un rapport ou un cours HTML dans ce style.
 ---
 
 # TeXtured HTML
@@ -42,6 +42,10 @@ Facultatif : `lang: en` · `plan: non` (pas de sommaire ;
 `avertissement: **Gras.** Texte` (bandeau en haut jusqu'à « J'ai compris ») · `langues: fr=URL, en=URL` ·
 `url:`, `image:` (page publiée) · `csp: non`.
 
+**Titre-marque** : à poser d'office sur une page au nom court (un produit, une molécule, un outil, un logiciel) : titre
+« Nom : suite » et `marque: guide` (texte de la bande, à choisir : guide, cours, note, fiche… ; `marque: oui` : sans
+bande). Le nom s'imprime en grand, en minuscules, doublé à l'encre de la page ; la lettrine s'efface.
+
 **Favicon et titre d'onglet** : posés d'office (marque géométrique à l'encre de la page) ; ne les changer que sur
 demande (`icone:`, `onglet:`, voir la fin de `couverture.md`). **Couverture** : seulement sur demande ; choisir le
 motif par `python3 <skill>/textured.py --motifs "sujet"`, puis `couverture: motif` dans l'en-tête (`couverture.md`) ;
@@ -63,11 +67,12 @@ identifiant). Pas de `#` : le titre vient de l'en-tête.
 | Tableau | tableau Markdown, puis `: Légende. {#tab-id}` |
 | Image | `![Légende](fichier.png){#fig-id}` seule dans son paragraphe (embarquée ; liée si l'adresse part de `/` : `largeurs="800 1200"` y ajoute le srcset de `nom-800.webp`, `nom-1200.webp`) |
 | Schéma | `<figure id="fig-id"><svg viewBox="…" role="img" aria-label="…">…</svg><figcaption>Légende.</figcaption></figure>` |
-| Bloc large | `::: large` … `:::` (grande figure, grand tableau : sans lui, tout reste dans la colonne de texte ; à mettre d'office autour d'un schéma détaillé, d'un jouet à graphique et d'un tableau d'au moins quatre colonnes ou aux cellules longues) ; `::: paysage` : de même, et sur ses propres pages en paysage dans le PDF |
+| Bloc large | `::: large` … `:::` (grande figure, grand tableau : sans lui, tout reste dans la colonne de texte ; à mettre d'office autour d'un schéma détaillé, d'un jouet à graphique et d'un tableau d'au moins quatre colonnes ou aux cellules longues ; un jouet, un tableau de trois colonnes au plus et un schéma seul y prennent d'eux-mêmes une largeur moyenne) ; `::: paysage` : de même, et sur ses propres pages en paysage dans le PDF |
 | Bouton | `[Texte](url){.bouton}` (`.bouton .second`) ; `---` : filet à losange |
 
 Blocs : `::: classe Titre facultatif {attributs}`, contenu, `:::` seul sur sa ligne ; ils s'emboîtent. `chapeau` ·
-`def`, `res` (boîtes) · `retenir`, `piege` (filet gauche) · `remarque`, `exemple`, `methode` (terminés par ⌟) ·
+`def`, `res`, `retenir`, `piege` (cartes) · `remarque`, `exemple`, `methode` (filet gauche) ; un titre qui ne dit que le
+genre du bloc (« À retenir », « Piège ») devient une étiquette, un vrai titre reste en gras ·
 `demo`, `plus` (repliables) · `cartes` > `carte` · `figures` (côte à côte).
 
 SVG : `stroke="currentColor"`, puis `var(--tirage)`, `--accent`, `--bleu`, `--rouge`, `--vert`, `--orange`, `--violet`,

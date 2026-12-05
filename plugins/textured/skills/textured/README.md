@@ -3,7 +3,7 @@
 *English: [README.en.md](README.en.md) · Exemple en ligne : [basedpolymer.eu/textured](https://basedpolymer.eu/textured)*
 
 Skill Claude Code : une source Markdown courte devient une page HTML autonome au style d'un document LaTeX (Latin
-Modern, filets à losanges, tableaux booktabs, encadrés, formules KaTeX pré-rendues, thème clair et sombre), ou un cours
+Modern, filets à losanges, tableaux booktabs, encadrés en cartes de papier posées, titre-marque, formules KaTeX pré-rendues, thème clair et sombre), ou un cours
 complet : chapitres reliés, jouets interactifs, priorités de révision. Une option en tire un PDF A4, une autre l'image
 de partage ; une couverture se dessine sur demande.
 

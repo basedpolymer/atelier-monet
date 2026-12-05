@@ -3,7 +3,7 @@
 *Français : [README.md](README.md) · Live example: [basedpolymer.eu/textured](https://basedpolymer.eu/textured/en)*
 
 A Claude Code skill: a short Markdown source becomes a self-contained HTML page that looks like a LaTeX document
-(Latin Modern, diamond rules, booktabs tables, boxes, pre-rendered KaTeX, light and dark themes), or a full course:
+(Latin Modern, diamond rules, booktabs tables, boxes as cards laid on paper, a wordmark title, pre-rendered KaTeX, light and dark themes), or a full course:
 linked chapters, interactive figures ("toys"), revision priorities. One option prints an A4 PDF, another makes the
 social preview image; a cover is drawn on request.
 
