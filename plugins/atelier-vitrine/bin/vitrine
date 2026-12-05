@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# vitrine : montre une page (fichier HTML, adresse web, port local) dans un panneau à côté de l'agent.
+#
+#   vitrine <fichier|url>   affiche la page dans le panneau de ce volet (l'ouvre à droite s'il n'existe pas encore)
+#   vitrine --fermer        ferme le panneau de ce volet
+#   vitrine --etat          dit ce que vitrine ferait ici (panneau, navigateur de l'ordinateur distant, navigateur)
+#
+# Un seul panneau par volet d'agent : s'il est ouvert, il change de page (ou la recharge) ; si on l'a fermé, il se
+# rouvre. Le curseur reste dans le volet de l'agent. Le panneau est un terminal-browser
+# (https://terminal-browser.sh), dans Rex, Ghostty, kitty, WezTerm, iTerm2, tmux… Sans terminal-browser, mais dans un
+# volet Rex (par exemple sur un PC distant) : « rex open » ouvre la page dans le navigateur de l'ordinateur devant
+# lequel on est. Sinon : le navigateur de cette machine.
+#
+# Réglages : VITRINE_TAILLE (part du volet pour le panneau, 0.2 à 0.95 ; 0.45 par défaut), VITRINE_COTE (right, down,
+# left, up ; right par défaut).
+#
+# Code de sortie : 0 fait ; 1 échec ; 2 usage.
+set -uo pipefail
+
+taille=${VITRINE_TAILLE:-0.45}
+cote=${VITRINE_COTE:-right}
+etat_dir=${XDG_STATE_HOME:-$HOME/.local/state}/vitrine
+
+usage() {
+  sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2
+  exit 2
+}
+
+# rex : celui du volet (Rex pose REX_BIN_DIR), sinon celui du PATH
+rex_bin=rex
+if [ -n "${REX_BIN_DIR:-}" ] && [ -x "$REX_BIN_DIR/rex" ]; then
+  rex_bin=$REX_BIN_DIR/rex
+fi
+
+a_panneau() { command -v terminal-browser >/dev/null 2>&1; }
+dans_rex() { [ -n "${REX_BLOCK:-}" ] && command -v "$rex_bin" >/dev/null 2>&1; }
+
+# clé du volet de l'agent : le volet Rex, sinon le volet tmux, sinon le terminal
+cle_volet() {
+  local v=${REX_BLOCK:-${TMUX_PANE:-${KITTY_WINDOW_ID:-${WEZTERM_PANE:-${TERM_SESSION_ID:-defaut}}}}}
+  printf '%s' "$v" | tr -c 'A-Za-z0-9._-' '_'
+}
+
+# adresse à donner au navigateur : une adresse telle quelle, un port (« 3000 » ou « :3000 ») en localhost, un fichier
+# en file:// (chemin absolu, encodé : espaces et accents des dossiers de cours)
+adresse() {
+  local cible=$1
+  if [ -e "$cible" ]; then
+    python3 -I -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).resolve().as_uri())' "$cible"
+  elif [[ $cible =~ ^:?[0-9]+$ ]]; then
+    printf 'http://localhost:%s\n' "${cible#:}"
+  else
+    printf '%s\n' "$cible"
+  fi
+}
+
+# le navigateur ouvert par vitrine pour ce volet, s'il tourne encore (clé terminal-browser, sinon rien)
+navigateur_du_volet() {
+  local f="$etat_dir/$(cle_volet)" cle
+  [ -f "$f" ] || return 0
+  cle=$(cat "$f")
+  if terminal-browser ls --json 2>/dev/null | python3 -I -c '
+import json, sys
+cle = sys.argv[1]
+d = json.load(sys.stdin)
+sys.exit(0 if any(b.get("key") == cle for b in d.get("browsers", [])) else 1)' "$cle"; then
+    printf '%s\n' "$cle"
+  fi
+}
+
+rendre_le_curseur() {
+  if dans_rex; then
+    "$rex_bin" focus "$REX_BLOCK" >/dev/null 2>&1 || true
+  fi
+}
+
+montrer_dans_le_panneau() {
+  local url=$1 cle sortie onglet
+  cle=$(navigateur_du_volet)
+  if [ -n "$cle" ]; then
+    # une page déjà ouverte est rechargée dans son onglet (l'agent vient de la réécrire) ; une autre prend un onglet
+    # neuf, les précédentes restent dans la barre d'onglets du panneau
+    onglet=$(terminal-browser ls --json 2>/dev/null | python3 -I -c '
+import json, sys
+cle, url = sys.argv[1], sys.argv[2].split("#")[0]
+for b in json.load(sys.stdin).get("browsers", []):
+    if b.get("key") == cle:
+        for t in b.get("tabs", []):
+            if (t.get("url") or "").split("#")[0] == url:
+                print(t["id"]); break' "$cle" "$url")
+    if [ -n "$onglet" ]; then
+      terminal-browser action --browser "$cle" --tab "$onglet" --follow -- reload >/dev/null 2>&1 || return 1
+      echo "vitrine : $url rechargé dans le panneau ($cle)"
+    else
+      terminal-browser action --browser "$cle" -- open "$url" >/dev/null 2>&1 || return 1
+      echo "vitrine : $url dans le panneau ($cle)"
+    fi
+    terminal-browser action --browser "$cle" done >/dev/null 2>&1 || true
+    return 0
+  fi
+  sortie=$(terminal-browser open "$url" --split "$cote" --size "$taille" 2>&1) || { echo "$sortie" >&2; return 1; }
+  cle=$(printf '%s\n' "$sortie" | sed -n 's/^opened \([^ ]*\).*/\1/p' | head -n 1)
+  if [ -n "$cle" ]; then
+    mkdir -p "$etat_dir" && printf '%s\n' "$cle" > "$etat_dir/$(cle_volet)"
+  fi
+  rendre_le_curseur
+  echo "vitrine : $url dans un nouveau panneau${cle:+ ($cle)}"
+}
+
+ouvrir_ailleurs() {
+  local cible=$1
+  if dans_rex; then
+    # l'app Rex devant laquelle on est : un fichier y est copié puis ouvert, un port local y est relayé
+    "$rex_bin" open "$cible" && echo "vitrine : $cible ouvert dans le navigateur de l'ordinateur où tourne l'app Rex" && return 0
+  fi
+  case "$(uname -s)" in
+    Darwin) open "$cible" ;;
+    MINGW*|MSYS*|CYGWIN*) cmd.exe //c start "" "$cible" ;;
+    *) xdg-open "$cible" >/dev/null 2>&1 ;;
+  esac && echo "vitrine : $cible ouvert dans le navigateur de cette machine"
+}
+
+fermer() {
+  local cle volet
+  a_panneau || { echo "vitrine : pas de panneau ici"; return 0; }
+  cle=$(navigateur_du_volet)
+  [ -n "$cle" ] || { echo "vitrine : aucun panneau ouvert pour ce volet"; return 0; }
+  volet=$(terminal-browser ls --json 2>/dev/null | python3 -I -c '
+import json, sys
+for b in json.load(sys.stdin).get("browsers", []):
+    if b.get("key") == sys.argv[1]:
+        print((b.get("pane") or {}).get("pane", ""))' "$cle")
+  if dans_rex && [ -n "$volet" ]; then
+    "$rex_bin" block close "$volet" >/dev/null 2>&1
+  else
+    terminal-browser action --browser "$cle" -- close >/dev/null 2>&1
+  fi
+  rm -f "$etat_dir/$(cle_volet)"
+  echo "vitrine : panneau fermé"
+}
+
+[ $# -ge 1 ] || usage
+case "$1" in
+  -h|--help|--aide) usage ;;
+  --fermer) fermer; exit $? ;;
+  --etat)
+    if a_panneau; then echo "panneau (terminal-browser) à côté de ce volet"
+    elif dans_rex; then echo "pas de panneau ici : rex open, dans le navigateur de l'ordinateur où tourne l'app Rex"
+    else echo "pas de panneau ici : navigateur de cette machine"
+    fi
+    exit 0 ;;
+esac
+
+cible=$1
+if a_panneau; then
+  montrer_dans_le_panneau "$(adresse "$cible")" && exit 0
+  echo "vitrine : le panneau n'a pas pu s'ouvrir, repli sur le navigateur" >&2
+fi
+ouvrir_ailleurs "$cible"

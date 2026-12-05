@@ -8,6 +8,7 @@ Les skills et outils que j'utilise avec mes agents IA, réunis en un marketplace
 |---|---|---|
 | [textured](plugins/textured/skills/textured) | skill | documents, rapports et cours complets en HTML au style LaTeX : formules, jouets interactifs, priorités de révision, PDF A4, couvertures ; exemple en ligne : [basedpolymer.eu/textured](https://basedpolymer.eu/textured) |
 | [atelier-vitrail](plugins/atelier-vitrail) | thème | Claude Code aux couleurs de Catppuccin (Latte le jour, Frappé la nuit), sur un fond animé en caractères ASCII, tiré au sort à chaque session |
+| [atelier-vitrine](plugins/atelier-vitrine) | commande et hook | un panneau à côté de l'agent dans le terminal ([terminal-browser](https://terminal-browser.sh)) : l'agent y montre de lui-même une page TeXtured, un schéma, une molécule, un site local ; ailleurs, le navigateur de l'ordinateur où l'on est |
 
 ## textured
 
@@ -31,6 +32,7 @@ Dans une session Claude Code :
 /plugin marketplace add basedpolymer/atelier-monet
 /plugin install atelier@monet
 /plugin install atelier-vitrail@monet
+/plugin install atelier-vitrine@monet
 ```
 
 Depuis un shell : `claude plugin marketplace add basedpolymer/atelier-monet`, puis
