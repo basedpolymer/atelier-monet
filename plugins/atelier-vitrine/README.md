@@ -4,6 +4,11 @@ Un panneau à côté de l'agent, dans le terminal. L'agent y affiche ce qui se l
 TeXtured avec ses formules et ses molécules, un schéma, un grand tableau, l'aperçu d'un site local, une page web. Il
 le fait de lui-même, quand la réponse s'y prête, et garde dans le terminal une réponse courte qui renvoie au panneau.
 
+![Dans Rex : à gauche, l'agent répond en quelques lignes ; à droite, le panneau montre la page TeXtured qu'il a écrite de lui-même, avec ses équations et la molécule de styrène](docs/panneau.webp)
+
+*On demande à l'agent d'expliquer la polymérisation anionique du styrène, sans parler de page ni de panneau : il écrit
+la page avec textured et l'ouvre à côté de lui.*
+
 Le panneau est un [terminal-browser](https://terminal-browser.sh) : un vrai navigateur dessiné dans un volet du
 terminal (Rex, Ghostty, kitty, WezTerm, iTerm2, tmux…).
 
