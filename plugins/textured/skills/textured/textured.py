@@ -14,6 +14,7 @@ Code de sortie : 0 (page écrite, avertissements éventuels), 1 (erreur d'usage)
 """
 import argparse
 import base64
+import difflib
 import hashlib
 import html
 import json
@@ -61,6 +62,13 @@ MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 REPLIS = ("demo", "corr", "indice", "plus")
 TITRE_H4 = ("exo", "jouet", "carte")
+# les blocs « ::: nom » de la documentation ; un autre nom passe sans style et sans erreur de pandoc, d'où un avis quand
+# ni les feuilles du gabarit ni un <style> de la source ne le mettent en forme (un nom de LaTeX, « definition », par ex.)
+BLOCS = ("chapeau", "def", "res", "retenir", "piege", "remarque", "exemple", "methode", "demo", "plus", "cartes", "carte",
+         "figures", "large", "paysage", "molecule", "exo", "indice", "corr", "chapitres", "couverture", "icone")
+BLOCS_VOISINS = {"definition": "def", "theoreme": "res", "resultat": "res", "propriete": "res", "proposition": "res",
+                 "lemme": "res", "attention": "piege", "preuve": "demo", "demonstration": "demo", "exercice": "exo",
+                 "correction": "corr", "solution": "corr", "note": "remarque", "important": "retenir", "resume": "retenir"}
 VIDES = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 FERMETURE_LIBRE = {"p", "li", "td", "th", "tr", "dt", "dd", "thead", "tbody", "tfoot", "colgroup", "option", "caption"}
 LOCALES = {
@@ -151,10 +159,27 @@ def entete(brut):
     return meta, brut
 
 
+def classes_connues(texte):
+    """Les classes que la page saura mettre en forme : blocs documentés, feuilles du gabarit, <style> de la source."""
+    feuilles = "".join((ASSETS / f).read_text(encoding="utf-8") for f in FEUILLES)
+    feuilles += " ".join(re.findall(r"<style\b[^>]*>(.*?)</style\s*>", texte, re.S | re.I))
+    feuilles = re.sub(r"url\([^)]*\)|\d*\.\d+", "", feuilles)   # ni adresses ni nombres décimaux (« .5em »)
+    return set(BLOCS) | set(re.findall(r"\.([A-Za-z][\w-]*)", feuilles))
+
+
+def bloc_inconnu(nom):
+    """L'avis d'un bloc sans style, avec le nom voisin du gabarit quand il y en a un."""
+    simple = unicodedata.normalize("NFD", nom.lower()).encode("ascii", "ignore").decode()
+    voisin = BLOCS_VOISINS.get(simple) or next(iter(difflib.get_close_matches(simple, BLOCS, n=1, cutoff=0.75)), None)
+    suite = f"« ::: {voisin} » ?" if voisin else "blocs : " + ", ".join(BLOCS[:15])
+    return f"bloc « {nom} » inconnu du gabarit, rendu sans style : {suite}"
+
+
 def markdown(texte):
     """Markdown vers HTML par pandoc. « ::: classe Titre » ouvre un bloc, « ::: » le ferme."""
     if not shutil.which("pandoc"):
         sys.exit("textured : pandoc est introuvable ; écrire la source en HTML (.tx.html) ou installer pandoc.")
+    connues = classes_connues(texte)
     lignes, cloture = [], None
     source = texte.splitlines()
     i = -1
@@ -181,6 +206,9 @@ def markdown(texte):
             lignes += ["", barre + "{=html}"] + bloc + [barre, ""]
             continue
         elif cloture is None:
+            m = re.match(r"\s*:{3,}\s*([A-Za-z][\w-]*)", ligne)
+            if m and m.group(1) not in connues:
+                avis.append(bloc_inconnu(m.group(1)))
             # « ::: exo Titre {prio=3} » → « ::: {.exo titre="Titre" prio=3} » ; « ::: exo {prio=3} » aussi
             m = re.match(r"^(\s*:{3,})\s*([A-Za-z][\w-]*)\s+(\S.*?)\s*:*\s*$", ligne)
             if m:
