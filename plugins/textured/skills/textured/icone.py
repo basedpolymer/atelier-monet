@@ -272,6 +272,11 @@ def _marques():
     G["front"] = [T(arc(29, 29, 21, 180, 270), 3), D(14.2, 14.2, 3.6, "a"), D(6.5, 6.5, 2.8)]
     G["tranches"] = [rect(6, 5, 4.4, 22), rect(13.8, 5, 4.4, 22), rect(21.6, 5, 4.4, 22), T([(3.5, 16), (28.5, 16)], 3, "a")]
     G["ecarts"] = [T([(3.5, 15.5), (28.5, 15.5)], 2.8), T([(7, 15.5), (7, 6), (16.5, 6), (16.5, 15.5)], 2.6), rect(19.5, 15.5, 7.5, 7.5, "a")]
+    # psychologie, psychiatrie et cognition
+    G["rappel"] = [rect(4 + 5 * k, 27 - h, 3.6, h, "a" if k == 3 else "g") for k, h in enumerate((22, 11, 5.5, 22, 14))]
+    G["recul"] = [T([(4, 25), (12, 12.5), (17.5, 20.5), (28, 6.5)], 3), D(17.5, 20.5, 3.4, "a")]
+    G["lobes"] = [T([(3.5, 16), (28.5, 16)], 2.4), F([(4.5 + 10 * q / 12, 16 - 10 * math.sin(math.pi * q / 12) ** .7) for q in range(13)]),
+                  F([(17.5 + 10 * q / 12, 16 + 10 * math.sin(math.pi * q / 12) ** .7) for q in range(13)], "a")]
     return G
 
 
@@ -325,6 +330,11 @@ MARQUE_DE.update({
     "selectivite": "barres", "thiele": "anneau", "barbotage": "chapelet", "poiseuille": "parabole",
     "simplexe": "simplexe", "compromis": "front", "boole": "karnaugh", "mli": "creneaux", "jumeau": "jumelage", "ecarts": "ecarts",
     "tranches": "tranches", "zonage": "anneaux",
+})
+# psychologie, psychiatrie et cognition
+MARQUE_DE.update({
+    "oubli": "rappel", "intrusions": "brisure", "humeur": "lobes", "renforcement": "escalier", "rechute": "recul",
+    "saillance": "tirets", "exposition": "points", "restriction": "sablier", "elagage": "liens", "fenetre": "consigne",
 })
 FORMES = {"carre": "carre", "carree": "carre", "square": "carre", "rond": "rond", "ronde": "rond", "round": "rond", "disque": "rond",
           "nu": "nu", "nue": "nu", "seul": "nu", "bare": "nu"}

@@ -233,6 +233,8 @@ TEXTURES |= {"influx", "clones", "contagion", "depistage", "sinogramme", "tri", 
              "isostatiques", "fortunes", "nash"}
 # cours de M2 : polymères, génie de la réaction, optimisation et digitalisation, prévention des risques
 TEXTURES |= {"gel", "peignes", "coupures", "extrudats", "agregats", "fibrilles", "thiele", "barbotage", "mli"}
+# psychologie, psychiatrie et cognition
+TEXTURES |= {"intrusions", "saillance", "renforcement", "rechute", "elagage"}
 # poids des champs de l'en-tête quand le motif est tiré du sujet
 POIDS = (("titre", 3), ("court", 3), ("soustitre", 2), ("surtitre", 2), ("cours", 1.5), ("description", 1))
 
@@ -445,6 +447,20 @@ COULEUR.update({
     "striction": ("degrade", "r", (100, 100)),
     # chaque ligne de crête et sa jumelle en carrés ont déjà leur encre
     "jumeau": ("uni",),
+})
+# psychologie, psychiatrie et cognition
+COULEUR.update({
+    # rangées empilées : une couleur par rangée
+    "oubli": ("degrade", "v"), "humeur": ("degrade", "v"), "renforcement": ("degrade", "v"), "rechute": ("degrade", "v"),
+    "fenetre": ("degrade", "v"),
+    # les points qui reviennent, à l'accent, sont en bas : un dégradé vertical les noierait
+    "restriction": ("uni",),
+    # autour du tiret tourné (son centre est dit par le motif)
+    "saillance": ("degrade", "r"),
+    # la trame et ses retours, de biais ; l'escalier des tours, de biais
+    "intrusions": ("degrade", "d"), "exposition": ("degrade", "d"),
+    # l'élagage se lit de gauche à droite
+    "elagage": ("degrade", "h"),
 })
 SEUIL_MULTI = 6
 # sciences exactes (physique et astronomie, Terre et climat, mathématiques, chimie générale)

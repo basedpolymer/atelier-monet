@@ -15,6 +15,7 @@ couverture.md n'en garde qu'une ligne par domaine, écrite à la main (lue à ch
 détail : python3 couverture.py --catalogue, ou textured.py --motifs sans sujet.
 """
 import cmath
+import heapq
 import html
 import math
 import re
@@ -5570,6 +5571,455 @@ def zonage(r, d):
     return [f'<path d="{"".join(hach)}" stroke="{ENCRE}" stroke-width="1.1"/>', points(semis_, 2, ENCRE)] + coeurs
 
 
+# ---------- psychologie, psychiatrie et cognition ----------
+# Troubles et mécanismes de l'esprit, toujours par leur structure (une courbe d'oubli, un sillon de renforcement, une
+# bande qui se resserre), jamais par un visage, un corps ni un objet ; rien de dramatique.
+
+def verticales(pts, base, pas):
+    """Traits verticaux serrés entre une ligne y = base et une courbe (points en x croissant) : une aire qui reste un
+    trait, et prend donc le dégradé de la couverture."""
+    out, x, k = [], pts[0][0] + pas / 2, 0
+    while x < pts[-1][0]:
+        while pts[k + 1][0] < x:
+            k += 1
+        (x0, y0), (x1, y1) = pts[k], pts[k + 1]
+        y = y0 + (y1 - y0) * (x - x0) / ((x1 - x0) or 1)
+        if abs(y - base) > .6:
+            out.append(f"M{n(x)} {n(base)}V{n(y)}")
+        x += pas
+    return "".join(out)
+
+
+def oubli(r, d):
+    """Rangées de traits verticaux dont la hauteur, la trace d'un souvenir, retombe en courbe d'oubli ; chaque rappel
+    la relève, et elle retombe ensuite moins vite ; d'une rangée à l'autre, un rappel de plus, de plus en plus espacés ;
+    une rangée à l'accent : mémoire, oubli, courbe d'Ebbinghaus, répétition espacée."""
+    k = r.randint(6, 8)
+    bande, nb = 184 / k, r.randint(26, 32)
+    pas = 184 / nb
+    s0, croit = r.uniform(1.8, 2.8), r.uniform(1.7, 2.3)
+    ordre = list(range(k)) if r.random() < .5 else list(range(k))[::-1]
+    ka = r.randrange(1, k)
+    traits, forts, accent = defaultdict(list), [], []
+    for i in range(k):
+        nr = ordre[i]
+        g, f, t, rappels = r.uniform(2.5, 4), r.uniform(1.4, 1.8), 0.0, set()
+        for q in range(nr):
+            t += g * f ** q
+            rappels.add(round(t))
+        if rappels and max(rappels) > nb - 3:
+            rappels = {round(x * (nb - 3) / max(rappels)) for x in rappels}
+        rappels.discard(0)
+        y0, hmax = 8 + bande * (i + 1) - bande * .12, bande * .74
+        s, dernier = s0, 0
+        for j in range(nb):
+            if j in rappels:
+                dernier, s = j, s * croit
+            h = max(.01, hmax * math.exp(-(j - dernier) / s))
+            ch = f"M{n(8 + pas * (j + .5))} {n(y0)}V{n(y0 - h)}"
+            if i == ka:
+                accent.append((j == dernier, ch))
+            elif j == dernier:
+                forts.append(ch)
+            else:
+                traits[round(min(1.0, h / hmax) * 3)].append(ch)
+    w = min(2.1, pas * .36)
+    out = [f'<path d="{"".join(v)}" stroke="{ENCRE}" stroke-width="{n(w * (.7 + .1 * c), 2)}"/>' for c, v in sorted(traits.items())]
+    out.append(f'<path d="{"".join(forts)}" stroke="{ENCRE}" stroke-width="{n(w * 1.3, 2)}"/>')
+    out.append(f'<path d="{"".join(ch for _, ch in accent)}" stroke="{ACC}" stroke-width="{n(w, 2)}"/>')
+    return out
+
+
+def intrusions(r, d):
+    """Une trame régulière de tirets en rangées, que percent en quelques endroits les mêmes brèves lignes brisées,
+    revenues à l'identique (seule leur taille change) ; autour de chacune, la trame s'écarte et se serre ; un retour
+    à l'accent : trauma, TSPT, reviviscences, mémoire traumatique."""
+    nv = r.randint(8, 11)
+    xs = [0.0]
+    for _ in range(nv - 1):
+        xs.append(xs[-1] + r.uniform(.4, 1.6))
+    frag = [(-1 + 2 * x / xs[-1], (1 if q % 2 else -1) * r.uniform(.1, 1)) for q, x in enumerate(xs)]
+    incl = r.uniform(-.7, .7)
+    ci, si = math.cos(incl), math.sin(incl)
+    sites = []
+    for _ in range(400):
+        if len(sites) >= r.randint(3, 5):
+            break
+        e = r.uniform(11, 18)
+        p = (r.uniform(8 + 1.6 * e, 192 - 1.6 * e), r.uniform(8 + 1.6 * e, 192 - 1.6 * e))
+        if all(math.dist(p, q[:2]) > 1.6 * (e + q[2]) + 8 for q in sites):
+            sites.append((p[0], p[1], e))
+    ka = r.randrange(len(sites))
+
+    def pousse(x, y):
+        for sx, sy, e in sites:
+            dd = math.dist((x, y), (sx, sy))
+            if dd < 1e-6:
+                return None
+            R = 1.2 * e
+            if dd < 3 * R:
+                gain = .55 * R * math.exp(-((dd - .2 * R) / (1.1 * R)) ** 2)
+                x, y = x + (x - sx) / dd * gain, y + (y - sy) / dd * gain
+        for sx, sy, e in sites:
+            if math.dist((x, y), (sx, sy)) < 1.12 * e:
+                return None
+        return (x, y)
+    py, lg, vide = r.uniform(6.2, 7.4), r.uniform(4.5, 6.5), r.uniform(2.6, 3.6)
+    fins, serres = [], []
+    y, rang = 8.0, 0
+    while y <= 192:
+        x = 8 + (rang % 2) * (lg + vide) / 2 - (lg + vide) / 2
+        while x <= 192:
+            seg = [pousse(x + lg * q / 4, y) for q in range(5)]
+            seg = [p for p in seg if p and 8 <= p[0] <= 192 and 8 <= p[1] <= 192]
+            if len(seg) >= 2:
+                prox = min(math.dist(seg[0], s[:2]) / s[2] for s in sites)
+                (serres if prox < 2.2 else fins).append(trace(seg))
+            x += lg + vide
+        y, rang = y + py, rang + 1
+    out = [f'<path d="{"".join(fins)}" stroke="{ENCRE}" stroke-width="1.1"/>',
+           f'<path d="{"".join(serres)}" stroke="{ENCRE}" stroke-width="1.7"/>']
+    for k, (sx, sy, e) in enumerate(sites):
+        pts = [(sx + e * (u * ci - .75 * v * si), sy + e * (u * si + .75 * v * ci)) for u, v in frag]
+        out.append(f'<path d="{trace(pts)}" stroke="{ACC if k == ka else ENCRE}" stroke-width="{2.6 if k == ka else 2}" stroke-linejoin="miter"/>')
+    return out
+
+
+def humeur(r, d):
+    """Rangées le long d'une ligne : des épisodes s'en écartent, pleins (de traits serrés) au-dessus, hachurés au-dessous, de durées et
+    d'amplitudes inégales, séparés d'intervalles plats qui s'allongent d'une rangée à l'autre ; un épisode à
+    l'accent : humeur, trouble bipolaire, dépression, cyclothymie."""
+    k = r.randint(5, 7)
+    bande = 184 / k
+    amax = bande * .42
+    lignes, hach, pleins, episodes = [], [], [], []
+    for i in range(k):
+        y0 = 8 + bande * (i + .5)
+        lignes.append(f"M8 {n(y0)}H192")
+        calme = i / (k - 1)
+        x, haut = 8 + r.uniform(0, 10), r.random() < .5
+        while True:
+            x += r.uniform(3, 10) * (1 + 2.6 * calme)
+            du = r.uniform(12, 32) * (1 - .35 * calme)
+            if x + du > 190:
+                break
+            a = amax * r.uniform(.5, 1) * (1 - .55 * calme)
+            haut = (not haut) if r.random() < .7 else haut
+            prof = [(x + du * q / 24, y0 + (-a if haut else a) * math.sin(math.pi * q / 24) ** .7) for q in range(25)]
+            episodes.append((i, haut, a * du, prof))
+            x += du
+    ia = r.randrange(k)
+    choix = [e for e in episodes if e[0] == ia] or episodes
+    acc = max(choix, key=lambda e: e[2])
+    for e in episodes:
+        i, haut, _, prof = e
+        c = ACC if e is acc else ENCRE
+        if haut:
+            pleins.append(f'<path d="{verticales(prof, prof[0][1], 1.2)}{trace(prof)}" stroke="{c}" stroke-width="1.5"/>')
+        else:
+            hach.append(f'<path d="{verticales(prof, prof[0][1], 2.5)}{trace(prof)}" stroke="{c}" stroke-width="1.1"/>')
+    return [f'<path d="{"".join(lignes)}" stroke="{ENCRE}" stroke-width="1"/>'] + hach + pleins
+
+
+def renforcement(r, d):
+    """Rangées d'enregistrements cumulés : un trait monte à chaque réponse, retombe d'un coup en haut de sa rangée, et
+    chaque récompense y laisse une coche ; marches et paliers, festons, pentes régulières selon la règle de la rangée ;
+    une rangée à l'accent : renforcement, conditionnement opérant, habitudes, Skinner."""
+    k = r.randint(4, 6)
+    bande = 184 / k
+    H = bande * .8
+    regles = [("rf", "if", "rv", "iv")[q % 4] for q in range(k)]
+    r.shuffle(regles)
+    ka = r.randrange(k)
+    out, coches, retours = [], [], []
+    for i, regle in enumerate(regles):
+        base = 8 + bande * i + bande * .5 + H / 2
+        c, t, chemin, morceau = 0.0, 0.0, [], [(8.0, base)]
+        dernier, pause, compte = 0.0, 0.0, 0.0
+        n_rf, T_if = H * r.uniform(.28, .45), r.uniform(15, 24)
+        vitesse = {"rf": r.uniform(1.5, 2.1), "if": r.uniform(1.6, 2.2), "rv": r.uniform(1.1, 1.5), "iv": r.uniform(.45, .7)}[regle]
+        prochain = r.expovariate(1 / (H * .22)) if regle == "rv" else r.expovariate(1 / 11) if regle == "iv" else 0
+        dt = .5
+        while t < 184:
+            t += dt
+            if pause > 0:
+                pause -= dt
+                v = 0
+            elif regle == "if":
+                v = vitesse * min(1, ((t - dernier) / T_if)) ** 2.4
+            elif regle == "rv":
+                v = vitesse * (0 if r.random() < .06 else 1)
+            else:
+                v = vitesse
+            c += v * dt
+            compte += v * dt
+            recompense = False
+            if regle == "rf" and compte >= n_rf:
+                recompense, pause = True, r.uniform(4, 8)
+            elif regle == "if" and t - dernier >= T_if and v > 0:
+                recompense = True
+            elif regle == "rv" and compte >= prochain:
+                recompense, prochain = True, r.expovariate(1 / (H * .22)) + 2
+            elif regle == "iv" and t - dernier >= prochain:
+                recompense, prochain = True, r.expovariate(1 / 11) + 3
+            if c >= H:
+                x = 8 + t
+                morceau.append((x, base - H))
+                chemin.append(morceau)
+                retours.append(f"M{n(x)} {n(base - H)}V{n(base)}")
+                c -= H
+                morceau = [(x, base - c)]
+            else:
+                morceau.append((8 + t, base - c))
+            if recompense:
+                dernier, compte = t, 0.0
+                if t < 180:
+                    coches.append(f"M{n(8 + t)} {n(base - c)}l3.2 3.6")
+        chemin.append(morceau)
+        d_ = "".join(trace([p for q, p in enumerate(m) if q % 2 == 0 or q == len(m) - 1]) for m in chemin if len(m) > 1)
+        out.append(f'<path d="{d_}" stroke="{ACC if i == ka else ENCRE}" stroke-width="{1.9 if i == ka else 1.5}" stroke-linejoin="round"/>')
+    return ([f'<path d="{"".join(retours)}" stroke="{DOUX}" stroke-width="0.8"/>'] + out
+            + [f'<path d="{"".join(coches)}" stroke="{ENCRE}" stroke-width="1.4"/>'])
+
+
+def rechute(r, d):
+    """Rangées de traits qui avancent et, par endroits, font une boucle : un retour en arrière, de plus en plus petit
+    et de plus en plus espacé, puis un trait droit ; dans une rangée, une boucle tardive revient, à l'accent :
+    rechute, rémission, rétablissement, addiction."""
+    k = r.randint(5, 7)
+    bande = 184 / k
+    ka = r.randrange(k)
+    out, acc = [], ""
+
+    def boucle(xb, h):
+        b = h * .45
+        a = b * .38
+        return [(xb + a * t - b * math.sin(t), y0 + h * (1 + math.cos(t)) / 2) for t in (math.pi * (q / 30 - 1) for q in range(61))]
+    for i in range(k):
+        y0, hmax = 8 + bande * i + bande * .2, bande * .68
+        x, h, baisse = 8 + r.uniform(2, 40), hmax * r.uniform(.6, 1), r.uniform(.5, .8)
+        boucles = []
+        while h > hmax * .16 and x < (118 if i == ka else 178):
+            x += h * .62
+            boucles.append((x, h))
+            x += h * .62 + r.uniform(5, 14) + (hmax - h) * r.uniform(.6, 2.4)
+            h *= baisse * r.uniform(.85, 1.15)
+        if i == ka:
+            tard = (r.uniform(max(x, 128), 176), hmax * r.uniform(.65, .9))
+            boucles.append(tard)
+        chemin = f"M8 {n(y0)}"
+        for q, (xb, h) in enumerate(boucles):
+            pts = boucle(xb, h)
+            if i == ka and q == len(boucles) - 1:
+                chemin += f"L{n(pts[0][0])} {n(y0)}M{n(pts[-1][0])} {n(y0)}"
+                acc = trace(pts)
+            else:
+                chemin += "L" + trace(pts)[1:]
+        out.append(chemin + f"L192 {n(y0)}")
+    return [f'<path d="{"".join(out)}" stroke="{ENCRE}" stroke-width="1.5"/>', f'<path d="{acc}" stroke="{ACC}" stroke-width="2.6"/>']
+
+
+def saillance(r, d):
+    """Champ de tirets presque parallèles dont l'orientation dérive doucement ; un seul, tourné d'un quart de tour, à
+    l'accent ; près de lui les traits s'épaississent, comme sous un projecteur, et pâlissent au loin : attention,
+    perception, recherche visuelle, saillance."""
+    nb = r.choice((11, 12, 13))
+    pas = 184 / nb
+    L = pas * .6
+    t0, l1, l2, p1, p2 = r.uniform(0, math.pi), r.uniform(90, 160), r.uniform(90, 160), r.uniform(0, 6.3), r.uniform(0, 6.3)
+    angle = lambda x, y: t0 + .35 * math.sin(x / l1 * 2 * math.pi + p1) + .3 * math.sin(y / l2 * 2 * math.pi + p2)
+    ci, cj = r.randint(2, nb - 3), r.randint(2, nb - 3)
+    sigma = r.uniform(42, 62)
+    tx, ty = 8 + pas * (ci + .5), 8 + pas * (cj + .5)
+    classes = defaultdict(list)
+    for i in range(nb):
+        for j in range(nb):
+            if (i, j) == (ci, cj):
+                continue
+            x, y = 8 + pas * (i + .5) + r.uniform(-.8, .8), 8 + pas * (j + .5) + r.uniform(-.8, .8)
+            a = angle(x, y) + r.uniform(-.1, .1)
+            w = .8 + 2.2 * math.exp(-(math.dist((x, y), (tx, ty)) / sigma) ** 2)
+            classes[round(w * 4) / 4].append(f"M{n(x - L / 2 * math.cos(a))} {n(y - L / 2 * math.sin(a))}"
+                                              f"l{n(L * math.cos(a))} {n(L * math.sin(a))}")
+    a = angle(tx, ty) + math.pi / 2
+    return ([f'<path d="{"".join(v)}" stroke="{ENCRE}" stroke-width="{n(w, 2)}"/>' for w, v in sorted(classes.items())]
+            + [f'<path data-centre="{n(tx)} {n(ty)} 150" d="M{n(tx - L * .55 * math.cos(a))} {n(ty - L * .55 * math.sin(a))}'
+               f'l{n(L * 1.1 * math.cos(a))} {n(L * 1.1 * math.sin(a))}" stroke="{ACC}" stroke-width="3.4"/>'])
+
+
+def exposition(r, d):
+    """Une rangée par marche, de la plus facile en bas à la plus difficile en haut, une colonne par séance : chaque
+    marche n'est qu'un anneau, attendu, jusqu'à son tour ; affrontée, elle devient un disque qui rapetisse de séance en
+    séance ; les tours dessinent un escalier, la marche la plus haute à l'accent : anxiété, phobies, thérapie
+    d'exposition, habituation."""
+    m, nc = r.randint(6, 7), r.randint(10, 12)
+    px, py = 184 / nc, 184 / m
+    tours, t = [], r.choice((0, 0, 1))
+    for s in range(m):
+        tours.append(t)
+        t += r.choice((1, 1, 2, 2, 3))
+    if tours[-1] > nc - 3:
+        tours = [round(x * (nc - 3) / tours[-1]) for x in tours]
+    tau, rmax = r.uniform(1.3, 2.1), min(px, py) * .47
+    anneaux_, pleins_, acc = [], defaultdict(list), None
+    for s in range(m):
+        y = 8 + py * (m - s - .5)
+        crainte = rmax * (.5 + .5 * s / (m - 1))
+        for c in range(nc):
+            x = 8 + px * (c + .5)
+            if c < tours[s]:
+                ray = crainte * (1 - .2 * c / nc) - .6
+                anneaux_.append(f"M{n(x - ray)} {n(y)}a{n(ray)} {n(ray)} 0 1 0 {n(2 * ray)} 0a{n(ray)} {n(ray)} 0 1 0 {n(-2 * ray)} 0")
+            else:
+                ray = crainte * (1 - .2 * tours[s] / nc) * math.exp(-(c - tours[s]) / tau)
+                if s == m - 1 and c == tours[s]:
+                    acc = (x, y, ray)
+                    continue
+                pleins_[round(max(1.2, 2 * ray) * 2) / 2].append((x, y))
+    return ([f'<path d="{"".join(anneaux_)}" stroke="{ENCRE}" stroke-width="1.3"/>']
+            + [points(p, t, ENCRE) for t, p in sorted(pleins_.items())] + ([points([acc[:2]], 2 * acc[2], ACC)] if acc else []))
+
+
+def restriction(r, d):
+    """Rangées de points inégaux ; de rangée en rangée, ceux qui restent se resserrent sur une bande de plus en plus
+    étroite qui dérive, les autres ne laissent qu'une trace ; puis la bande s'élargit à nouveau, et les points qui
+    reviennent sur ses bords sont à l'accent : troubles du comportement alimentaire, anorexie, restriction,
+    réalimentation."""
+    nr = r.randint(14, 18)
+    py = 184 / nr
+    nc = r.randint(15, 19)
+    px = 184 / nc
+    imin = round(nr * r.uniform(.5, .66))
+    wmin, wfin = r.uniform(.09, .15), r.uniform(.55, .8)
+    larg = [(1 - (1 - wmin) * (i / imin) ** 1.3) if i <= imin else (wmin + (wfin - wmin) * ((i - imin) / (nr - 1 - imin)) ** .9)
+            for i in range(nr)]
+    centre, c = [], 100.0
+    for i in range(nr):
+        c = min(150, max(50, c + r.uniform(-7, 7) * (1 if i <= imin else .25)))
+        centre.append(c)
+    tailles = [(x, r.choice((2.4, 3.4, 3.4, 4.6, 5.8))) for x in range(nc)]
+    pleins_, traces, retours = defaultdict(list), [], defaultdict(list)
+    dedans_avant = set()
+    for i in range(nr):
+        y = 8 + py * (i + .5)
+        demi = 92 * larg[i]
+        dedans = set()
+        for j, t in tailles:
+            x = 8 + px * (j + .5) + (px / 2 if i % 2 else 0) - px / 4
+            if not 8 + t / 2 <= x <= 192 - t / 2:
+                continue
+            t = max(2.2, t * r.uniform(.8, 1.15))
+            if abs(x - centre[i]) <= demi:
+                dedans.add(j)
+                (retours if i > imin and j not in dedans_avant else pleins_)[round(t * 2) / 2].append((x, y))
+            else:
+                traces.append((x, y))
+        dedans_avant = dedans
+    return ([points(traces, 1.5, DOUX)] + [points(p, t, ENCRE) for t, p in sorted(pleins_.items())]
+            + [points(p, t, ACC) for t, p in sorted(retours.items())])
+
+
+def elagage(r, d):
+    """Un semis de nœuds et leurs liens : à gauche, des liens fins vers tous les voisins ; vers la droite, ne restent que
+    les liens que beaucoup de trajets empruntent, de plus en plus épais ; le plus emprunté de bout en bout à l'accent :
+    développement, élagage synaptique, neurodéveloppement, plasticité."""
+    noeuds, ecart = [], r.uniform(13, 16)
+    for _ in range(3000):
+        p = (r.uniform(10, 190), r.uniform(10, 190))
+        if all(math.dist(p, q) > ecart for q in noeuds):
+            noeuds.append(p)
+    portee = ecart * 1.95
+    voisins = defaultdict(list)
+    for a in range(len(noeuds)):
+        for b in range(a + 1, len(noeuds)):
+            if math.dist(noeuds[a], noeuds[b]) < portee:
+                voisins[a].append(b)
+                voisins[b].append(a)
+
+    def chemin(src, dst, cout):
+        dist, prec, tas = {src: 0.0}, {}, [(0.0, src)]
+        while tas:
+            dd, u = heapq.heappop(tas)
+            if u == dst:
+                break
+            if dd > dist[u]:
+                continue
+            for v in voisins[u]:
+                nd = dd + cout(u, v)
+                if nd < dist.get(v, 1e18):
+                    dist[v], prec[v] = nd, u
+                    heapq.heappush(tas, (nd, v))
+        if dst not in prec:
+            return []
+        out, u = [], dst
+        while u != src:
+            out.append((min(u, prec[u]), max(u, prec[u])))
+            u = prec[u]
+        return out
+    gauche = [i for i, p in enumerate(noeuds) if p[0] < 40] or [0]
+    droite = [i for i, p in enumerate(noeuds) if p[0] > 160] or [len(noeuds) - 1]
+    usage = Counter()
+    for _ in range(60):
+        bruit = defaultdict(lambda: r.uniform(.6, 1.8))
+        usage.update(chemin(r.choice(gauche), r.choice(droite), lambda u, v: math.dist(noeuds[u], noeuds[v]) * bruit[(min(u, v), max(u, v))]))
+    umax = max(usage.values(), default=1)
+    principal = set(chemin(r.choice(gauche), r.choice(droite), lambda u, v: math.dist(noeuds[u], noeuds[v]) / (.15 + usage[(min(u, v), max(u, v))] / umax)))
+    classes, accent, degre = defaultdict(list), [], Counter()
+    for a in range(len(noeuds)):
+        for b in voisins[a]:
+            if b < a:
+                continue
+            pa, pb = noeuds[a], noeuds[b]
+            f = min(1, max(0, ((pa[0] + pb[0]) / 2 - 20) / 160))
+            u = usage[(a, b)] / umax
+            ch = f"M{n(pa[0])} {n(pa[1])}L{n(pb[0])} {n(pb[1])}"
+            if (a, b) in principal:
+                accent.append(ch)
+                degre.update((a, b))
+            elif u > .45 * f ** 1.5 or r.random() > 1.7 * f:
+                degre.update((a, b))
+                classes[round((.6 + 2.2 * f * u ** .5) * 4) / 4].append(ch)
+    reste = [p for i, p in enumerate(noeuds) if degre[i]]
+    seuls = [p for i, p in enumerate(noeuds) if not degre[i]]
+    return ([f'<path d="{"".join(v)}" stroke="{ENCRE}" stroke-width="{n(w, 2)}"/>' for w, v in sorted(classes.items())]
+            + [f'<path d="{"".join(accent)}" stroke="{ACC}" stroke-width="2.6"/>',
+               points(reste, 3.6, ENCRE), points(seuls, 1.8, ENCRE)])
+
+
+def fenetre(r, d):
+    """Rangées : une trace qui ondule entre deux bords, la fenêtre, de plus en plus large d'une rangée à l'autre ; ce
+    qui en déborde, par le haut ou par le bas, est plein (de traits serrés) ; un débordement à l'accent : émotions, régulation
+    émotionnelle, fenêtre de tolérance, dissociation."""
+    k = r.randint(5, 6)
+    bande = 184 / k
+    A = bande * .42
+    bords, traces, debords = [], [], []
+    for i in range(k):
+        y0 = 8 + bande * (i + .5)
+        demi = bande * (.09 + .26 * i / (k - 1))
+        bords.append(f"M8 {n(y0 - demi)}H192M8 {n(y0 + demi)}H192")
+        comp = [(r.uniform(.4, 1), r.uniform(14, 40), r.uniform(0, 6.3)) for _ in range(3)]
+        tot = sum(c[0] for c in comp)
+        f = lambda x: y0 + A / tot * sum(a * math.sin(x / l * 2 * math.pi + p) for a, l, p in comp)
+        pts = [(x / 2, f(x / 2)) for x in range(16, 385)]
+        traces.append(trace(pts))
+        cur = []
+        for p in pts + [(192, y0)]:
+            if abs(p[1] - y0) > demi:
+                cur.append(p)
+            elif cur:
+                if len(cur) > 2:
+                    bord = y0 + math.copysign(demi, cur[0][1] - y0)
+                    debords.append((i, verticales(cur, bord, 1.1), sum(abs(q[1] - bord) for q in cur)))
+                cur = []
+    grands = sorted(debords, key=lambda s: -s[2])[:4]
+    acc = r.choice(grands) if grands else None
+    return ([f'<path d="{"".join(bords)}" stroke="{DOUX}" stroke-width="1"/>']
+            + [f'<path d="{"".join(s[1] for s in debords if s is not acc)}" stroke="{ENCRE}" stroke-width="1.4"/>']
+            + ([f'<path d="{acc[1]}" stroke="{ACC}" stroke-width="1.4"/>'] if acc else [])
+            + [f'<path d="{"".join(traces)}" stroke="{ENCRE}" stroke-width="1.1"/>'])
+
+
 # ---------- catalogue ----------
 # Par domaine : motif → (dessin, mots du sujet qui l'appellent). Un mot finissant par « * » vaut pour tous les mots
 # qui commencent ainsi (« régul* » : régulation, réguler…) ; sinon le mot entier, au singulier ou au pluriel. Accents et
@@ -5807,6 +6257,18 @@ CATALOGUE = {
         "tranches": ("tranches percées, un seul fil passe par des trous alignés", "lopa, couches de protection, couche de protection, niveaux de protection, défense en profondeur, mesures de maîtrise des risques, mmr, sil, niveau d'intégrité, fromage suisse, modèle de reason, layers of protection, defence in depth, defense in depth, swiss cheese, safety integrity"),
         "zonage": ("enveloppes emboîtées autour de points : cœur plein, hachures, points", "zone atex, zones atex, zonage, zone 0, zone 1, zone 2, atmosphère explosive, atmosphères explosives, classement de zones, zones à risque, hazardous area*, area classification, explosive atmosphere*, zoning"),
     },
+    "Psychologie, psychiatrie et cognition": {
+        "oubli": ("rangées de traits qui retombent en courbe d'oubli, relevés par des rappels", "mémoire, oubli, courbe d'oubli, ebbinghaus, mémorisation, mémoriser, répétition espacée, répétitions espacées, apprentissage espacé, rappel, rétention, mémoire à long terme, mémoire de travail, mémoire épisodique, mémoire sémantique, flashcard*, anki, memory, memories, forgetting, forgetting curve, spaced repetition, spacing effect, recall, retention, long-term memory, working memory, episodic memory"),
+        "intrusions": ("trame régulière percée par une même ligne brisée, revenue à l'identique", "trauma, traumatisme*, psychotrauma*, traumatique*, post-traumatique, stress post-traumatique, état de stress post-traumatique, trouble de stress post-traumatique, tspt, espt, ptsd, post-traumatic stress, reviviscence*, flashback*, souvenirs intrusifs, souvenir intrusif, intrusion*, mémoire traumatique, emdr, traumatic, trauma-focused, intrusive memor*"),
+        "humeur": ("épisodes pleins ou hachurés de part et d'autre d'une ligne, des intervalles qui s'allongent", "humeur, troubles de l'humeur, trouble de l'humeur, bipolaire*, trouble bipolaire, troubles bipolaires, bipolarité, dépression, dépressif*, épisode dépressif, épisodes dépressifs, dépression majeure, manie, maniaque*, hypomanie*, cyclothymi*, dysthymie, euthymie, thymique*, antidépresseur*, régulateur de l'humeur, régulateurs de l'humeur, psychiatr*, santé mentale, troubles psychiques, maladie mentale, maladies mentales, mood, mood disorder*, bipolar, depression, depressive, major depression, mania, hypomania, antidepressant*, psychiatry, psychiatric, mental health, mental illness"),
+        "renforcement": ("enregistrements cumulés en marches et en festons, une coche à chaque récompense", "renforcement, conditionnement opérant, conditionnement classique, conditionnement pavlovien, programme de renforcement, programmes de renforcement, skinner, pavlov*, béhaviorisme, behaviorisme, comportementalisme, habitude*, récompense*, circuit de la récompense, système de récompense, motivation, dopamine, extinction du comportement, analyse du comportement, apprentissage par renforcement, reinforcement learning, reinforcement, reinforcement schedule*, operant conditioning, classical conditioning, behaviorism, behaviourism, habit, habit formation, reward*, reward system"),
+        "rechute": ("rangées de traits qui avancent en boucles de plus en plus petites, une boucle tardive", "rechute*, rémission*, rétablissement, guérison, addiction*, addictolog*, dépendance aux*, dépendance à, conduites addictives, toxicomanie*, alcoolisme, alcoolodépendance, usage de substances, troubles de l'usage, sevrage*, craving, abstinence, réduction des risques, jeu pathologique, relapse*, remission, recovery, addictive, substance use, substance abuse, alcoholism, withdrawal"),
+        "saillance": ("champ de tirets presque parallèles, un seul tourné d'un quart de tour", "attention, attention sélective, attention visuelle, attention soutenue, attentionnel*, perception, perception visuelle, perceptif*, recherche visuelle, saillance, saillant*, vigilance, hypervigilance, biais attentionnel, biais attentionnels, tdah, trouble du déficit de l'attention, déficit de l'attention, psychologie cognitive, sciences cognitives, cognition, gestalt, psychophysique, visual attention, selective attention, visual search, salience, saliency, pop-out, attentional bias, adhd, attention deficit, cognitive psychology, cognitive science, psychophysics"),
+        "exposition": ("grille de disques qui rapetissent marche après marche, les tours en escalier", "anxiété, anxieux, anxieuse*, anxiolyti*, troubles anxieux, trouble anxieux, anxiété généralisée, angoisse*, phobie*, phobique*, panique, trouble panique, attaque de panique, attaques de panique, agoraphobie, anxiété sociale, toc, trouble obsessionnel compulsif, troubles obsessionnels compulsifs, thérapie, psychothérapi*, thérapie d'exposition, exposition graduée, exposition progressive, désensibilisation, habituation, tcc, thérapie cognitivo-comportementale, thérapies cognitives et comportementales, anxiety, anxious, anxiety disorder*, phobia*, panic, panic disorder, ocd, obsessive-compulsive, exposure therapy, desensitization, cbt, cognitive behavioral therapy, cognitive behavioural therapy, psychotherapy"),
+        "restriction": ("rangées de points resserrées sur une bande qui s'étrécit puis s'élargit", "tca, troubles du comportement alimentaire, trouble du comportement alimentaire, troubles des conduites alimentaires, trouble des conduites alimentaires, comportement alimentaire, anorexie*, anorexique*, anorexie mentale, boulimie*, boulimique*, hyperphagie*, hyperphagie boulimique, restriction alimentaire, restriction cognitive, réalimentation, arfid, orthorexie, eating disorder*, anorexia, anorexia nervosa, anorexic, bulimia, bulimia nervosa, bulimic, binge eating, binge-eating, food restriction, refeeding"),
+        "elagage": ("réseau dense et fin à gauche, élagué et épaissi à droite, un chemin qui traverse", "élagage, élagage synaptique, développement de l'enfant, développement du cerveau, développement cérébral, psychologie du développement, neurodéveloppement*, troubles du neurodéveloppement, trouble du neurodéveloppement, neuroplasticité, plasticité cérébrale, enfance, petite enfance, adolescence, adolescent*, piaget, autisme, autiste*, trouble du spectre de l'autisme, tsa, synaptic pruning, pruning, child development, brain development, developmental psychology, neurodevelopment*, neuroplasticity, brain plasticity, childhood, autism, autistic"),
+        "fenetre": ("trace qui ondule dans une fenêtre qui s'élargit, ses débordements pleins", "émotion*, émotionnel*, régulation émotionnelle, régulation des émotions, dysrégulation émotionnelle, fenêtre de tolérance, affectivité, affects, hyperactivation, hypoactivation, dissociatif*, dissociation traumatique, pleine conscience, personnalité borderline, trouble de la personnalité borderline, trouble de la personnalité limite, borderline, psycholog*, emotion*, emotion regulation, emotional regulation, emotional dysregulation, window of tolerance, affect regulation, arousal, dissociative, mindfulness, borderline personality"),
+    },
 }
 DOMAINE = {m: dom for dom, motifs in CATALOGUE.items() for m in motifs}
 MOTIFS = {m: globals()[m] for m in DOMAINE}
@@ -5854,6 +6316,12 @@ ALIAS.update({"reticulation": "gel", "percolation": "gel", "copolymere": "copoly
               "consecutives": "selectivite", "catalyseur": "thiele", "bulle": "barbotage", "bulles": "barbotage", "mousse": "barbotage", "laminaire": "poiseuille",
               "simplex": "simplexe", "nelder": "simplexe", "multiobjectif": "compromis", "front": "compromis", "moindres": "ecarts", "regression": "ecarts", "residus": "ecarts", "karnaugh": "boole", "pwm": "mli", "twin": "jumeau",
               "lopa": "tranches", "atex": "zonage"})
+# psychologie, psychiatrie et cognition
+ALIAS.update({"memoire": "oubli", "ebbinghaus": "oubli", "trauma": "intrusions", "tspt": "intrusions", "ptsd": "intrusions",
+              "intrusion": "intrusions", "bipolaire": "humeur", "depression": "humeur", "skinner": "renforcement",
+              "conditionnement": "renforcement", "habitudes": "renforcement", "addiction": "rechute", "remission": "rechute",
+              "perception": "saillance", "anxiete": "exposition", "phobie": "exposition", "therapie": "exposition",
+              "tca": "restriction", "anorexie": "restriction", "developpement": "elagage", "emotions": "fenetre"})
 
 
 def _motif_mot(mot):
