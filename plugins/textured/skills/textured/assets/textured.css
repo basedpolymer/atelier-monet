@@ -393,6 +393,9 @@ figure.molecule svg { overflow: visible; }
 .katex { font-size: 1.04em; text-rendering: auto; position: relative; }
 .katex-display { margin: .8em 0; padding: .15em 0; overflow-x: auto; overflow-y: hidden; }
 .katex-display > .katex { font-size: 1.06em; }
+.katex-display.suite-d { mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+.katex-display.suite-g { mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); }
+.katex-display.suite-g.suite-d { mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); }
 @media print { .katex-display { overflow: visible; break-inside: avoid; } }
 main :is(td, th, p, li) .katex .base:has(.mfrac) { padding: .2em 0; }
 .katex-erreur { font-family: var(--mono); color: var(--rouge); }

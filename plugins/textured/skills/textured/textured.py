@@ -399,6 +399,10 @@ def figures_tableaux(corps, T, etiquettes):
 
     def tableau(m):
         attrs, dedans = m.group(1), m.group(2)
+        # pandoc fixe des largeurs (<colgroup>) d'après les tirets de la ligne d'alignement dès qu'une ligne de la
+        # source est longue : des parts égales, qui étirent « Année » et serrent la colonne de texte. Sans elles, le
+        # navigateur répartit d'après le contenu.
+        dedans = re.sub(r"\s*<colgroup>(?:\s*<col\b[^>]*>)*\s*</colgroup>", "", dedans)
         leg = re.search(r"<caption\b([^>]*)>(.*?)</caption>", dedans, re.S)
         nom = f' aria-label="{T["tab"]}"'
         if leg:

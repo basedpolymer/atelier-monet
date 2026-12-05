@@ -1300,3 +1300,32 @@
   addEventListener("resize", () => { clearTimeout(minuterie); minuterie = setTimeout(ajuster, 150); });
   document.addEventListener("toggle", e => { if (e.target.open && e.target.querySelector("svg")) ajuster(); }, true);
 })();
+
+/*@ formules | class="katex-display\b */
+/* Formule hors texte plus large que la colonne : réduite jusqu'à 72 % pour tenir ; au-delà, elle défile, le bord estompé
+   du côté où elle continue (une barre de défilement masquée par macOS ne le dirait pas). Refait au redimensionnement. */
+(() => {
+  const BASE = 1.06, MIN = .72;
+  function bords(d) {
+    d.classList.toggle("suite-g", d.scrollLeft > 2);
+    d.classList.toggle("suite-d", d.scrollLeft + d.clientWidth < d.scrollWidth - 2);
+  }
+  function ajuster() {
+    document.querySelectorAll(".katex-display").forEach(d => {
+      const k = d.querySelector(":scope > .katex"); if (!k) return;
+      k.style.fontSize = "";
+      d.classList.remove("suite-g", "suite-d");
+      const dispo = d.clientWidth, besoin = d.scrollWidth;
+      if (!dispo || besoin <= dispo + 1) return;
+      const r = Math.max(MIN, dispo / besoin * .99);
+      k.style.fontSize = (BASE * r).toFixed(3) + "em";
+      if (!d._defile) { d._defile = true; d.addEventListener("scroll", () => bords(d), { passive: true }); }
+      bords(d);
+    });
+  }
+  ajuster();
+  if (document.fonts) document.fonts.ready.then(ajuster);
+  let minuterie = 0;
+  addEventListener("resize", () => { clearTimeout(minuterie); minuterie = setTimeout(ajuster, 150); });
+  document.addEventListener("toggle", e => { if (e.target.open && e.target.querySelector(".katex-display")) ajuster(); }, true);
+})();
