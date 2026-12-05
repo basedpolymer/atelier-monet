@@ -14,6 +14,7 @@ textured=
 if [ -f "$HOME/.claude/skills/textured/textured.py" ]; then
   textured=$HOME/.claude/skills/textured/textured.py
 else
+  # shellcheck disable=SC2012  # tri par date : find ne le fait pas sous macOS ; les noms du cache sont sans retour à la ligne
   textured=$(ls -td "$HOME"/.claude/plugins/cache/*/textured/*/ "$HOME"/.claude/plugins/cache/*/atelier/*/ 2>/dev/null |
     while IFS= read -r d; do
       if [ -f "${d}skills/textured/textured.py" ]; then printf '%s' "${d}skills/textured/textured.py"; break; fi

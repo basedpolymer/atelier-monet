@@ -56,7 +56,8 @@ adresse() {
 
 # le navigateur ouvert par vitrine pour ce volet, s'il tourne encore (clé terminal-browser, sinon rien)
 navigateur_du_volet() {
-  local f="$etat_dir/$(cle_volet)" cle
+  local f cle
+  f="$etat_dir/$(cle_volet)"
   [ -f "$f" ] || return 0
   cle=$(cat "$f")
   if terminal-browser ls --json 2>/dev/null | python3 -I -c '
@@ -95,7 +96,7 @@ for b in json.load(sys.stdin).get("browsers", []):
       terminal-browser action --browser "$cle" -- open "$url" >/dev/null 2>&1 || return 1
       echo "vitrine : $url dans le panneau ($cle)"
     fi
-    terminal-browser action --browser "$cle" done >/dev/null 2>&1 || true
+    terminal-browser action --browser "$cle" "done" >/dev/null 2>&1 || true
     return 0
   fi
   sortie=$(terminal-browser open "$url" --split "$cote" --size "$taille" 2>&1) || { echo "$sortie" >&2; return 1; }
