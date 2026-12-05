@@ -233,6 +233,8 @@ TEXTURES |= {"influx", "clones", "contagion", "depistage", "sinogramme", "tri", 
              "isostatiques", "fortunes", "nash"}
 # cours de M2 : polymères, génie de la réaction, optimisation et digitalisation, prévention des risques
 TEXTURES |= {"gel", "peignes", "coupures", "extrudats", "agregats", "fibrilles", "thiele", "barbotage", "mli"}
+# alimentation, nutrition, cuisine et pharmacologie
+TEXTURES |= {"glycemie", "egouttage", "insaturation", "alveoles", "emulsion", "decimation", "cuisson", "adipeux"}
 # poids des champs de l'en-tête quand le motif est tiré du sujet
 POIDS = (("titre", 3), ("court", 3), ("soustitre", 2), ("surtitre", 2), ("cours", 1.5), ("description", 1))
 
@@ -445,6 +447,21 @@ COULEUR.update({
     "striction": ("degrade", "r", (100, 100)),
     # chaque ligne de crête et sa jumelle en carrés ont déjà leur encre
     "jumeau": ("uni",),
+})
+# alimentation, nutrition, cuisine et pharmacologie
+COULEUR.update({
+    # rangées empilées : une couleur par rangée (repas d'un jour, série de doses, couche de chaînes)
+    "glycemie": ("degrade", "v"), "accumulation": ("degrade", "v"), "insaturation": ("degrade", "v"),
+    # le temps ou le gradient de gauche à droite
+    "egouttage": ("degrade", "h"), "decimation": ("degrade", "h"), "cuisson": ("degrade", "h"),
+    # la mie : une lumière de biais
+    "alveoles": ("degrade", "d"),
+    # gouttes : le dégradé suit le sens où elles se fractionnent
+    "emulsion": ("degrade", "h"),
+    # une goutte par cellule : une encre chacune
+    "adipeux": ("multi",),
+    # une encre par aliment, posée par le motif
+    "ration": ("uni",),
 })
 SEUIL_MULTI = 6
 # sciences exactes (physique et astronomie, Terre et climat, mathématiques, chimie générale)

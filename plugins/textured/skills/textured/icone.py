@@ -272,6 +272,16 @@ def _marques():
     G["front"] = [T(arc(29, 29, 21, 180, 270), 3), D(14.2, 14.2, 3.6, "a"), D(6.5, 6.5, 2.8)]
     G["tranches"] = [rect(6, 5, 4.4, 22), rect(13.8, 5, 4.4, 22), rect(21.6, 5, 4.4, 22), T([(3.5, 16), (28.5, 16)], 3, "a")]
     G["ecarts"] = [T([(3.5, 15.5), (28.5, 15.5)], 2.8), T([(7, 15.5), (7, 6), (16.5, 6), (16.5, 15.5)], 2.6), rect(19.5, 15.5, 7.5, 7.5, "a")]
+    # alimentation, nutrition, cuisine et pharmacologie
+    pic = courbe(lambda x: 25 - 17 * ((x - 6) / 4.5) * math.exp(1 - (x - 6) / 4.5), 6, 28, 30)
+    G["pic"] = [F(pic + [(28, 25), (6, 25)], "a"), T(pic, 2.8), T([(3.5, 25), (28.5, 25)], 2.8)]
+    dents, xd = [], [4.5, 10.5, 16.5, 22.5]
+    for q, x0 in enumerate(xd):
+        c0 = sum(.5 ** (q - p_) for p_ in range(q))
+        dents += [(x0, 27 - 9.5 * c0), (x0, 27 - 9.5 * (c0 + 1))] + [(x0 + 6 * t / 6, 27 - 9.5 * (c0 + 1) * .5 ** (t / 6)) for t in range(1, 7)]
+    G["dents"] = [T(dents[:-8], 2.6), T(dents[-9:], 2.8, "a")]
+    G["coude"] = [T([(7, 3.5), (11.5, 9.5), (7, 15.5), (11.5, 21.5), (7, 28.5)], 2.6),
+                  T([(17, 3.5), (21.5, 9.5), (17.5, 15.5), (24.5, 19), (22, 26.5), (28, 28.5)], 2.6, "a")]
     return G
 
 
@@ -325,6 +335,11 @@ MARQUE_DE.update({
     "selectivite": "barres", "thiele": "anneau", "barbotage": "chapelet", "poiseuille": "parabole",
     "simplexe": "simplexe", "compromis": "front", "boole": "karnaugh", "mli": "creneaux", "jumeau": "jumelage", "ecarts": "ecarts",
     "tranches": "tranches", "zonage": "anneaux",
+})
+# alimentation, nutrition, cuisine et pharmacologie
+MARQUE_DE.update({
+    "glycemie": "pic", "accumulation": "dents", "egouttage": "stries", "insaturation": "coude", "alveoles": "grains",
+    "emulsion": "points", "decimation": "damier", "cuisson": "cernes", "ration": "segments", "adipeux": "eclats",
 })
 FORMES = {"carre": "carre", "carree": "carre", "square": "carre", "rond": "rond", "ronde": "rond", "round": "rond", "disque": "rond",
           "nu": "nu", "nue": "nu", "seul": "nu", "bare": "nu"}
