@@ -5576,50 +5576,79 @@ def zonage(r, d):
 # composition typographique, l'entraînement et la découpe en atelier : chaque fois la structure, jamais l'objet.
 
 def sillon(r, d):
-    """Un sillon en spirale dont l'écart à la spirale suit le son : des plages modulées, séparées par un tour lisse plus
-    espacé, jusqu'au sillon fermé du centre ; une plage à l'accent : disque, vinyle, microsillon, gravure du son."""
-    cx = cy = 100
-    R0, R1 = 92.0, r.uniform(18, 26)
-    pas = r.uniform(2.7, 3.3)
-    nplages = r.randint(4, 6)
-    entree, blanc, sortie = 1.5 * pas, 1.8 * pas, 2.4 * pas
-    poids = [r.uniform(.6, 1.6) for _ in range(nplages)]
-    utile = R0 - R1 - entree - blanc * (nplages - 1) - sortie
-    tours = [utile / pas * p / sum(poids) for p in poids]
-    # tronçons : (tours, pas radial par tour, numéro de plage ou None)
-    troncons_ = [(1.0, entree, None)]
-    for k, t in enumerate(tours):
-        troncons_.append((t, pas, k))
-        if k < nplages - 1:
-            troncons_.append((1.0, blanc, None))
-    troncons_.append((1.0, sortie, None))
-    ka = r.choice(sorted(range(nplages), key=lambda k: -tours[k])[:2])
-    lam = r.uniform(9, 12)
-    phases = [(r.uniform(0, 6.3), r.uniform(.15, .5), r.uniform(0, 6.3)) for _ in range(nplages)]
-    chemins = defaultdict(list)
-    th, rr, phi = r.uniform(0, 2 * math.pi), R0, 0.0
-    for t, p, k in troncons_:
-        total = t * 2 * math.pi
-        vus, pts = 0.0, []
-        while vus <= total:
-            amp = 0.0
-            if k is not None:
-                u = vus / total
-                a1, f1, a2 = phases[k]
-                env = .55 + .3 * math.sin(a1 + 9 * u) + .15 * math.sin(a2 + 23 * u)
-                bord = min(1.0, u * 12, (1 - u) * 12)
-                amp = pas * .46 * max(.12, env) * bord
-            dr = amp * (math.sin(phi) + f1 * math.sin(2.7 * phi + 1)) / (1 + f1) if k is not None else 0.0
-            pts.append((cx + (rr + dr) * math.cos(th), cy + (rr + dr) * math.sin(th)))
-            ds = 1.7 if k is not None else 3.0
-            dth = ds / rr
-            th += dth
-            vus += dth
-            rr -= p * dth / (2 * math.pi)
-            phi += 2 * math.pi * ds / lam
-        chemins[ACC if k == ka else ENCRE].append(trace(pts))
-    return ([f'<path d="{"".join(v)}" stroke="{c}" stroke-width="{2 if c == ACC else 1.15}"/>' for c, v in chemins.items()]
-            + [cercle(cx, cy, rr, ENCRE, 1.15)])
+    """Le sillon vu de près : des tours voisins, presque droits, que le son fait onduler, plus ou moins fort d'un
+    passage à l'autre ; les plages séparées par des tours lisses plus espacés ; un tour à l'accent : disque, vinyle,
+    microsillon, gravure du son."""
+    R, phi = r.uniform(240, 320), r.uniform(0, 2 * math.pi)
+    cx, cy = 100 + R * math.cos(phi), 100 + R * math.sin(phi)
+    coins = [(x, y) for x in (8, 192) for y in (8, 192)]
+    rmin = math.hypot(max(8 - cx, 0, cx - 192), max(8 - cy, 0, cy - 192))
+    rmax = max(math.dist((cx, cy), c) for c in coins)
+    pas, lam = r.uniform(5.4, 6.4), r.uniform(6.5, 8.5)
+    # les tours, du plus proche du centre au plus loin : des plages de 4 à 9 tours, un tour lisse entre deux
+    tours, rr, k = [], rmin + r.uniform(0, pas), 0
+    while rr < rmax:
+        for _ in range(r.randint(4, 9)):
+            tours.append((rr, k))
+            rr += pas
+        tours.append((rr + .6 * pas, None))
+        rr += 2.2 * pas
+        k += 1
+    forts = [(r.uniform(0, 6.3), r.uniform(.02, .05), r.uniform(0, 6.3), r.uniform(.6, 1.4)) for _ in range(k + 1)]
+    th0 = math.atan2(100 - cy, 100 - cx)
+    # l'arc de chaque tour dans le carré (le plus long morceau), à distance du bord de son onde la plus forte
+    arcs_ = []
+    for rr, kp in tours:
+        m = 8.3 + (2 * pas * .38 if kp is not None else 0)
+        dedans = lambda t: m <= cx + rr * math.cos(t) <= 200 - m and m <= cy + rr * math.sin(t) <= 200 - m
+        runs, cur = [], []
+        for i in range(-int(4.4 * rr), int(4.4 * rr) + 1):
+            t = th0 + i * .5 / rr
+            if dedans(t):
+                cur.append(t)
+            elif cur:
+                runs.append(cur)
+                cur = []
+        runs.append(cur)
+        arcs_.append(max(runs, key=len))
+    longs = [q for q, (_, kp) in enumerate(tours) if kp is not None and len(arcs_[q]) > .6 * max(map(len, arcs_))]
+    qa = r.choice(longs) if longs else -1
+    chemins, lisses = {ENCRE: [], ACC: []}, []
+    for q, (rr, kp) in enumerate(tours):
+        # l'arc du tour dans le carré, parcouru par demi-ondes de longueur changeante
+        fin = arcs_[q]
+        if len(fin) < 8:
+            continue
+        P = lambda t, e=0.0: (cx + (rr + e) * math.cos(t), cy + (rr + e) * math.sin(t))
+        (x0, y0), (x1, y1) = P(fin[0]), P(fin[-1])
+        if kp is None:
+            lisses.append(f"M{n(x0)} {n(y0)}A{n(rr)} {n(rr)} 0 0 1 {n(x1)} {n(y1)}")
+            continue
+        a1, f1, a2, g = forts[kp]
+        d_, (px, py), signe, t, calme = [f"M{n(x0)} {n(y0)}"], (x0, y0), 1, fin[0], None
+        while True:
+            s_ = rr * (t - th0)
+            dt = lam / 2 * (1 + .35 * math.sin(a2 + s_ * f1 * 1.9 + q * .2)) / rr
+            if t + dt > fin[-1]:
+                break
+            env = .3 + .5 * math.sin(a1 + s_ * f1 + q * .45) + .25 * math.sin(a2 + s_ * f1 * 2.7 - q * .3)
+            amp = pas * .38 * min(1, max(0, env) * g) * r.uniform(.4, 1)
+            x, y = P(t + dt)
+            if amp < .3:
+                calme = calme or (px, py)          # un passage calme : l'arc du tour, sans onde
+            else:
+                if calme:
+                    d_.append(f"a{n(rr)} {n(rr)} 0 0 1 {n(px - calme[0])} {n(py - calme[1])}")
+                    calme = None
+                mx, my = P(t + dt / 2, 2 * amp * signe)
+                d_.append(f"q{n(mx - px)} {n(my - py)} {n(x - px)} {n(y - py)}")
+            px, py, signe, t = x, y, -signe, t + dt
+        if calme:
+            d_.append(f"a{n(rr)} {n(rr)} 0 0 1 {n(px - calme[0])} {n(py - calme[1])}")
+        chemins[ACC if q == qa else ENCRE].append("".join(d_))
+    return ([f'<path data-centre="{n(cx)} {n(cy)} {n(rmax)}" d="{"".join(lisses)}" stroke="{ENCRE}" stroke-width="1.1"/>',
+             f'<path d="{"".join(chemins[ENCRE])}" stroke="{ENCRE}" stroke-width="1.05"/>']
+            + ([f'<path d="{"".join(chemins[ACC])}" stroke="{ACC}" stroke-width="1.7"/>'] if chemins[ACC] else []))
 
 
 def _euclidien(k, m):
@@ -5677,31 +5706,37 @@ def tonnetz(r, d):
     tous = [(i, j, o) for i in range(-lignes, 2 * lignes) for j in range(lignes) for o in (0, 1)]
     tous = [t for t in tous if dedans(t)]
     pris, phrases = set(), []
-    nph = r.randint(3, 4)
+    centre_ = lambda t: retrecit(tri(*t), 0)[0]
+    # une phrase par région du carré (coins, bords, milieu, dans un ordre tiré), qui avance en s'écartant des autres :
+    # les accords couvrent le plateau au lieu de s'amasser dans un coin
+    zones = [(60, 60), (140, 60), (60, 140), (140, 140), (100, 100), (100, 50), (100, 150), (50, 100), (150, 100)]
+    r.shuffle(zones)
+    nph = r.randint(4, 5)
     for q in range(nph):
         libres = [t for t in tous if t not in pris and all(v not in pris for v in voisins(t))]
         if not libres:
             break
-        but = (100 + r.uniform(-55, 55), 30 + 140 * (q + .5) / nph + r.uniform(-12, 12))
-        t = min(libres, key=lambda t: math.dist(retrecit(tri(*t), 0)[0], but))
+        but = (zones[q][0] + r.uniform(-10, 10), zones[q][1] + r.uniform(-10, 10))
+        t = min(libres, key=lambda t: math.dist(centre_(t), but))
         phrase = [t]
         pris.add(t)
         cap = r.uniform(0, 2 * math.pi)
-        centre_ = lambda t: retrecit(tri(*t), 0)[0]
-        for _ in range(r.randint(12, 20)):
+        for _ in range(r.randint(10, 16)):
             suite = [v for v in voisins(t) if dedans(v) and v not in pris
                      and sum(1 for u in voisins(v) if u in pris) <= 1]
             if not suite:
                 break
             cap += r.uniform(-.5, .5)
             x_, y_ = centre_(t)
-            t = max(suite, key=lambda v: (centre_(v)[0] - x_) * math.cos(cap) + (centre_(v)[1] - y_) * math.sin(cap) + r.uniform(0, 4))
+            autres = [centre_(u) for ph in phrases for u in ph]
+            t = max(suite, key=lambda v: (centre_(v)[0] - x_) * math.cos(cap) + (centre_(v)[1] - y_) * math.sin(cap) + r.uniform(0, 4)
+                    - 6 * sum(1 for o in autres if math.dist(o, centre_(v)) < 26))
             phrase.append(t)
             pris.add(t)
         phrases.append(phrase)
     sommets = {(round(x, 1), round(y, 1)) for t in tous for x, y in tri(*t)}
     aretes = "".join(trace(tri(*t) + tri(*t)[:1]) for t in tous)
-    out = [f'<path d="{aretes}" stroke="{DOUX}" stroke-width="0.6"/>', points(sorted(sommets), 3.2, ENCRE)]
+    out = [f'<path d="{aretes}" stroke="{DOUX}" stroke-width="1"/>', points(sorted(sommets), 3.2, ENCRE)]
     cercles_c = []
     for p, phrase in enumerate(phrases):
         for k, t in enumerate(phrase):
@@ -5776,72 +5811,32 @@ def hex_(r, d):
 
 
 def attaques(r, d):
-    """Les 64 cases d'une partie en cours, sans les pièces : chacune d'autant plus grande que les deux camps l'attaquent,
-    pleine quand le premier la tient, cerclée quand c'est l'autre ; la case la plus disputée à l'accent : échecs,
-    stratégie, contrôle du centre."""
-    pieces = {}
-    def poser(camp, sorte, rangs):
-        for _ in range(200):
-            q = (r.randrange(8), r.choice(rangs))
-            if q not in pieces:
-                pieces[q] = (camp, sorte)
-                return
-    for camp, rangs, pions in ((0, range(0, 5), range(1, 5)), (1, range(3, 8), range(3, 7))):
-        poser(camp, "R", [0, 0, 1] if camp == 0 else [7, 7, 6])
-        if r.random() < .85:
-            poser(camp, "D", list(rangs))
-        for sorte in "TFC":
-            for _ in range(r.choice((1, 2, 2))):
-                poser(camp, sorte, list(rangs))
-        for _ in range(r.randint(4, 7)):
-            poser(camp, "P", list(pions))
-    att = [[[0, 0] for _ in range(8)] for _ in range(8)]
-    dans = lambda c, l: 0 <= c < 8 and 0 <= l < 8
-    for (c, l), (camp, sorte) in pieces.items():
-        cibles = []
-        if sorte == "P":
-            dl = 1 if camp == 0 else -1
-            cibles = [(c - 1, l + dl), (c + 1, l + dl)]
-        elif sorte == "C":
-            cibles = [(c + a, l + b) for a, b in ((1, 2), (2, 1), (-1, 2), (-2, 1), (1, -2), (2, -1), (-1, -2), (-2, -1))]
-        elif sorte == "R":
-            cibles = [(c + a, l + b) for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b]
-        else:
-            dirs = {"T": [(1, 0), (-1, 0), (0, 1), (0, -1)], "F": [(1, 1), (1, -1), (-1, 1), (-1, -1)]}
-            dirs["D"] = dirs["T"] + dirs["F"]
-            for a, b in dirs[sorte]:
-                x, y = c + a, l + b
-                while dans(x, y):
-                    cibles.append((x, y))
-                    if (x, y) in pieces:
-                        break
-                    x, y = x + a, y + b
-        for x, y in cibles:
-            if dans(x, y):
-                att[x][y][camp] += 1
+    """Les 64 cases, sans échiquier ni pièce : une case sur deux en point plein, l'autre en point doux, et le tour du
+    cavalier qui les relie toutes par ses sauts en L, chacune une seule fois ; la case de départ et le premier saut à
+    l'accent : échecs, tactique, problèmes d'échecs."""
+    sauts = ((1, 2), (2, 1), (-1, 2), (-2, 1), (1, -2), (2, -1), (-1, -2), (-2, -1))
+    voisins = lambda c, l, vu: [(c + a, l + b) for a, b in sauts if 0 <= c + a < 8 and 0 <= l + b < 8 and (c + a, l + b) not in vu]
+    tour = []
+    for _ in range(50):
+        # règle de Warnsdorff : sauter vers la case qui a le moins de suites, à égalité au hasard
+        q = (r.randrange(8), r.randrange(8))
+        tour, vu = [q], {q}
+        while len(tour) < 64:
+            suites = voisins(*q, vu)
+            if not suites:
+                break
+            q = min(suites, key=lambda v: (len(voisins(*v, vu | {v})), r.random()))
+            tour.append(q)
+            vu.add(q)
+        if len(tour) == 64:
+            break
     pas = 184 / 8
-    dispute = max(((c, l) for c in range(8) for l in range(8)), key=lambda q: (min(att[q[0]][q[1]]), sum(att[q[0]][q[1]]), r.random()))
-    pleins_, cercles_c, neutres, vides, acc = [], [], [], [], []
-    for c in range(8):
-        for l in range(8):
-            w_, b_ = att[c][l]
-            x, y = 8 + pas * (c + .5), 8 + pas * (7 - l + .5)
-            if w_ + b_ == 0:
-                vides.append((x, y))
-                continue
-            cote = pas * min(.9, .36 + .15 * (w_ + b_))
-            if (c, l) == dispute:
-                acc.append(carres([(x - cote / 2, y - cote / 2)], cote))
-            elif w_ > b_:
-                pleins_.append(carres([(x - cote / 2, y - cote / 2)], cote))
-            elif b_ > w_:
-                c2 = cote - 1.6
-                cercles_c.append(carres([(x - c2 / 2, y - c2 / 2)], c2))
-            else:
-                neutres.append(carres([(x - cote / 2, y - cote / 2)], cote))
-    return [f'<path d="{"".join(neutres)}" fill="{DOUX}"/>', f'<path d="{"".join(pleins_)}" fill="{ENCRE}"/>',
-            f'<path d="{"".join(cercles_c)}" stroke="{ENCRE}" stroke-width="1.6" stroke-linejoin="round"/>',
-            points(vides, 2.2, ENCRE), f'<path d="{"".join(acc)}" fill="{ACC}"/>']
+    P = lambda q: (8 + pas * (q[0] + .5), 8 + pas * (q[1] + .5))
+    pts = [P(q) for q in tour]
+    sombres = [P((c, l)) for c in range(8) for l in range(8) if (c + l) % 2 and (c, l) != tour[0]]
+    claires = [P((c, l)) for c in range(8) for l in range(8) if not (c + l) % 2 and (c, l) != tour[0]]
+    return [f'<path d="{trace(pts[1:])}" stroke="{ENCRE}" stroke-width="1"/>', points(claires, 3.6, ENCRE), points(sombres, 7.5, ENCRE),
+            trait(pts[:2], ACC, 2.4), points(pts[:1], 9.5, ACC)]
 
 
 def ouvertures(r, d):
@@ -6030,9 +6025,9 @@ def seances(r, d):
     blocs épais répétés, l'allure en trait épais, l'endurance en trait fin, le repos en point ; la rangée s'allonge
     trois semaines, se raccourcit la quatrième, s'affûte à la fin, puis la course à l'accent : sport, entraînement,
     périodisation."""
-    S = r.randint(10, 13)
+    S = r.randint(15, 18)
     h = 184 / S
-    w = min(3.2, h * .32)
+    w = min(3, h * .3)
     charge = []
     for s in range(S):
         if s >= S - 2:
@@ -6072,10 +6067,10 @@ def seances(r, d):
             else:
                 fins.append(f"M{n(x)} {n(y)}h{n(L_)}")
             x += L_ + 3.2
-    return [f'<path d="{"".join(fins)}" stroke="{ENCRE}" stroke-width="1.5"/>',
-            f'<path d="{"".join(moyens)}" stroke="{ENCRE}" stroke-width="{n(w * .7, 2)}"/>',
+    return [f'<path d="{"".join(fins)}" stroke="{ENCRE}" stroke-width="1.7"/>',
+            f'<path d="{"".join(moyens)}" stroke="{ENCRE}" stroke-width="{n(w * .78, 2)}"/>',
             f'<path d="{"".join(epais)}" stroke="{ENCRE}" stroke-width="{n(w, 2)}" stroke-linecap="butt"/>',
-            points(repos, 2.6, ENCRE), f'<path d="{"".join(acc)}" stroke="{ACC}" stroke-width="{n(w, 2)}"/>']
+            points(repos, 3.4, ENCRE), f'<path d="{"".join(acc)}" stroke="{ACC}" stroke-width="{n(w, 2)}"/>']
 
 
 def imbrication(r, d):
@@ -6212,15 +6207,21 @@ def oubli(r, d):
 
 
 def intrusions(r, d):
-    """Une trame régulière de tirets en rangées, que percent en quelques endroits les mêmes brèves lignes brisées,
-    revenues à l'identique (seule leur taille change) ; autour de chacune, la trame s'écarte et se serre ; un retour
-    à l'accent : trauma, TSPT, reviviscences, mémoire traumatique."""
-    nv = r.randint(8, 11)
-    xs = [0.0]
-    for _ in range(nv - 1):
-        xs.append(xs[-1] + r.uniform(.4, 1.6))
-    frag = [(-1 + 2 * x / xs[-1], (1 if q % 2 else -1) * r.uniform(.1, 1)) for q, x in enumerate(xs)]
-    incl = r.uniform(-.7, .7)
+    """Une trame régulière de tirets en rangées, que percent en quelques endroits les mêmes éclats de cette trame,
+    revenus à l'identique et de travers (seule leur taille change) ; autour de chacun, la trame s'écarte et se serre ;
+    un retour à l'accent : trauma, TSPT, reviviscences, mémoire traumatique."""
+    py, lg, vide = r.uniform(6.2, 7.4), r.uniform(4.5, 6.5), r.uniform(2.6, 3.6)
+    # l'éclat : trois ou quatre rangées de la trame, coupées dans un disque, toujours les mêmes, toujours penchées
+    eclat, nr = [], r.choice((3, 4))
+    for q in range(nr):
+        v = (q - (nr - 1) / 2) * .62
+        dec = r.uniform(-.5, .5)
+        for m in range(-3, 4):
+            u0 = dec + m * (lg + vide) / lg * .55
+            u1 = u0 + .55
+            if (u0 * u0 + v * v) < 1.4 and (u1 * u1 + v * v) < 1.4:
+                eclat.append(((u0, v), (u1, v)))
+    incl = r.choice((1, -1)) * r.uniform(.45, 1.1)
     ci, si = math.cos(incl), math.sin(incl)
     sites = []
     for _ in range(400):
@@ -6230,7 +6231,7 @@ def intrusions(r, d):
         p = (r.uniform(8 + 1.6 * e, 192 - 1.6 * e), r.uniform(8 + 1.6 * e, 192 - 1.6 * e))
         if all(math.dist(p, q[:2]) > 1.6 * (e + q[2]) + 8 for q in sites):
             sites.append((p[0], p[1], e))
-    ka = r.randrange(len(sites))
+    ka = min(range(len(sites)), key=lambda k: abs(sites[k][0] - 100) + r.uniform(0, 30))  # vers le milieu : à fond perdu, les bords sont coupés
 
     def pousse(x, y):
         for sx, sy, e in sites:
@@ -6245,7 +6246,6 @@ def intrusions(r, d):
             if math.dist((x, y), (sx, sy)) < 1.12 * e:
                 return None
         return (x, y)
-    py, lg, vide = r.uniform(6.2, 7.4), r.uniform(4.5, 6.5), r.uniform(2.6, 3.6)
     fins, serres = [], []
     y, rang = 8.0, 0
     while y <= 192:
@@ -6261,8 +6261,9 @@ def intrusions(r, d):
     out = [f'<path d="{"".join(fins)}" stroke="{ENCRE}" stroke-width="1.1"/>',
            f'<path d="{"".join(serres)}" stroke="{ENCRE}" stroke-width="1.7"/>']
     for k, (sx, sy, e) in enumerate(sites):
-        pts = [(sx + e * (u * ci - .75 * v * si), sy + e * (u * si + .75 * v * ci)) for u, v in frag]
-        out.append(f'<path d="{trace(pts)}" stroke="{ACC if k == ka else ENCRE}" stroke-width="{2.6 if k == ka else 2}" stroke-linejoin="miter"/>')
+        P = lambda u, v: (sx + e * (u * ci - v * si), sy + e * (u * si + v * ci))
+        ch = "".join(trace([P(*a_), P(*b_)]) for a_, b_ in eclat)
+        out.append(f'<path d="{ch}" stroke="{ACC if k == ka else ENCRE}" stroke-width="{2.6 if k == ka else 2.1}"/>')
     return out
 
 
@@ -6365,39 +6366,44 @@ def renforcement(r, d):
 
 def rechute(r, d):
     """Rangées de traits qui avancent et, par endroits, font une boucle : un retour en arrière, de plus en plus petit
-    et de plus en plus espacé, puis un trait droit ; dans une rangée, une boucle tardive revient, à l'accent :
-    rechute, rémission, rétablissement, addiction."""
-    k = r.randint(5, 7)
+    et de plus en plus espacé, puis un trait droit ; chaque rangée à son rythme (premières boucles plus ou moins
+    grandes, plus ou moins tôt, quelques rebonds tardifs), d'un trait plus gras quand les boucles sont grandes ; dans
+    une rangée, une boucle tardive revient, à l'accent : rechute, rémission, rétablissement, addiction."""
+    k = r.randint(6, 8)
     bande = 184 / k
     ka = r.randrange(k)
-    out, acc = [], ""
+    traits, acc = defaultdict(list), ""
 
-    def boucle(xb, h):
+    def boucle(xb, h, y0, inc):
         b = h * .45
-        a = b * .38
-        return [(xb + a * t - b * math.sin(t), y0 + h * (1 + math.cos(t)) / 2) for t in (math.pi * (q / 30 - 1) for q in range(61))]
+        a = b * inc
+        return [(xb + a * t - b * math.sin(t), y0 + h * (1 + math.cos(t)) / 2) for t in (math.pi * (q / 24 - 1) for q in range(49))]
     for i in range(k):
-        y0, hmax = 8 + bande * i + bande * .2, bande * .68
-        x, h, baisse = 8 + r.uniform(2, 40), hmax * r.uniform(.6, 1), r.uniform(.5, .8)
+        y0, hmax = 8 + bande * i + bande * .16, bande * .74
+        inc = r.uniform(.25, .55)
+        x, h, baisse = 11 + r.uniform(0, 57), hmax * r.uniform(.55, 1), r.uniform(.45, .85)
         boucles = []
-        while h > hmax * .16 and x < (118 if i == ka else 178):
+        while h > hmax * .14 and x + 1.4 * h < (96 if i == ka else 184):
             x += h * .62
             boucles.append((x, h))
-            x += h * .62 + r.uniform(5, 14) + (hmax - h) * r.uniform(.6, 2.4)
-            h *= baisse * r.uniform(.85, 1.15)
+            x += h * .62 + r.uniform(4, 12) + (hmax - h) * r.uniform(.4, 2.6)
+            h *= baisse * r.uniform(.8, 1.2)
         if i == ka:
-            tard = (r.uniform(max(x, 128), 176), hmax * r.uniform(.65, .9))
-            boucles.append(tard)
+            boucles.append((r.uniform(max(x, 112), 150), hmax * r.uniform(.65, .9)))  # au milieu : à fond perdu, les bords sont coupés
+        elif x < 165 and r.random() < .35:
+            boucles.append((r.uniform(max(x, 140), 176), hmax * r.uniform(.2, .35)))
         chemin = f"M8 {n(y0)}"
         for q, (xb, h) in enumerate(boucles):
-            pts = boucle(xb, h)
+            pts = boucle(xb, h, y0, inc)
             if i == ka and q == len(boucles) - 1:
                 chemin += f"L{n(pts[0][0])} {n(y0)}M{n(pts[-1][0])} {n(y0)}"
                 acc = trace(pts)
             else:
                 chemin += "L" + trace(pts)[1:]
-        out.append(chemin + f"L192 {n(y0)}")
-    return [f'<path d="{"".join(out)}" stroke="{ENCRE}" stroke-width="1.5"/>', f'<path d="{acc}" stroke="{ACC}" stroke-width="2.6"/>']
+        w = 1.1 + 1.3 * (boucles[0][1] / hmax if boucles else .3) ** 1.5
+        traits[round(w * 5) / 5].append(chemin + f"L192 {n(y0)}")
+    return ([f'<path d="{"".join(v)}" stroke="{ENCRE}" stroke-width="{n(w)}"/>' for w, v in sorted(traits.items())]
+            + [f'<path d="{acc}" stroke="{ACC}" stroke-width="2.6"/>'])
 
 
 def saillance(r, d):
@@ -6568,74 +6574,80 @@ def elagage(r, d):
 
 
 def fenetre(r, d):
-    """Rangées : une trace qui ondule entre deux bords, la fenêtre, de plus en plus large d'une rangée à l'autre ; ce
-    qui en déborde, par le haut ou par le bas, est plein (de traits serrés) ; un débordement à l'accent : émotions, régulation
+    """Une trame de points tenue dans une fenêtre qui s'élargit d'un bord à l'autre : dedans, des points ronds et
+    réguliers ; au-dessus, l'emballement, des tirets en tous sens, de plus en plus longs ; au-dessous, l'extinction,
+    des tirets couchés qui pâlissent et s'éclaircissent ; un tiret échappé à l'accent : émotions, régulation
     émotionnelle, fenêtre de tolérance, dissociation."""
-    k = r.randint(5, 6)
-    bande = 184 / k
-    A = bande * .42
-    bords, traces, debords = [], [], []
-    for i in range(k):
-        y0 = 8 + bande * (i + .5)
-        demi = bande * (.09 + .26 * i / (k - 1))
-        bords.append(f"M8 {n(y0 - demi)}H192M8 {n(y0 + demi)}H192")
-        comp = [(r.uniform(.4, 1), r.uniform(14, 40), r.uniform(0, 6.3)) for _ in range(3)]
-        tot = sum(c[0] for c in comp)
-        f = lambda x: y0 + A / tot * sum(a * math.sin(x / l * 2 * math.pi + p) for a, l, p in comp)
-        pts = [(x / 2, f(x / 2)) for x in range(16, 385)]
-        traces.append(trace(pts))
-        cur = []
-        for p in pts + [(192, y0)]:
-            if abs(p[1] - y0) > demi:
-                cur.append(p)
-            elif cur:
-                if len(cur) > 2:
-                    bord = y0 + math.copysign(demi, cur[0][1] - y0)
-                    debords.append((i, verticales(cur, bord, 1.1), sum(abs(q[1] - bord) for q in cur)))
-                cur = []
-    grands = sorted(debords, key=lambda s: -s[2])[:4]
-    acc = r.choice(grands) if grands else None
-    return ([f'<path d="{"".join(bords)}" stroke="{DOUX}" stroke-width="1"/>']
-            + [f'<path d="{"".join(s[1] for s in debords if s is not acc)}" stroke="{ENCRE}" stroke-width="1.4"/>']
-            + ([f'<path d="{acc[1]}" stroke="{ACC}" stroke-width="1.4"/>'] if acc else [])
-            + [f'<path d="{"".join(traces)}" stroke="{ENCRE}" stroke-width="1.1"/>'])
+    p = r.uniform(7.2, 8.4)
+    h0, h1 = r.uniform(6, 11), r.uniform(38, 50)
+    miroir, a1, l1 = r.random() < .5, r.uniform(0, 6.3), r.uniform(150, 260)
+    yc = lambda x: 100 + r_ * math.sin(2 * math.pi * x / l1 + a1)
+    r_ = r.uniform(4, 10)
+    demi = lambda x: h0 + (h1 - h0) * ((192 - x) if miroir else (x - 8)) / 184
+    ronds, tous_sens, couches, haut_ = [], defaultdict(list), [], []
+    j, y = 0, 10.0
+    while y <= 190:
+        x = 10 + (p / 2 if j % 2 else 0)
+        while x <= 190:
+            e = (abs(y - yc(x)) - demi(x)) / p
+            if e <= 0:
+                ronds.append((x, y))
+            elif y < yc(x):
+                f = min(1, e / 4)
+                L, t = p * (.6 + .4 * f) * r.uniform(.85, 1.15), r.uniform(0, math.pi)
+                jx, jy = r.uniform(-1, 1) * p * .2 * f, r.uniform(-1, 1) * p * .2 * f
+                ux, uy = L / 2 * abs(math.cos(t)), L / 2 * abs(math.sin(t))
+                mx, my = min(max(x + jx, 8.2 + ux), 191.8 - ux), min(max(y + jy, 8.2 + uy), 191.8 - uy)
+                ch = f"M{n(mx - L / 2 * math.cos(t))} {n(my - L / 2 * math.sin(t))}l{n(L * math.cos(t))} {n(L * math.sin(t))}"
+                tous_sens[round(1.3 + .9 * f, 1)].append(ch)
+                haut_.append((e - (0 if 64 <= x <= 136 else 99), ch))   # au milieu : visible aussi rogné
+            elif r.random() > min(.55, e / 9):
+                L = p * r.uniform(.62, .75)
+                mx = min(max(x, 8.2 + L / 2), 191.8 - L / 2)
+                couches.append(f"M{n(mx - L / 2)} {n(y)}h{n(L)}")
+            x += p
+        y, j = y + p * .866, j + 1
+    acc = max(haut_, key=lambda q: q[0] + r.uniform(0, 2))[1] if haut_ else ""
+    return ([points(ronds, 3.3, ENCRE), f'<path d="{"".join(couches)}" stroke="{DOUX}" stroke-width="1.3"/>']
+            + [f'<path d="{"".join(c for c in v if c != acc)}" stroke="{ENCRE}" stroke-width="{w}"/>' for w, v in sorted(tous_sens.items())]
+            + ([f'<path d="{acc}" stroke="{ACC}" stroke-width="2.6"/>'] if acc else []))
 
 
 # ---------- alimentation, nutrition et pharmacologie ----------
 
 def glycemie(r, d):
-    """Rangées de courbes qui montent vite après chaque repas et redescendent lentement vers leur ligne de base,
-    l'aire sous chaque pic en hachures ; l'aire d'un pic à l'accent : glycémie, index glycémique, repas, digestion."""
-    k = r.randint(5, 7)
+    """Une trame de hachures, une rangée par jour : chaque trait d'autant plus long et gras que la glycémie est haute,
+    qui s'allonge d'un coup après un repas et ne raccourcit que lentement ; les pics d'un repas à l'accent : glycémie,
+    index glycémique, repas, digestion."""
+    k = r.randint(7, 9)
     bande = 184 / k
-    A = bande * .78
-    pas = r.choice((2.2, 2.5, 2.8))
+    h = bande * .78
+    pas = r.uniform(3.4, 3.8)
     ka = r.randrange(k)
-    hach, courbes, bases = {ENCRE: [], ACC: []}, [], []
+    traits, acc = defaultdict(list), []
     for i in range(k):
-        yb = 8 + bande * (i + 1) - bande * .08
+        yh = 8 + bande * i + (bande - h) / 2
         g = r.random()                              # de l'index bas (pics mous et longs) à l'index haut (pics vifs)
-        repas, x = [], r.uniform(10, 34)
-        while x < 172:
-            repas.append((x, r.uniform(.45, 1) * (.55 + .45 * g), r.uniform(5, 9) + 12 * (1 - g) * r.uniform(.7, 1.2)))
-            x += r.uniform(40, 66)
-        ja = r.randrange(len(repas))
+        repas, x = [], r.uniform(-20, 30)
+        while x < 180:
+            repas.append((x, r.uniform(.5, 1) * (.6 + .4 * g), r.uniform(4, 6.5) + 9 * (1 - g) * r.uniform(.7, 1.2)))
+            x += r.uniform(44, 70)
+        # le repas à l'accent, vers le milieu : à fond perdu, les bords sont coupés
+        ja = min(range(len(repas)), key=lambda q: abs(repas[q][0] - 85) + r.uniform(0, 25))
         parts = lambda x: [a * u * math.exp(1 - u) if (u := (x - xm) / tau) > 0 else 0 for xm, a, tau in repas]
-        haut = max(sum(parts(x)) for x in range(8, 193))
-        s = 1 / max(1, haut)
-        courbes.append(trace([(x, yb - A * s * sum(parts(x))) for x in range(8, 193)]))
-        bases.append(f"M8 {n(yb)}H192")
-        x = 8 + pas / 2
+        x = 8 + (pas / 2 if i % 2 else 0) + .5
         while x < 192:
             p = parts(x)
-            v = sum(p) * s
-            if v > .035:
-                c = ACC if i == ka and max(range(len(p)), key=p.__getitem__) == ja else ENCRE
-                hach[c].append(f"M{n(x)} {n(yb)}V{n(yb - A * v + .9)}")
+            v = min(1, sum(p))
+            w, l = round((1 + 1.7 * v) * 5) / 5, h * (.28 + .72 * v)
+            ch = f"M{n(x)} {n(yh + (h - l) / 2)}v{n(l)}"
+            if i == ka and v > .25 and max(range(len(p)), key=p.__getitem__) == ja:
+                acc.append((w, ch))
+            else:
+                traits[w].append(ch)
             x += pas
-    return ([f'<path d="{"".join(bases)}" stroke="{DOUX}" stroke-width="0.8"/>']
-            + [f'<path d="{"".join(v)}" stroke="{c}" stroke-width="{1.4 if c == ACC else .85}"/>' for c, v in hach.items() if v]
-            + [f'<path d="{"".join(courbes)}" stroke="{ENCRE}" stroke-width="1.6"/>'])
+    return ([f'<path d="{"".join(v)}" stroke="{ENCRE}" stroke-width="{n(w)}"/>' for w, v in sorted(traits.items())]
+            + ([f'<path d="{"".join(ch for _, ch in acc)}" stroke="{ACC}" stroke-width="2.2"/>'] if acc else []))
 
 
 def accumulation(r, d):
@@ -6683,16 +6695,16 @@ def accumulation(r, d):
 
 def egouttage(r, d):
     """Colonnes de points qui se tassent vers le haut, d'une colonne à l'autre, pendant que le petit-lait tombe en
-    tirets et monte en filets au pied, le même volume en tout ; une colonne à l'accent : skyr, yaourt, fromages,
-    égouttage, produits laitiers."""
+    tirets et se rassemble au pied en une nappe de fins points continue, qui monte à mesure, le même volume en tout ;
+    une colonne à l'accent : skyr, yaourt, fromages, égouttage, produits laitiers."""
     c = r.randint(9, 12)
     pas = 184 / c
     larg = pas * .7
     nc = max(2, round(larg / 4.2))
     nr = r.randint(24, 30)
     facteur, vite = r.uniform(3, 4.2), r.uniform(1.2, 2.2)
-    ka = r.randrange(c // 2, c)
-    caille, gouttes, filets = {ENCRE: [], ACC: []}, [], []
+    ka = r.randrange(c // 3, c - c // 3)
+    caille, gouttes, niveaux = {ENCRE: [], ACC: []}, [], []
     for j in range(c):
         t = j / (c - 1)
         conc = 1 + (facteur - 1) * (1 - math.exp(-vite * t)) / (1 - math.exp(-vite))
@@ -6703,18 +6715,30 @@ def egouttage(r, d):
             for b in range(nr):
                 caille[ACC if j == ka else ENCRE].append((x0 + larg * (a + .5) / nc + r.uniform(-flou, flou),
                                                           10 + H * (b + .5) / nr + r.uniform(-.35, .35) * H / nr))
-        bassin = (176 - H) * .5
-        y = 190.0
-        while y > 190 - bassin:
-            filets.append(f"M{n(x0 + 1)} {n(y)}h{n(larg - 2)}")
-            y -= 3.6
-        haut_, bas_ = 10 + H + 5, 190 - bassin - 5
+        bassin = (176 - H) * .3
+        niveaux.append((8 + pas * (j + .5), bassin))
+        haut_, bas_ = 10 + H + 5, 190 - bassin - 6
         if bas_ - haut_ > 6 and j:
             for _ in range(round((bas_ - haut_) / 13 * (1.5 - t))):
                 gx, gy = x0 + r.uniform(1.5, larg - 1.5), r.uniform(haut_, bas_ - 4)
                 gouttes.append(f"M{n(gx)} {n(gy)}v{n(r.uniform(2.5, 4.5))}")
-    return ([f'<path d="{"".join(filets)}" stroke="{DOUX}" stroke-width="1.1"/>',
-             f'<path d="{"".join(gouttes)}" stroke="{ENCRE}" stroke-width="1.5"/>']
+    # la nappe : un semis fin sous un niveau qui monte doucement d'une colonne à l'autre
+    def niveau(x):
+        if x <= niveaux[0][0]:
+            return niveaux[0][1]
+        for (xa, ya), (xb, yb) in zip(niveaux, niveaux[1:]):
+            if x <= xb:
+                return ya + (yb - ya) * (x - xa) / (xb - xa)
+        return niveaux[-1][1]
+    nappe, q, y = [], 0, 190.0
+    while y > 190 - max(v for _, v in niveaux):
+        x = 9 + (1.8 if q % 2 else 0)
+        while x < 191:
+            if 190 - y < niveau(x) - r.uniform(0, 2.5):
+                nappe.append((x, y))
+            x += 3.6
+        y, q = y - 3.1, q + 1
+    return ([points(nappe, 1.3, DOUX), f'<path d="{"".join(gouttes)}" stroke="{ENCRE}" stroke-width="1.5"/>']
             + [points(p, 2.2, c_) for c_, p in caille.items() if p])
 
 
@@ -6722,10 +6746,13 @@ def insaturation(r, d):
     """Couches de chaînes en zigzag pendues à un rang de têtes et rangées au plus près : droites et serrées d'un côté,
     de plus en plus coudées de l'autre, où elles ne peuvent plus se serrer ; chaque double liaison en trait doublé,
     une chaîne à l'accent : lipides, acides gras saturés et insaturés, oméga-3, huiles et graisses."""
-    L = r.uniform(5.4, 6)
-    miroir = r.random() < .5
-    couches = r.choice((2, 2, 3))
+    L = r.uniform(5.2, 6)
+    miroir, renverse, couche_ = r.random() < .5, r.random() < .5, r.random() < .5
+    couches = r.choice((2, 3, 3, 4))
     haut_c = 184 / couches
+    # le coude de chaque double liaison : cis, toujours du même côté (la chaîne s'enroule), ou en alternance
+    meme_sens = r.random() < .5
+    coude = (12, 19) if meme_sens else (r.uniform(20, 26), r.uniform(30, 40))
 
     def chaine(u, y0):
         nb = int((haut_c - 9) / (L * .866))
@@ -6741,8 +6768,9 @@ def insaturation(r, d):
                 ox, oy = -math.sin(a) * cote * 2.3, math.cos(a) * cote * 2.3
                 doubles.append([(p[0] + (p2[0] - p[0]) * .2 - ox, p[1] + (p2[1] - p[1]) * .2 - oy),
                                 (p2[0] - (p2[0] - p[0]) * .2 - ox, p2[1] - (p2[1] - p[1]) * .2 - oy)])
-                axe += signe * math.radians(r.uniform(24, 32))
-                signe = -signe
+                axe += signe * math.radians(r.uniform(*coude))
+                if not meme_sens or r.random() < .25:
+                    signe = -signe
             pts.append(p2)
             p, cote = p2, -cote
         return pts, doubles
@@ -6773,13 +6801,16 @@ def insaturation(r, d):
                     toit[k2] = max(toit.get(k2, -99), x + dr[k])
             x_min = x + 5
     ka = r.randrange(len(posees) // 4, len(posees))
-    X = (lambda x: 200 - x) if miroir else (lambda x: x)
+    # en miroir, la tête en bas, ou couché (têtes à gauche ou à droite) : un tirage ne ressemble pas au suivant
+    X0 = (lambda x: 200 - x) if miroir else (lambda x: x)
+    Y0 = (lambda y: 200 - y) if renverse else (lambda y: y)
+    T = (lambda x, y: (Y0(y), X0(x))) if couche_ else (lambda x, y: (X0(x), Y0(y)))
     traits, doubles_, tetes = {ENCRE: [], ACC: []}, {ENCRE: [], ACC: []}, {ENCRE: [], ACC: []}
     for q, (x, pts, doubles, y0) in enumerate(posees):
         c = ACC if q == ka else ENCRE
-        traits[c].append(trace([(X(x + a), b) for a, b in pts]))
-        doubles_[c] += [trace([(X(x + a), b) for a, b in seg]) for seg in doubles]
-        tetes[c].append((X(x), y0 + 3.5))
+        traits[c].append(trace([T(x + a, b) for a, b in pts]))
+        doubles_[c] += [trace([T(x + a, b) for a, b in seg]) for seg in doubles]
+        tetes[c].append(T(x, y0 + 3.5))
     return ([f'<path d="{"".join(v)}" stroke="{c}" stroke-width="{1.8 if c == ACC else 1.2}"/>' for c, v in traits.items() if v]
             + [f'<path d="{"".join(v)}" stroke="{c}" stroke-width="{1.8 if c == ACC else 1.2}"/>' for c, v in doubles_.items() if v]
             + [points(p, 4.2, c) for c, p in tetes.items() if p])
@@ -6790,19 +6821,29 @@ def alveoles(r, d):
     cœur ; la plus grande cerclée d'accent : pain, mie, levain, panification, fermentation."""
     th = math.radians(r.choice((-90, -90, -60, -120)) + r.uniform(-10, 10))
     cx, cy = 100 + r.uniform(-20, 20), 100 + r.uniform(-20, 20)
-    trous = []
+    trous, trig = [], {}
 
     def dedans(t, x, y, marge=0.0):
         hx, hy, a, b, phi = t
-        u = (x - hx) * math.cos(phi) + (y - hy) * math.sin(phi)
-        v = -(x - hx) * math.sin(phi) + (y - hy) * math.cos(phi)
+        if (x - hx) ** 2 + (y - hy) ** 2 >= (a + marge) ** 2:
+            return False
+        c, s = trig[t]
+        u = (x - hx) * c + (y - hy) * s
+        v = -(x - hx) * s + (y - hy) * c
         return (u / (a + marge)) ** 2 + (v / (b + marge)) ** 2 < 1
+
+    unite = {k: [(math.cos(2 * math.pi * q / k), math.sin(2 * math.pi * q / k)) for q in range(k)] for k in (20, 28, 40)}
 
     def bord(t, k=20):
         hx, hy, a, b, phi = t
-        return [(hx + a * math.cos(s) * math.cos(phi) - b * math.sin(s) * math.sin(phi),
-                 hy + a * math.cos(s) * math.sin(phi) + b * math.sin(s) * math.cos(phi)) for s in (2 * math.pi * q / k for q in range(k))]
-    bords = {}
+        c, s = math.cos(phi), math.sin(phi)
+        return [(hx + a * cs * c - b * sn * s, hy + a * cs * s + b * sn * c) for cs, sn in unite[k]]
+    bords, grille = {}, {}
+
+    def bord_de(o):
+        if o not in bords:
+            bords[o] = bord(o)
+        return bords[o]
     for _ in range(2500):
         if len(trous) >= 90:
             break
@@ -6812,21 +6853,42 @@ def alveoles(r, d):
         if a < 2.6:
             continue
         t = (x, y, a, a / r.uniform(1.2, 1.9), th + r.gauss(0, .3))
-        bt = bord(t)
-        if any(not (11 <= px <= 189 and 11 <= py <= 189) for px, py in bt):
-            continue
-        if all(math.dist((x, y), o[:2]) > a + o[2] + 4 or
-               (not any(dedans(o, px, py, 3) for px, py in bt) and not any(dedans(t, px, py, 3) for px, py in bords[o]))
-               for o in trous):
+        # (l'ellipse tient dans le cercle de rayon a : si ce cercle est dans le cadre, inutile de tracer son bord)
+        if not (11 <= x - a and x + a <= 189 and 11 <= y - a and y + a <= 189):
+            if any(not (11 <= px <= 189 and 11 <= py <= 189) for px, py in bord(t)):
+                continue
+        trig[t] = (math.cos(t[4]), math.sin(t[4]))
+        # les voisins possibles (une alvéole a au plus 22 de rayon) : dans les cases de 50 autour
+        gx, gy = int(x // 50), int(y // 50)
+        proches = [o for i in (gx - 1, gx, gx + 1) for j in (gy - 1, gy, gy + 1) for o in grille.get((i, j), ())
+                   if math.dist((x, y), o[:2]) <= a + o[2] + 4]
+        if not proches:
             trous.append(t)
-            bords[t] = bt
+            grille.setdefault((gx, gy), []).append(t)
+            continue
+        bt = bord(t)
+        if all(math.dist((x, y), o[:2]) > a + o[2] + 4 or
+               (not any(dedans(o, px, py, 3) for px, py in bt) and not any(dedans(t, px, py, 3) for px, py in bord_de(o)))
+               for o in proches):
+            trous.append(t)
+            grille.setdefault((gx, gy), []).append(t)
     cases = defaultdict(list)
     for t in trous:
         for i in range(int((t[0] - t[2]) // 16) - 1, int((t[0] + t[2]) // 16) + 2):
             for j in range(int((t[1] - t[2]) // 16) - 1, int((t[1] + t[2]) // 16) + 2):
                 cases[i, j].append(t)
     tailles = {1.5: [], 2.1: [], 2.7: []}
-    for px, py in semis_dans(lambda x, y: not any(dedans(t, x, y, 1.6) for t in cases[int(x // 16), int(y // 16)]),
+    def libre(x, y):
+        for t in cases[int(x // 16), int(y // 16)]:
+            hx, hy, a, b, _ = t
+            if (x - hx) ** 2 + (y - hy) ** 2 >= (a + 1.6) ** 2:      # hors du cercle qui contient l'ellipse
+                continue
+            c, s = trig[t]
+            u, v = (x - hx) * c + (y - hy) * s, -(x - hx) * s + (y - hy) * c
+            if (u / (a + 1.6)) ** 2 + (v / (b + 1.6)) ** 2 < 1:
+                return False
+        return True
+    for px, py in semis_dans(libre,
                              r.uniform(4, 4.5), 10, 10, 190, 190):
         tailles[r.choice((1.5, 2.1, 2.1, 2.7))].append((px + r.uniform(-.5, .5), py + r.uniform(-.5, .5)))
     grand = max(trous, key=lambda t: t[2] * t[3])
@@ -6871,12 +6933,12 @@ def emulsion(r, d):
 
 def decimation(r, d):
     """Rangées d'un semis qui s'éclaircit d'un dixième à pas constant, plus vite à chaque rangée plus chaude ; des
-    tirets marquent chaque dixième, le dernier survivant de chaque rangée à l'accent : conservation des aliments,
+    tirets marquent chaque dixième, les derniers survivants grossis, un seul à l'accent : conservation des aliments,
     pasteurisation, stérilisation, réduction décimale."""
     k = r.randint(4, 6)
     bande = 184 / k
     pas = r.uniform(4.2, 4.8)
-    D0, z = r.uniform(120, 170), r.uniform(2.6, 3.4)
+    D0, z = r.uniform(150, 200), r.uniform(2.4, 3.1)
     morts, vifs, derniers, reperes = [], [], [], []
     ordre = list(range(k)) if r.random() < .5 else list(range(k))[::-1]
     for rang, i in enumerate(ordre):
@@ -6901,91 +6963,79 @@ def decimation(r, d):
         while 10 + m * Dx < 190:
             reperes.append(f"M{n(10 + m * Dx)} {n(y0 + 1)}v3.2M{n(10 + m * Dx)} {n(y0 + bande - 1)}v-3.2")
             m += 1
-    return [points(morts, 1.1, DOUX), f'<path d="{"".join(reperes)}" stroke="{ENCRE}" stroke-width="1.4"/>',
-            points(vifs, 3.1, ENCRE), points(derniers, 4.4, ACC)]
+    return [points(morts, 1.7, DOUX), f'<path d="{"".join(reperes)}" stroke="{ENCRE}" stroke-width="1.6"/>',
+            points(vifs, 3.4, ENCRE)] + ([] if not derniers else [
+            points([q for q in derniers if q != (acc := min(derniers, key=lambda q: abs(q[0] - 100)))], 4.8, ENCRE),
+            points([acc], 4.8, ACC)])
 
 
 def cuisson(r, d):
-    """Colonnes de points chauffés par les deux bords, l'un parfois plus que l'autre : d'une colonne à l'autre la
-    chaleur gagne vers le cœur, les points chauds grossissent ; deux fronts d'accent se rejoignent au cœur en dernier :
-    cuisson, cuisson à cœur, rôtissage, transfert de chaleur dans les aliments."""
-    c = r.randint(17, 22)
-    pasx = 184 / c
-    pasy = r.uniform(4.2, 4.8)
-    seuil = r.uniform(.42, .58)
-    wh, wb = (1, r.uniform(.64, 1)) if r.random() < .5 else (r.uniform(.64, 1), 1)
-    T = lambda y, delta: min(1, wh * math.erfc((y - 9) / delta) + wb * math.erfc((191 - y) / delta))
-    fine = [9 + q * .5 for q in range(365)]
-    a, b = 5.0, 400.0                       # la diffusion qui porte le cœur au seuil à la fin
-    for _ in range(40):
-        m = (a + b) / 2
-        a, b = (a, m) if min(T(y, m) for y in fine) > seuil else (m, b)
-    dmax = b / math.sqrt(r.uniform(.8, .93))
-    froids, chauds, fronts_h, fronts_b = defaultdict(list), defaultdict(list), [], []
-    ys = [10 + pasy * q for q in range(int(180 / pasy) + 1)]
-    fini = False
-    for j in range(c):
-        x = 8 + pasx * (j + .5)
-        delta = dmax * math.sqrt((j + 1) / c)
-        for y in ys:
-            t = T(y, delta)
-            (chauds if t > seuil else froids)[round(1 + 2.8 * t, 1)].append((x, y))
-        if fini:
-            continue
-        crus = [y for y in fine if T(y, delta) <= seuil]
-        if crus:
-            if crus[0] > 10:
-                fronts_h.append((x, crus[0]))
-            if crus[-1] < 190:
-                fronts_b.append((x, crus[-1]))
-        else:
-            y = min(fine, key=lambda y: T(y, delta))
-            fronts_h.append((x, y))
-            fronts_b.append((x, y))
-            fini = True
-    return ([points(p, t, DOUX) for t, p in sorted(froids.items())] + [points(p, t, ENCRE) for t, p in sorted(chauds.items())]
-            + [trait(fronts_h, ACC, 1.6), trait(fronts_b, ACC, 1.6)])
+    """Une trame de points vue en tranche, chauffée par ses deux faces, l'une plus que l'autre : près des faces les
+    points cuits, pleins et gros, puis de plus en plus petits jusqu'au front, et au cœur, encore cru, des anneaux ; le
+    point le plus froid du cœur à l'accent : cuisson, cuisson à cœur, rôtissage, transfert de chaleur."""
+    p = r.uniform(6.2, 7.2)
+    nx, ny = int(184 / p), int(184 / (p * .866))
+    y0 = 100 - p * .866 * (ny - 1) / 2
+    wh, wb = (1, r.uniform(.55, .85)) if r.random() < .5 else (r.uniform(.55, .85), 1)
+    prof = r.uniform(.3, .4) * 184
+    ondes = [(r.uniform(2, 6), r.uniform(40, 110), r.uniform(0, 6.3)) for _ in range(2)]
+    bord = lambda x, w: w * prof * (1 + sum(a * math.sin(2 * math.pi * x / l + f) for a, l, f in ondes) / prof)
+    cuits, crus, froid = defaultdict(list), [], None
+    for j in range(ny):
+        y = y0 + p * .866 * j
+        x = 100 - p * (nx - 1) / 2 + (p / 2 if j % 2 else 0) - (p / 4)
+        while x <= 192 - p * .3:
+            # cuisson : 1 à la face, 0 au front, négative dans le cru
+            th, tb = 1 - (y - 8) / bord(x, wh), 1 - (192 - y) / bord(x, wb)
+            t = max(th, tb)
+            if t > 0:
+                cuits[round((1.6 + 3.6 * t ** .7) * 2) / 2].append((x, y))
+            else:
+                crus.append((x, y, -t))
+            x += p
+    milieu = [c for c in crus if 70 < c[0] < 130]
+    if milieu:
+        froid = max(milieu, key=lambda c: c[2] + r.uniform(0, .02))
+    anneaux_ = "".join(f"M{n(x - p * .22)} {n(y)}a{n(p * .22)} {n(p * .22)} 0 1 0 {n(p * .44)} 0a{n(p * .22)} {n(p * .22)} 0 1 0 {n(-p * .44)} 0"
+                       for x, y, _ in crus if (x, y, _) != froid)
+    return ([points(v, t, ENCRE) for t, v in sorted(cuits.items())] + [f'<path d="{anneaux_}" stroke="{ENCRE}" stroke-width="1.1"/>']
+            + ([f'<circle cx="{n(froid[0])}" cy="{n(froid[1])}" r="{n(p * .3)}" stroke="{ACC}" stroke-width="2.2"/>'] if froid else []))
 
 
 def ration(r, d):
-    """Rangées de segments mis bout à bout, une encre par aliment, jusqu'à la ligne des besoins ; au-delà, le surplus
-    en contour ; la rangée qui l'atteint tout juste, à l'accent : nutrition, apports et besoins, macronutriments,
-    nutrition par euro, régime de Stigler."""
-    k = r.randint(11, 15)
-    na = r.randint(4, 7)
-    bande = 184 / k
-    h = bande * .46
-    totaux = [r.uniform(1.08, 2.1) for _ in range(k)]
-    kb = r.randrange(k)
-    totaux[kb] = 1
-    M = max(totaux) * 1.02
-    X = lambda v: 8 + 184 * v / M
-    xb = X(1)
-    pleins, creux = defaultdict(list), defaultdict(list)
-    for i in range(k):
-        y = 8 + bande * i + (bande - h) / 2
-        w = [r.random() ** 1.6 if r.random() < .8 else 0 for _ in range(na)]
-        if not any(w):
-            w[r.randrange(na)] = 1
-        som = sum(w)
-        v = 0.0
-        for a, wa in enumerate(w):
-            if wa == 0:
-                continue
-            l = totaux[i] * wa / som
-            x0, x1 = X(v) + .9, X(v + l) - .9
-            v += l
-            if x1 - x0 < 1.2:
-                continue
-            if x0 < xb:
-                pleins[a % 4 + 1].append(f"M{n(x0)} {n(y)}H{n(min(x1, xb - .6))}v{n(h)}H{n(x0)}z")
-            if x1 > xb + .6:
-                xs = max(x0, xb + .6)
-                creux[a % 4 + 1].append(f"M{n(xs + .5)} {n(y + .5)}H{n(x1 - .5)}v{n(h - 1)}H{n(xs + .5)}z")
-    return ([f'<path d="{"".join(v)}" fill="{encre_m(a)}"/>' for a, v in sorted(pleins.items())]
-            + [f'<path d="{"".join(v)}" stroke="{encre_m(a)}" stroke-width="1"/>' for a, v in sorted(creux.items())]
-            + [f'<path d="M{n(xb)} 8V192" stroke="{DOUX}" stroke-width="1.1" stroke-dasharray="3 2.5"/>',
-               trait([(xb, 8 + bande * kb + 2), (xb, 8 + bande * (kb + 1) - 2)], ACC, 3)])
+    """Une trame de perles, une rangée par jour : les aliments de la journée bout à bout, une encre chacun, en perles
+    pleines jusqu'aux besoins, la même colonne pour toutes les rangées, et ce qui dépasse en perles creuses ; la rangée
+    qui tombe juste, sa dernière perle à l'accent : nutrition, apports et besoins, nutrition par euro, régime de Stigler."""
+    p = r.uniform(6.6, 7.6)
+    nx, ny = int(184 / p), int(184 / (p * .9))
+    x0, y0 = 100 - p * (nx - 1) / 2, 100 - p * .9 * (ny - 1) / 2
+    besoin = r.randint(round(nx * .45), round(nx * .62))
+    juste = r.randrange(ny)
+    na = r.randint(4, 6)
+    pleins, creux, acc = defaultdict(list), defaultdict(list), None
+    for j in range(ny):
+        total = besoin if j == juste else min(nx, besoin + r.choice((0, 1, 2, 3, 5, 8, 12)) + r.randint(0, 2))
+        if j != juste and total == besoin:
+            total += 1
+        c, a = 0, r.randrange(na)
+        while c < total:
+            long_ = r.choice((1, 2, 2, 3, 3, 4, 5, 6))
+            for _ in range(long_):
+                if c >= total:
+                    break
+                pt = (x0 + p * c, y0 + p * .9 * j)
+                if j == juste and c == besoin - 1:
+                    acc = pt
+                elif c < besoin:
+                    pleins[a % 4 + 1].append(pt)
+                else:
+                    creux[a % 4 + 1].append(f"M{n(pt[0] - p * .26)} {n(pt[1])}a{n(p * .26)} {n(p * .26)} 0 1 0 {n(p * .52)} 0"
+                                            f"a{n(p * .26)} {n(p * .26)} 0 1 0 {n(-p * .52)} 0")
+                c += 1
+            a = (a + r.randint(1, na - 1)) % na
+    return ([points(v, p * .68, encre_m(a)) for a, v in sorted(pleins.items())]
+            + [f'<path d="{"".join(v)}" stroke="{encre_m(a)}" stroke-width="1.1"/>' for a, v in sorted(creux.items())]
+            + ([points([acc], p * .82, ACC)] if acc else []))
 
 
 def adipeux(r, d):
@@ -7019,7 +7069,9 @@ def adipeux(r, d):
 # ---------- catalogue ----------
 # Par domaine : motif → (dessin, mots du sujet qui l'appellent). Un mot finissant par « * » vaut pour tous les mots
 # qui commencent ainsi (« régul* » : régulation, réguler…) ; sinon le mot entier, au singulier ou au pluriel. Accents et
-# capitales ne comptent pas. Ces mots servent à « couverture: oui », au favicon par défaut et à --motifs SUJET.
+# capitales ne comptent pas. Un mot précédé de « ~ » est faible (moitié du poids : « ~stress », « ~protéine* ») ; SAUF
+# (après le catalogue) écarte d'un motif les expressions d'un autre sens. Ces mots servent à « couverture: oui », au
+# favicon par défaut et à --motifs SUJET.
 CATALOGUE = {
     "Formes générales": {
         "semis": ("semis de points traversé d'une onde pointillée", "signal*, mesure*, bruit*, statisti*, onde*, fréquence*, vibration*, acousti*, spectr*, échantillon*, wave*, noise"),
@@ -7029,7 +7081,7 @@ CATALOGUE = {
         "automate": ("automate cellulaire né d'une case", "automate*, algorithm*, calcul*, informati*, programmation, turing, comput*, software, code, grafcet, séquenti*, logique, api, plc, industrie 4.0"),
         "trame": ("sphère en trame de points et son orbite", "sphère*, planète*, astro*, soleil, optique*, lumière*, globe*, planet*, light, orbit*"),
         "rayures": ("sphère de rayures et son ombre", "volume*, forme*, objet*, matière, sculpture, shape*"),
-        "helice": ("double hélice de points", "adn, dna, gène, gènes, gene, genes, généti*, protéine*, biolog*, molécul*, enzym*, biochimi*"),
+        "helice": ("double hélice de points", "adn, dna, gène, gènes, gene, genes, génique*, généti*, ~protéine*, biolog*, molécul*, enzym*, biochimi*"),
         "pavage": ("pavage de Truchet en méandres", "géométri*, pavage*, combinatoire, topolog*, tiling, geometr*, labyrinthe*"),
         "flocon": ("flocon à six branches", "cristal*, cristaux, glace*, neige, symétri*, fractal*, crystal*, snow*, froid"),
         "trajectoires": ("trajectoires de particules dans un champ", "mouvement*, trajectoir*, dynamique, fluide*, particule*, champ*, flux, conflit*, motion, flow*"),
@@ -7053,7 +7105,7 @@ CATALOGUE = {
         "fibres": ("tirets alignés en haut et en bas, en travers au milieu", "fibre*, composite*, renfort*, orientation*, injection, peau-cœur, peau-coeur, moulage, fiber*"),
     },
     "Mécanique et rhéologie": {
-        "traction": ("faisceau de courbes issues d'un coin, chacune finie par un point", "traction, contrainte*, déformation*, rupture*, mécanique des matériaux, module d'young, élasticité, plasticité, ductil*, fragil*, essais mécaniques, endommagement, stress, strain, tensile"),
+        "traction": ("faisceau de courbes issues d'un coin, chacune finie par un point", "traction, contrainte*, déformation*, rupture*, mécanique des matériaux, module d'young, élasticité, plasticité, ductil*, fragil*, essais mécaniques, endommagement, ~stress, strain, tensile"),
         "module": ("marches descendantes en faisceau sur une cloche d'accent", "dma, viscoélasti*, transition vitreuse, module*, relaxation, amortissement, tan delta, viscoelastic*, glass transition, dsc"),
         "rheologie": ("faisceau de courbes à plat puis en pente, sur une grille de points", "rhéolog*, viscosit*, cisaillement*, écoulement*, rhéofluidifi*, newtonien*, carreau, mise en forme, extrusion, rheolog*, viscosity, shear"),
     },
@@ -7166,7 +7218,7 @@ CATALOGUE = {
         "phylogenie": ("arbre binaire en éventail, un clade à l'accent", "phylogén*, évolution des espèces, évolution biologique, theory of evolution, evolutionary, évolutionn*, spéciation, speciation, cladisti*, cladogram*, clade*, taxonomi*, darwin*, sélection naturelle, natural selection, ancêtre commun, common ancestor, arbre du vivant, tree of life, paléontolog*, paleontolog*"),
         "division": ("disque fendu et refendu en galets", "division cellulaire, cell division, mitose, mitosis, méiose, meiosis, cycle cellulaire, cell cycle, prolifération, proliferation, biologie cellulaire, cell biology, cytolog*, embryo*, développement embryonnaire, cellule souche, cellules souches, stem cell*, cancer*, tumeur*, tumor*, tumour*, oncolog*, cancérolog*"),
         "proies": ("orbites fermées en pointillé autour d'un point", "proie*, prey, prédat*, lotka, volterra, lotka-volterra, dynamique des populations, population dynamics, écologie des populations, population ecology, écosystème*, ecosystem*, chaîne alimentaire, chaînes alimentaires, food web*, food chain*, réseau trophique, réseaux trophiques, trophique*, trophic, compétition interspécifique, interspecific competition"),
-        "influx": ("rangées de tirets brefs, une salve en biais", "neuro*, synap*, potentiel d'action, potentiels d'action, action potential*, spike*, influx nerveux, nerve impulse*, système nerveux, nervous system, cortex, cortical, cerveau, brain, électrophysiolog*, eeg, plasticité synaptique, synaptic plasticity, douleur*, nociception, chronic pain, pain management"),
+        "influx": ("rangées de tirets brefs, une salve en biais", "neuro*, synap*, potentiel d'action, potentiels d'action, action potential*, spike*, influx nerveux, nerve impulse*, système nerveux, nervous system, cortex, cortical, cerveau, brain, électrophysiolog*, eeg, plasticité synaptique, synaptic plasticity, douleur*, nociception, chronic pain, pain management, back pain, neuropathic pain, pain relief, painkiller*, analgési*, analgesi*"),
         "clones": ("anneaux ouverts, tournés vers un point", "immun*, anticorps, antibod*, antigen*, lymphocyte*, vaccin*, sélection clonale, clonal selection, clonal*, inflammat*, allerg*, pathogène*, pathogen*, globules blancs, white blood cell*, auto-immun*, autoimmun*"),
         "derive": ("générations en rangées, les lignées de quelques derniers venus à l'accent", "dérive génétique, genetic drift, génétique des populations, population genetics, coalescen*, wright-fisher, fréquence allélique, fréquences alléliques, allele frequenc*, goulot d'étranglement, bottleneck*, effet fondateur, founder effect, flux génique, gene flow"),
         "alignement": ("matrice de points, diagonales et une anti-diagonale", "génomique, genomic*, génome*, genome*, séquençage, sequencing, alignement de séquences, sequence alignment, bioinformati*, blast, dot plot, ngs, transcriptom*, métagénom*, metagenom*, séquences d'adn, dna sequenc*"),
@@ -7184,7 +7236,7 @@ CATALOGUE = {
         "survie": ("courbes en escalier qui descendent, une bande", "analyse de survie, survival analysis, kaplan, kaplan-meier, courbe de survie, survival curve*, essai clinique, essais cliniques, clinical trial*, étude de cohorte, cohort stud*, essai randomisé, essais randomisés, randomized controlled trial*, rct, pronostic*, prognos*, survie, survival, biostatisti*, médecine fondée sur les preuves, evidence-based medicine"),
         "sommeil": ("nuits empilées en paliers", "sommeil, sleep, hypnogram*, polysomnograph*, insomnie*, insomnia, apnée*, apnea, sommeil paradoxal, rem sleep, stades du sommeil, sleep stages, troubles du sommeil, sleep disorder*, narcolep*, somnolence"),
         "electrophorese": ("colonnes de bandes, une bande commune à l'accent", "électrophores*, electrophores*, électrophorèse sur gel, gel electrophoresis, gel d'agarose, agarose, western blot, southern blot, pcr, biologie moléculaire, molecular biology, biologie médicale, analyses biologiques, laboratoire d'analyses, clinical laboratory, empreinte génétique, dna fingerprint*, génotypage, genotyping"),
-        "homeostasie": ("trajectoires qui se resserrent sur une consigne", "homéostas*, physiolog*, régulation hormonale, hormon*, endocrin*, insuline, insulin*, thermorégulation, thermoregulation, rétrocontrôle, diabète, diabetes, métabolisme, metabolism"),
+        "homeostasie": ("trajectoires qui se resserrent sur une consigne", "homéostas*, physiolog*, régulation hormonale, hormon*, endocrin*, ~insuline, ~insulin*, thermorégulation, thermoregulation, rétrocontrôle, diabète, diabetes, métabolisme, metabolism"),
     },
     "Informatique et IA": {
         "perceptron": ("colonnes de points reliées par des faisceaux", "réseau de neurones, réseaux de neurones, neural net*, deep learning, apprentissage profond, perceptron*, couches cachées, hidden layer*, intelligence artificielle, artificial intelligence, ia, rétropropagation, backpropagation, réseau convolutif, réseaux convolutifs, convolutional"),
@@ -7255,11 +7307,11 @@ CATALOGUE = {
     },
     # arts, musique, jeux et sport
     "Arts, musique, jeux et sport": {
-        "sillon": ("sillon en spirale modulé, plages séparées par un tour lisse", "disque, disque vinyle, disques vinyles, vinyle*, vinyl*, microsillon*, 33 tours, 45 tours, 78 tours, tourne-disque*, platine vinyle, platines vinyles, phonograph*, gramophone*, gravure du son, discograph*, album, pressage, record player*, turntable*, vinyl record*, lp, lps"),
+        "sillon": ("tours du sillon vus de près, ondulés par le son, plages séparées par un tour lisse", "disque, disque vinyle, disques vinyles, vinyle*, vinyl*, microsillon*, 33 tours, 45 tours, 78 tours, tourne-disque*, platine vinyle, platines vinyles, phonograph*, gramophone*, gravure du son, discograph*, album, pressage, record player*, turntable*, vinyl record*, lp, lps"),
         "euclide": ("anneaux de pas, frappes réparties au plus juste", "rythme*, rhythm*, polyrythm*, polyrhythm*, percussion*, batterie, tambour*, drum*, beat*, groove, métrique musicale, temps forts, clave, tresillo, rythmes euclidiens, rythme euclidien, euclidean rhythm*, séquenceur*, sequencer*, boîte à rythmes, drum machine*, danse*, dance*, chorégraph*, choreograph*"),
         "tonnetz": ("trame de notes, accords en triangles voisins", "musique, music, musicolog*, musicien*, musician*, théorie musicale, music theory, harmonie, harmony, accords musicaux, accord parfait, accords parfaits, chord*, gammes, gamme musicale, musical scale*, tonalité*, tonality, cercle des quintes, circle of fifths, solfège, contrepoint, counterpoint, composition musicale, musical composition, tonnetz, néo-riemann*, neo-riemann*, jazz"),
         "hex": ("plateau hexagonal, la chaîne qui relie deux bords", "hex, jeu de hex, jeux de connexion, jeu de connexion, connection game*, havannah, plateau hexagonal, hexagonal board, jeux de plateau, jeu de plateau, board game*, jeux de société, jeu de société, jeux abstraits, abstract strategy game*"),
-        "attaques": ("cases d'une partie, grandes selon les attaques", "échecs, jeu d'échecs, chess, lichess, chess.com, échiquier*, chessboard*, partie d'échecs, parties d'échecs, joueur d'échecs, joueurs d'échecs, stockfish, fide, elo, classement elo, problèmes d'échecs, chess problem*, chess puzzle*, tactique aux échecs, contrôle du centre, finales d'échecs, chess endgame*"),
+        "attaques": ("les 64 cases reliées par les sauts du cavalier", "échecs, jeu d'échecs, chess, lichess, chess.com, échiquier*, chessboard*, partie d'échecs, parties d'échecs, joueur d'échecs, joueurs d'échecs, stockfish, fide, elo, classement elo, problèmes d'échecs, chess problem*, chess puzzle*, tactique aux échecs, contrôle du centre, finales d'échecs, chess endgame*"),
         "ouvertures": ("arbre des parties, coups épais selon leur fréquence", "ouvertures aux échecs, ouverture aux échecs, ouvertures d'échecs, ouverture d'échecs, répertoire d'ouvertures, théorie des ouvertures, explorateur d'ouvertures, chess opening*, opening book*, opening explorer, opening repertoire, gambit*, défense sicilienne, sicilian defen*, arbre de jeu, arbres de jeu, game tree*, arbre de parties, minimax, alpha-bêta, alpha-beta, monte carlo tree search, mcts, recherche arborescente, tree search, alphazero, alphago"),
         "armure": ("fils de chaîne debout, de trame couchés, un sergé", "tissage, tisser, tisserand*, weaving, weave*, loom*, métier à tisser, métiers à tisser, armure*, sergé*, twill, satin, textile*, étoffe*, fabric, fabrics, jacquard, tapisserie*, tapestr*, tricot*, knit*, broderie*, embroider*, couture, sewing, fils de chaîne, chaîne et trame, warp and weft, vannerie, basketry"),
         "gris": ("texte justifié en barres, les rivières à l'accent", "typograph*, typesetting, mise en page, mise en pages, maquette*, page layout, layout, composition typographique, justification, justifié*, interlignage, interligne*, crénage, kerning, gris typographique, police de caractères, polices de caractères, caractères typographiques, fonts, typeface*, graphisme, graphic design, design graphique, imprimerie, printing, gutenberg, édition de livres, book design, lettrage, lettering"),
@@ -7268,27 +7320,27 @@ CATALOGUE = {
     },
     "Psychologie, psychiatrie et cognition": {
         "oubli": ("rangées de traits qui retombent en courbe d'oubli, relevés par des rappels", "mémoire, oubli, courbe d'oubli, ebbinghaus, mémorisation, mémoriser, répétition espacée, répétitions espacées, apprentissage espacé, rappel, rétention, mémoire à long terme, mémoire de travail, mémoire épisodique, mémoire sémantique, flashcard*, anki, memory, memories, forgetting, forgetting curve, spaced repetition, spacing effect, recall, retention, long-term memory, working memory, episodic memory"),
-        "intrusions": ("trame régulière percée par une même ligne brisée, revenue à l'identique", "trauma, traumatisme*, psychotrauma*, traumatique*, post-traumatique, stress post-traumatique, état de stress post-traumatique, trouble de stress post-traumatique, tspt, espt, ptsd, post-traumatic stress, reviviscence*, flashback*, souvenirs intrusifs, souvenir intrusif, intrusion*, mémoire traumatique, emdr, traumatic, trauma-focused, intrusive memor*"),
+        "intrusions": ("trame régulière percée par un même éclat de la trame, revenu de travers à l'identique", "trauma, traumatisme*, psychotrauma*, traumatique*, post-traumatique, stress post-traumatique, état de stress post-traumatique, trouble de stress post-traumatique, tspt, espt, ptsd, post-traumatic stress, reviviscence*, flashback*, souvenirs intrusifs, souvenir intrusif, intrusion*, mémoire traumatique, emdr, traumatic, trauma-focused, intrusive memor*"),
         "humeur": ("épisodes pleins ou hachurés de part et d'autre d'une ligne, des intervalles qui s'allongent", "humeur, troubles de l'humeur, trouble de l'humeur, bipolaire*, trouble bipolaire, troubles bipolaires, bipolarité, dépression, dépressif*, épisode dépressif, épisodes dépressifs, dépression majeure, manie, maniaque*, hypomanie*, cyclothymi*, dysthymie, euthymie, thymique*, antidépresseur*, régulateur de l'humeur, régulateurs de l'humeur, psychiatr*, santé mentale, troubles psychiques, maladie mentale, maladies mentales, mood, mood disorder*, bipolar, depression, depressive, major depression, mania, hypomania, antidepressant*, psychiatry, psychiatric, mental health, mental illness"),
         "renforcement": ("enregistrements cumulés en marches et en festons, une coche à chaque récompense", "renforcement, conditionnement opérant, conditionnement classique, conditionnement pavlovien, programme de renforcement, programmes de renforcement, skinner, pavlov*, béhaviorisme, behaviorisme, comportementalisme, habitude*, récompense*, circuit de la récompense, système de récompense, motivation, dopamine, extinction du comportement, analyse du comportement, apprentissage par renforcement, reinforcement learning, reinforcement, reinforcement schedule*, operant conditioning, classical conditioning, behaviorism, behaviourism, habit, habit formation, reward*, reward system"),
         "rechute": ("rangées de traits qui avancent en boucles de plus en plus petites, une boucle tardive", "rechute*, rémission*, rétablissement, guérison, addiction*, addictolog*, dépendance aux*, dépendance à, conduites addictives, toxicomanie*, alcoolisme, alcoolodépendance, usage de substances, troubles de l'usage, sevrage*, craving, abstinence, réduction des risques, jeu pathologique, relapse*, remission, recovery, addictive, substance use, substance abuse, alcoholism, withdrawal"),
         "saillance": ("champ de tirets presque parallèles, un seul tourné d'un quart de tour", "attention, attention sélective, attention visuelle, attention soutenue, attentionnel*, perception, perception visuelle, perceptif*, recherche visuelle, saillance, saillant*, vigilance, hypervigilance, biais attentionnel, biais attentionnels, tdah, trouble du déficit de l'attention, déficit de l'attention, psychologie cognitive, sciences cognitives, cognition, gestalt, psychophysique, visual attention, selective attention, visual search, salience, saliency, pop-out, attentional bias, adhd, attention deficit, cognitive psychology, cognitive science, psychophysics"),
-        "exposition": ("grille de disques qui rapetissent marche après marche, les tours en escalier", "anxiété, anxieux, anxieuse*, anxiolyti*, troubles anxieux, trouble anxieux, anxiété généralisée, angoisse*, phobie*, phobique*, panique, trouble panique, attaque de panique, attaques de panique, agoraphobie, anxiété sociale, toc, trouble obsessionnel compulsif, troubles obsessionnels compulsifs, thérapie, psychothérapi*, thérapie d'exposition, exposition graduée, exposition progressive, désensibilisation, habituation, tcc, thérapie cognitivo-comportementale, thérapies cognitives et comportementales, anxiety, anxious, anxiety disorder*, phobia*, panic, panic disorder, ocd, obsessive-compulsive, exposure therapy, desensitization, cbt, cognitive behavioral therapy, cognitive behavioural therapy, psychotherapy"),
+        "exposition": ("grille de disques qui rapetissent marche après marche, les tours en escalier", "anxiété, anxieux, anxieuse*, anxiolyti*, troubles anxieux, trouble anxieux, anxiété généralisée, angoisse*, phobie*, phobique*, panique, trouble panique, attaque de panique, attaques de panique, agoraphobie, anxiété sociale, gestion du stress, stress chronique, stress psychologique, stress au travail, stress professionnel, toc, trouble obsessionnel compulsif, troubles obsessionnels compulsifs, psychothérapi*, thérapie comportementale, thérapies comportementales, thérapie cognitive, thérapies cognitives, thérapie d'exposition, exposition graduée, exposition progressive, désensibilisation, habituation, tcc, thérapie cognitivo-comportementale, thérapies cognitives et comportementales, anxiety, anxious, anxiety disorder*, phobia*, panic, panic disorder, ocd, obsessive-compulsive, exposure therapy, desensitization, cbt, cognitive behavioral therapy, cognitive behavioural therapy, psychotherapy"),
         "restriction": ("rangées de points resserrées sur une bande qui s'étrécit puis s'élargit", "tca, troubles du comportement alimentaire, trouble du comportement alimentaire, troubles des conduites alimentaires, trouble des conduites alimentaires, comportement alimentaire, anorexie*, anorexique*, anorexie mentale, boulimie*, boulimique*, hyperphagie*, hyperphagie boulimique, restriction alimentaire, restriction cognitive, réalimentation, arfid, orthorexie, eating disorder*, anorexia, anorexia nervosa, anorexic, bulimia, bulimia nervosa, bulimic, binge eating, binge-eating, food restriction, refeeding"),
         "elagage": ("réseau dense et fin à gauche, élagué et épaissi à droite, un chemin qui traverse", "élagage, élagage synaptique, développement de l'enfant, développement du cerveau, développement cérébral, psychologie du développement, neurodéveloppement*, troubles du neurodéveloppement, trouble du neurodéveloppement, neuroplasticité, plasticité cérébrale, enfance, petite enfance, adolescence, adolescent*, piaget, autisme, autiste*, trouble du spectre de l'autisme, tsa, synaptic pruning, pruning, child development, brain development, developmental psychology, neurodevelopment*, neuroplasticity, brain plasticity, childhood, autism, autistic"),
-        "fenetre": ("trace qui ondule dans une fenêtre qui s'élargit, ses débordements pleins", "émotion*, émotionnel*, régulation émotionnelle, régulation des émotions, dysrégulation émotionnelle, fenêtre de tolérance, affectivité, affects, hyperactivation, hypoactivation, dissociatif*, dissociation traumatique, pleine conscience, personnalité borderline, trouble de la personnalité borderline, trouble de la personnalité limite, borderline, psycholog*, emotion*, emotion regulation, emotional regulation, emotional dysregulation, window of tolerance, affect regulation, arousal, dissociative, mindfulness, borderline personality"),
+        "fenetre": ("trame de points tenue dans une fenêtre qui s'élargit, tirets agités au-dessus, couchés au-dessous", "émotion*, émotionnel*, régulation émotionnelle, régulation des émotions, dysrégulation émotionnelle, fenêtre de tolérance, affectivité, affects, hyperactivation, hypoactivation, dissociatif*, dissociation traumatique, pleine conscience, personnalité borderline, trouble de la personnalité borderline, trouble de la personnalité limite, borderline, psycholog*, emotion*, emotion regulation, emotional regulation, emotional dysregulation, window of tolerance, affect regulation, arousal, dissociative, mindfulness, borderline personality"),
     },
     # alimentation, nutrition, cuisine et pharmacologie (branche couvertures-alimentation)
     "Alimentation, nutrition et pharmacologie": {
-        "glycemie": ("rangées de pics qui montent vite et redescendent lentement, aires hachurées", "glycémi*, glycemi*, glycaemi*, index glycémique, charge glycémique, pic de glycémie, pics de glycémie, glucose sanguin, blood glucose, blood sugar, glycemic index, glycemic load, insuline, insulinémie, postprandial*, post-prandial*, glucides, carbohydrate*, sucre*, sugar*, digestion, digestif*, digestive, vidange gastrique, gastric emptying, satiété, satiety, appétit, appetite, faim, hunger, repas, meal*, mesure du glucose en continu, continuous glucose monitoring"),
+        "glycemie": ("trame de hachures qui s'allongent d'un coup après chaque repas et raccourcissent lentement", "glycémi*, glycemi*, glycaemi*, index glycémique, charge glycémique, pic de glycémie, pics de glycémie, glucose sanguin, blood glucose, blood sugar, glycemic index, glycemic load, insuline, insulin, insulinémie, postprandial*, post-prandial*, glucides, carbohydrate*, sucre*, sugar*, digestion, digestif*, digestive, vidange gastrique, gastric emptying, satiété, satiety, appétit, appetite, faim, hunger, repas, meal*, mesure du glucose en continu, continuous glucose monitoring"),
         "accumulation": ("dents de scie qui montent jusqu'au plateau, chaque dose en trait fin", "pharmacocinét*, pharmacokinetic*, demi-vie, demi-vies, half-life, half-lives, doses répétées, dose répétée, repeated dosing, multiple dosing, état d'équilibre, steady state, steady-state, concentration plasmatique, concentrations plasmatiques, plasma concentration*, accumulation, posologie hebdomadaire, injection hebdomadaire, injections hebdomadaires, once-weekly, weekly injection*, injection*, sous-cutané*, subcutaneous, titration, escalade de dose, dose escalation, rétatrutide, retatrutide, sémaglutide, semaglutide, tirzépatide, tirzepatide, liraglutide, ozempic, wegovy, mounjaro, glp-1, glp1, gip, glucagon, incrétine*, incretin*, agoniste du glp-1, agonistes du glp-1, agonistes des récepteurs, triple agoniste, triple agonist*, glp-1 receptor agonist*"),
-        "egouttage": ("colonnes de points qui se tassent, le petit-lait en tirets et en filets", "skyr*, yaourt*, yogourt*, yoghourt*, yogurt*, yoghurt*, strained yogurt, greek yogurt, yaourt grec, fromage*, fromager*, cheese*, fromage blanc, quark, égoutt*, lait, laitier*, laitière*, dairy, milk, lactos*, caséine*, casein*, lactosérum, petit-lait, whey, caillé*, caillage, curd*, fermentation lactique, ferments lactiques, lactic fermentation, protéines laitières, milk protein*, produits laitiers, dairy products"),
+        "egouttage": ("colonnes de points qui se tassent, le petit-lait en tirets puis en nappe de fins points", "skyr*, yaourt*, yogourt*, yoghourt*, yogurt*, yoghurt*, strained yogurt, greek yogurt, yaourt grec, fromage*, fromager*, cheese*, fromage blanc, quark, égoutt*, lait, laitier*, laitière*, dairy, milk, lactos*, caséine*, casein*, lactosérum, petit-lait, whey, caillé*, caillage, curd*, fermentation lactique, ferments lactiques, lactic fermentation, protéines laitières, milk protein*, produits laitiers, dairy products"),
         "insaturation": ("chaînes en zigzag, droites et serrées puis coudées et écartées", "lipide*, lipid*, acide gras, acides gras, fatty acid*, graisse*, fat, fats, graisses saturées, acides gras saturés, saturated fat*, insaturé*, unsaturated, polyinsaturé*, monoinsaturé*, polyunsaturated, monounsaturated, oméga-3, omega-3, oméga-6, omega-6, oméga 3, huile*, cooking oil*, vegetable oil*, olive oil, beurre*, butter, cholestérol, cholesterol, triglycéride*, triglyceride*, matière grasse, matières grasses"),
         "alveoles": ("trame de points creusée d'alvéoles ovales et inégales", "pain, pains, mie, levain, levure*, panification, boulang*, pâte à pain, pâte levée, gluten, farine*, pétriss*, fermentation, fermentations, fermenté*, fermenter, bread*, baking, baker*, sourdough, crumb, dough*, yeast*, leaven*, brioche*, viennoiserie*, pâtisserie*, pastry, pastries"),
         "emulsion": ("gouttes qui se fractionnent d'un bord à l'autre, même surface", "émulsi*, emulsi*, mayonnaise*, vinaigrette*, sauce*, homogénéisation du lait, lait homogénéisé, milk homogeniz*, homogenized milk, homogénéis*, homogeniz*, homogenis*, crème*, cream*, gouttelette*, droplet*, globules gras, fat globule*, cuisine moléculaire, molecular gastronomy, émulsifiant*, emulsifier*, lécithine, lecithin"),
         "decimation": ("rangées d'un semis qui s'éclaircit d'un dixième à pas constant", "conservation des aliments, conservation alimentaire, food preservation, conserve, conserves, conserverie*, appertis*, pasteuris*, pasteuriz*, stérilis*, sterili*, uht, réduction décimale, valeur d, d-value, valeur z, z-value, traitement thermique, thermal processing, thermal death, destruction thermique, sécurité alimentaire, sécurité des aliments, food safety, hygiène alimentaire, food hygiene, microbiologie alimentaire, food microbiology, intoxication alimentaire, food poisoning, toxi-infection*, listeria, salmonell*, botuli*, date limite, dlc, ddm, péremption, shelf life, shelf-life, durée de conservation"),
-        "cuisson": ("colonnes de points chauffés par les deux bords, deux fronts vers le cœur", "cuisson*, cuire, cuit, cuite, cuits, cuites, cuisine*, cuisinier*, culinaire*, gastronomi*, recette*, rôti*, rôtissage, grill*, oven*, cooking, cook, cooks, cooked, recipe*, sous vide, sous-vide, braisage, braiser, mijot*, poêl*, friture*, frying, steak*, viande*, meat*, maillard, caramélis*, caramel*, température à cœur, core temperature"),
-        "ration": ("rangées de segments bout à bout jusqu'à la ligne des besoins", "nutrition*, nutritionnel*, nutritional, nutrient*, nutriment*, macronutriment*, macronutrient*, micronutriment*, micronutrient*, apports nutritionnels, apport nutritionnel, apports journaliers, apport journalier, besoins nutritionnels, besoins journaliers, ajr, daily value*, recommended intake*, recommended daily, valeur nutritionnelle, valeurs nutritionnelles, densité nutritionnelle, nutrient density, vitamine*, vitamin*, sels minéraux, oligo-élément*, fibres alimentaires, dietary fiber*, alimentation, alimentaire*, food, foods, aliment, aliments, diététique*, dietetic*, problème du régime, diet problem, stigler, par euro, per euro, prix des aliments, food price*, budget alimentaire, food budget, panier, supermarché*, supermarket*, rapport qualité-prix, protéines par euro, coût nutritionnel"),
+        "cuisson": ("trame en tranche chauffée par ses deux faces : points cuits, anneaux crus au cœur", "cuisson*, cuire, cuit, cuite, cuits, cuites, cuisine*, cuisinier*, culinaire*, gastronomi*, recette*, rôti*, rôtissage, grill*, oven*, cooking, cook, cooks, cooked, recipe*, sous vide, sous-vide, braisage, braiser, mijot*, poêl*, friture*, frying, steak*, viande*, meat*, maillard, caramélis*, caramel*, température à cœur, core temperature"),
+        "ration": ("trame de perles, une encre par aliment, pleines jusqu'aux besoins, creuses au-delà", "nutrition*, nutritionnel*, nutritional, nutrient*, nutriment*, macronutriment*, macronutrient*, micronutriment*, micronutrient*, apports nutritionnels, apport nutritionnel, apports journaliers, apport journalier, besoins nutritionnels, besoins journaliers, ajr, daily value*, recommended intake*, recommended daily, valeur nutritionnelle, valeurs nutritionnelles, densité nutritionnelle, nutrient density, vitamine*, vitamin*, sels minéraux, oligo-élément*, fibres alimentaires, dietary fiber*, alimentation, alimentaire*, food, foods, aliment, aliments, diététique*, dietetic*, problème du régime, diet problem, stigler, par euro, per euro, prix des aliments, food price*, budget alimentaire, food budget, panier, supermarché*, supermarket*, rapport qualité-prix, protéines par euro, coût nutritionnel"),
         "adipeux": ("cellules dont la goutte fond d'un bord à l'autre, la trame en place", "perte de poids, pertes de poids, weight loss, amaigriss*, maigrir, minceur, obésité, obesity, obèse*, obese, surpoids, overweight, tissu adipeux, adipeux, adipeuse*, adipocyte*, adipose, masse grasse, graisse corporelle, body fat, fat loss, lipolyse, lipolysis, imc, bmi, indice de masse corporelle, body mass index, régime, régimes, régime amaigrissant, diet, diets, dieting, déficit calorique, caloric deficit, calorie deficit, balance énergétique, energy balance, dépense énergétique, energy expenditure, poids corporel, body weight, perdre du poids"),
     },
 }
@@ -7357,25 +7409,45 @@ ALIAS.update({"glucose": "glycemie", "glucides": "glycemie", "pharmacocinetique"
               "stigler": "ration", "obesite": "adipeux", "poids": "adipeux", "regime": "adipeux"})
 
 
+# Les expressions où un mot d'un motif a un autre sens (sans accents, en minuscules ; une expression régulière par
+# motif) : elles sont effacées du sujet avant de chercher ses mots (« mémoire de master » n'est pas la mémoire,
+# « disque dur » n'est pas un disque, l'anglais « back pain » n'est pas du pain).
+SAUF = {
+    "oubli": r"\bmemoires? (de (master|licence|fin d'etudes|recherche|these|stage|m1|m2)|professionnel|vive|cache|morte|flash|virtuelle|partagee|de masse)"
+             r"|\bmemory (management|leak|leaks|allocation|safety|bandwidth|hierarchy)",
+    "sillon": r"\bdisques? (durs?|ssd|optiques?|de poincare|d'accretion|de frein|protoplanetaires?|galactiques?)|\bhard (disk|drive)s?",
+    "euclide": r"\brythmes? (cardiaques?|circadiens?|biologiques?|respiratoires?|sinusal|scolaires?|de vie|de croissance|veille-sommeil)"
+               r"|\b(heart|cardiac|circadian|biological) rhythms?",
+    "insaturation": r"\bhuiles? (de )?(moteurs?|hydrauliques?|minerales?|de vidange|de coupe|essentielles?)|\b(motor|engine|crude|mineral|essential) oils?",
+    "alveoles": r"\b(chronic|back|neck|joint|muscle|muscular|neuropathic|acute|chest|abdominal|pelvic|knee|shoulder|cancer|in|of|no) pains?\b"
+                r"|\bpains? (management|relief|killers?|threshold|perception|medications?|scales?|scores?|sensitivity|pathways?|and|in|of|is)\b|\bpainkillers?",
+}
+
+
 def _motif_mot(mot):
-    m = sans_accents(mot.strip().lower())
+    m = sans_accents(mot.strip().lstrip("~").strip().lower())
     if m.endswith("*"):
         return r"\b" + re.escape(m[:-1])
     return r"\b" + re.escape(m) + r"[sx]?\b"
 
 
-INDICES = {m: sorted(((_motif_mot(k), 1 + .6 * k.strip().count(" ")) for k in mots.split(",") if k.strip()), key=lambda x: -x[1])
+# un mot précédé de « ~ » est faible (moitié du poids) : un mot très général, qui ne décide que si rien d'autre ne parle
+INDICES = {m: sorted(((re.compile(_motif_mot(k)), (1 + .6 * k.strip().count(" ")) * (.5 if k.strip().startswith("~") else 1))
+                      for k in mots.split(",") if k.strip()), key=lambda x: -x[1])
            for dom in CATALOGUE.values() for m, (_, mots) in dom.items()}
+SAUF_RE = {m: re.compile(x) for m, x in SAUF.items()}
 
 
 def scores(sujet):
     """{motif: score} pour un texte : chaque mot-clé trouvé compte une fois, une expression de plusieurs mots un peu
-    plus ; deux mots-clés d'un même motif qui tombent au même endroit (« polymère… », « polymer… ») ne comptent qu'une."""
-    s, total = sans_accents(sujet.lower()), {}
+    plus, un mot faible (« ~ ») moitié moins ; deux mots-clés d'un même motif qui tombent au même endroit
+    (« polymère… », « polymer… ») ne comptent qu'une ; les expressions de SAUF ne comptent pas pour leur motif."""
+    s0, total = sans_accents(sujet.lower()), {}
     for m, liste in INDICES.items():
+        s = SAUF_RE[m].sub(lambda x: " " * len(x.group(0)), s0) if m in SAUF_RE else s0
         pris, score = [], 0.0
         for motif, p in liste:
-            for x in re.finditer(motif, s):
+            for x in motif.finditer(s):
                 if all(x.end() <= a or x.start() >= b for a, b in pris):
                     pris.append(x.span())
                     score += p

@@ -333,6 +333,18 @@ CHOIX.update({
     "Nutrition par euro": "ration", "Daily nutrient requirements": "ration",
     "Perte de poids et obésité": "adipeux", "Adipose tissue and weight loss": "adipeux",
 })
+# mots ambigus : un mot général pèse moins qu'un mot précis (« ~ »), une expression d'un autre sens ne compte pas (SAUF) ;
+# en-têtes de pages du site
+CHOIX.update({
+    "Stress et anxiété": "exposition", "Skyrs : protéines et prix": "egouttage", "Insuline": "glycemie",
+    "Le pain de mie": "alveoles", "Back pain and analgesics": "influx",
+    "Rétatrutide : tout comprendre, de la molécule à l'injection": "accumulation", "Finir le projet 823 au FabLab": "imbrication",
+})
+HORS_SUJET.update({
+    "Mémoire de master": "oubli", "Thérapie génique": "exposition", "Back pain": "alveoles", "Pain au levain": "influx",
+    "Huile moteur": "insaturation", "Disque dur": "sillon", "Rythme cardiaque": "euclide", "Skyrs : protéines et prix": "helice",
+    "Stress et anxiété": "traction", "Insuline": "homeostasie",
+})
 
 
 def choix_par_sujet():
