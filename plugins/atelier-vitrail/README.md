@@ -58,6 +58,23 @@ Le fond ne répond ni au clic ni à la souris. Il suit la conversation :
 
 Le fond n'est redessiné qu'au début et à la fin d'un tour ; les mouvements continus reprennent où ils en étaient. L'app montre d'abord le nouveau dessin en image fixe quelques secondes, puis il s'anime.
 
+## Dans le terminal
+
+Le fond ne se dessine que dans l'app de bureau et sur téléphone. Dans le terminal, le plugin apporte la ligne d'attente
+de l'atelier et un thème, **Atelier et vitrail (terminal)** (`themes/vitrail.json`), à choisir dans `/theme` ou dans
+`~/.claude/settings.json` :
+
+```json
+"theme": "custom:atelier-vitrail:vitrail"
+```
+
+Il ne prend que les seize couleurs du terminal : avec les palettes Catppuccin du terminal (Latte le jour, Frappé la
+nuit, comme les propose Rex), il change avec elles, sans rien régler. Le texte des réponses garde la couleur du
+terminal ; l'accent est le rose (le mauve n'est pas parmi les seize couleurs), le mode plan la sarcelle, les erreurs le
+rouge. Chaque couleur a été choisie pour rester lisible sur les deux fonds. Il suppose une palette où le « noir » est
+proche du fond et le « blanc » proche du texte, ce qui est le cas des palettes Catppuccin de Rex et de Ghostty, de jour
+comme de nuit.
+
 ## Comment il est fait
 
 Le fond est un seul SVG, animé en CSS par des transformations et des changements d'opacité. Ses caractères sont des formes, pas du texte : chaque lettre est le contour d'un caractère de Latin Modern Mono (`glyphes.py` les écrit dans `hooks/scene.ts`), et les plus nombreux (`-`, `.`, `o`, `+`) sont tracés au trait. Rien ne se sélectionne, ne se copie ni ne se lit à voix haute. Il s'immobilise si le système demande moins d'animations ; sur téléphone, seuls restent les pelotes et un motif.
