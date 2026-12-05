@@ -272,6 +272,15 @@ def _marques():
     G["front"] = [T(arc(29, 29, 21, 180, 270), 3), D(14.2, 14.2, 3.6, "a"), D(6.5, 6.5, 2.8)]
     G["tranches"] = [rect(6, 5, 4.4, 22), rect(13.8, 5, 4.4, 22), rect(21.6, 5, 4.4, 22), T([(3.5, 16), (28.5, 16)], 3, "a")]
     G["ecarts"] = [T([(3.5, 15.5), (28.5, 15.5)], 2.8), T([(7, 15.5), (7, 6), (16.5, 6), (16.5, 15.5)], 2.6), rect(19.5, 15.5, 7.5, 7.5, "a")]
+    # arts, musique, jeux et sport
+    G["tresillo"] = ([D(16 + 10.5 * math.cos(math.radians(-90 + 45 * k)), 16 + 10.5 * math.sin(math.radians(-90 + 45 * k)), 1.7)
+                      for k in range(8) if k not in (0, 3, 6)]
+                     + [T([(16 + 10.5 * math.cos(math.radians(-90 + 45 * k)), 16 + 10.5 * math.sin(math.radians(-90 + 45 * k))) for k in (0, 3, 6, 0)], 2.4, "a")]
+                     + [D(16 + 10.5 * math.cos(math.radians(-90 + 45 * k)), 16 + 10.5 * math.sin(math.radians(-90 + 45 * k)), 3.4) for k in (0, 3, 6)])
+    G["alveoles"] = [F([(cx + 4.7 * math.cos(math.radians(60 * k - 90)), cy + 4.7 * math.sin(math.radians(60 * k - 90))) for k in range(6)], role)
+                     for cx, cy, role in ((11.67, 8.5, "g"), (16, 16, "a"), (20.33, 23.5, "g"))]
+    G["serge"] = [rect(5.4 + 7.4 * x, 7.4 * y + 7.2, 6.4, 2.8) if (x + y) % 3 else rect(7.2 + 7.4 * x, 5.4 + 7.4 * y, 2.8, 6.4, "a")
+                  for y in range(3) for x in range(3)]
     return G
 
 
@@ -325,6 +334,11 @@ MARQUE_DE.update({
     "selectivite": "barres", "thiele": "anneau", "barbotage": "chapelet", "poiseuille": "parabole",
     "simplexe": "simplexe", "compromis": "front", "boole": "karnaugh", "mli": "creneaux", "jumeau": "jumelage", "ecarts": "ecarts",
     "tranches": "tranches", "zonage": "anneaux",
+})
+# arts, musique, jeux et sport
+MARQUE_DE.update({
+    "sillon": "spirale", "euclide": "tresillo", "tonnetz": "simplexe", "hex": "alveoles", "attaques": "damier",
+    "ouvertures": "bifurcation", "armure": "serge", "gris": "bandes", "seances": "periodes", "imbrication": "creneaux",
 })
 FORMES = {"carre": "carre", "carree": "carre", "square": "carre", "rond": "rond", "ronde": "rond", "round": "rond", "disque": "rond",
           "nu": "nu", "nue": "nu", "seul": "nu", "bare": "nu"}

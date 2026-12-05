@@ -283,6 +283,21 @@ CHOIX.update({
     "Couches de protection et LOPA": "tranches", "Layers of protection analysis": "tranches",
     "Zones ATEX et atmosphères explosives": "zonage", "Hazardous area classification": "zonage",
 })
+# arts, musique, jeux et sport
+CHOIX.update({
+    "Une discothèque de disques vinyles": "sillon", "Vinyl records and turntables": "sillon",
+    "Rythmes euclidiens et polyrythmie": "euclide", "Drum patterns and polyrhythms": "euclide",
+    "Harmonie et accords en musique": "tonnetz", "Music theory: chords and harmony": "tonnetz",
+    "Stratégie au jeu de hex": "hex", "Connection games on a hexagonal board": "hex",
+    "Apprendre les échecs sur Lichess": "attaques", "Chess tactics and puzzles": "attaques",
+    "Répertoire d'ouvertures aux échecs": "ouvertures", "Monte Carlo tree search": "ouvertures",
+    "Tissage et armures textiles": "armure", "Weaving on a loom": "armure",
+    "Typographie et mise en page": "gris", "Typography and page layout": "gris",
+    "Plan d'entraînement pour un marathon": "seances", "Interval training for runners": "seances",
+    "Le FabLab et la découpe laser": "imbrication", "Laser cutting in a makerspace": "imbrication",
+})
+HORS_SUJET.update({"Disque de Poincaré": "sillon", "Rythmes biologiques": "euclide", "Tissus biologiques": "armure",
+                   "Théorie des jeux": "hex", "Arbres de décision": "ouvertures"})
 
 
 def choix_par_sujet():

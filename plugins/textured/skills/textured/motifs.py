@@ -5570,6 +5570,587 @@ def zonage(r, d):
     return [f'<path d="{"".join(hach)}" stroke="{ENCRE}" stroke-width="1.1"/>', points(semis_, 2, ENCRE)] + coeurs
 
 
+# ---------- arts, musique, jeux et sport ----------
+# Le disque, le rythme et l'harmonie ; les jeux de plateau (hex, échecs) et leurs arbres de parties ; le tissage, la
+# composition typographique, l'entraînement et la découpe en atelier : chaque fois la structure, jamais l'objet.
+
+def sillon(r, d):
+    """Un sillon en spirale dont l'écart à la spirale suit le son : des plages modulées, séparées par un tour lisse plus
+    espacé, jusqu'au sillon fermé du centre ; une plage à l'accent : disque, vinyle, microsillon, gravure du son."""
+    cx = cy = 100
+    R0, R1 = 92.0, r.uniform(18, 26)
+    pas = r.uniform(2.7, 3.3)
+    nplages = r.randint(4, 6)
+    entree, blanc, sortie = 1.5 * pas, 1.8 * pas, 2.4 * pas
+    poids = [r.uniform(.6, 1.6) for _ in range(nplages)]
+    utile = R0 - R1 - entree - blanc * (nplages - 1) - sortie
+    tours = [utile / pas * p / sum(poids) for p in poids]
+    # tronçons : (tours, pas radial par tour, numéro de plage ou None)
+    troncons_ = [(1.0, entree, None)]
+    for k, t in enumerate(tours):
+        troncons_.append((t, pas, k))
+        if k < nplages - 1:
+            troncons_.append((1.0, blanc, None))
+    troncons_.append((1.0, sortie, None))
+    ka = r.choice(sorted(range(nplages), key=lambda k: -tours[k])[:2])
+    lam = r.uniform(9, 12)
+    phases = [(r.uniform(0, 6.3), r.uniform(.15, .5), r.uniform(0, 6.3)) for _ in range(nplages)]
+    chemins = defaultdict(list)
+    th, rr, phi = r.uniform(0, 2 * math.pi), R0, 0.0
+    for t, p, k in troncons_:
+        total = t * 2 * math.pi
+        vus, pts = 0.0, []
+        while vus <= total:
+            amp = 0.0
+            if k is not None:
+                u = vus / total
+                a1, f1, a2 = phases[k]
+                env = .55 + .3 * math.sin(a1 + 9 * u) + .15 * math.sin(a2 + 23 * u)
+                bord = min(1.0, u * 12, (1 - u) * 12)
+                amp = pas * .46 * max(.12, env) * bord
+            dr = amp * (math.sin(phi) + f1 * math.sin(2.7 * phi + 1)) / (1 + f1) if k is not None else 0.0
+            pts.append((cx + (rr + dr) * math.cos(th), cy + (rr + dr) * math.sin(th)))
+            ds = 1.7 if k is not None else 3.0
+            dth = ds / rr
+            th += dth
+            vus += dth
+            rr -= p * dth / (2 * math.pi)
+            phi += 2 * math.pi * ds / lam
+        chemins[ACC if k == ka else ENCRE].append(trace(pts))
+    return ([f'<path d="{"".join(v)}" stroke="{c}" stroke-width="{2 if c == ACC else 1.15}"/>' for c, v in chemins.items()]
+            + [cercle(cx, cy, rr, ENCRE, 1.15)])
+
+
+def _euclidien(k, m):
+    """Les k frappes réparties au plus juste sur m pas (rythme euclidien, comme l'algorithme de Bjorklund)."""
+    return [(i * k) % m < k for i in range(m)]
+
+
+def euclide(r, d):
+    """Anneaux de pas, chacun un rythme euclidien : k frappes réparties au plus juste sur n pas, en gros points, les
+    silences en petits ; un polygone relie les frappes de chaque anneau, celui d'un anneau à l'accent : rythme,
+    polyrythmie, percussions, métrique."""
+    nr = r.randint(4, 6)
+    cx = cy = 100
+    rayons = [24 + (88 - 24) * i / (nr - 1) for i in range(nr)]
+    choix = [(3, 8), (5, 8), (2, 5), (3, 7), (4, 9), (5, 12), (7, 12), (5, 9), (4, 11), (5, 13), (7, 16), (9, 16), (5, 16),
+             (11, 24), (7, 18), (13, 24), (9, 22)]
+    ka = r.randrange(1, nr)
+    pleins, vides, polys, out = [], [], [], []
+    for i, rr in enumerate(rayons):
+        cible = 2 * math.pi * rr / 12.5
+        k, m = min(choix, key=lambda km: abs(km[1] - cible) + r.uniform(0, 4))
+        motif_ = _euclidien(k, m)
+        rot = r.randrange(m)
+        frappes = []
+        for s in range(m):
+            a = -math.pi / 2 + 2 * math.pi * s / m
+            p = (cx + rr * math.cos(a), cy + rr * math.sin(a))
+            (frappes if motif_[(s + rot) % m] else vides).append(p)
+        poly = trace(frappes + frappes[:1])
+        if i == ka:
+            out.append(f'<path d="{poly}" stroke="{ACC}" stroke-width="1.8"/>')
+            out.append(points(frappes, 6.2, ACC))
+        else:
+            polys.append(poly)
+            pleins += frappes
+    return ([trait([(cx, cy - rayons[0] + 6), (cx, 8)], DOUX, 0.9), f'<path d="{"".join(polys)}" stroke="{DOUX}" stroke-width="0.9"/>',
+             points(vides, 2.2, ENCRE), points(pleins, 6.2, ENCRE)] + out)
+
+
+def tonnetz(r, d):
+    """Trame triangulaire de points, les notes, où chaque triangle est un accord : une progression passe d'un accord à
+    un voisin qui garde deux notes, triangles pleins (majeurs) et cercles_c (mineurs) en alternance ; l'accord de départ
+    à l'accent : harmonie, accords, tonalité, théorie musicale."""
+    a = r.uniform(19, 24)
+    hy = a * math.sqrt(3) / 2
+    lignes = int(196 / hy) + 2
+    y0 = 100 - hy * (lignes - 1) / 2
+    V = lambda i, j: (100 + a * (i + j / 2 - lignes / 4), y0 + hy * j)
+    def tri(i, j, o):
+        return [V(i, j), V(i + 1, j), V(i, j + 1)] if o == 0 else [V(i + 1, j), V(i + 1, j + 1), V(i, j + 1)]
+    dedans = lambda t: all(10 <= x <= 190 and 10 <= y <= 190 for x, y in tri(*t))
+    def voisins(t):
+        i, j, o = t
+        return [(i, j, 1), (i - 1, j, 1), (i, j - 1, 1)] if o == 0 else [(i, j, 0), (i + 1, j, 0), (i, j + 1, 0)]
+    tous = [(i, j, o) for i in range(-lignes, 2 * lignes) for j in range(lignes) for o in (0, 1)]
+    tous = [t for t in tous if dedans(t)]
+    pris, phrases = set(), []
+    nph = r.randint(3, 4)
+    for q in range(nph):
+        libres = [t for t in tous if t not in pris and all(v not in pris for v in voisins(t))]
+        if not libres:
+            break
+        but = (100 + r.uniform(-55, 55), 30 + 140 * (q + .5) / nph + r.uniform(-12, 12))
+        t = min(libres, key=lambda t: math.dist(retrecit(tri(*t), 0)[0], but))
+        phrase = [t]
+        pris.add(t)
+        cap = r.uniform(0, 2 * math.pi)
+        centre_ = lambda t: retrecit(tri(*t), 0)[0]
+        for _ in range(r.randint(12, 20)):
+            suite = [v for v in voisins(t) if dedans(v) and v not in pris
+                     and sum(1 for u in voisins(v) if u in pris) <= 1]
+            if not suite:
+                break
+            cap += r.uniform(-.5, .5)
+            x_, y_ = centre_(t)
+            t = max(suite, key=lambda v: (centre_(v)[0] - x_) * math.cos(cap) + (centre_(v)[1] - y_) * math.sin(cap) + r.uniform(0, 4))
+            phrase.append(t)
+            pris.add(t)
+        phrases.append(phrase)
+    sommets = {(round(x, 1), round(y, 1)) for t in tous for x, y in tri(*t)}
+    aretes = "".join(trace(tri(*t) + tri(*t)[:1]) for t in tous)
+    out = [f'<path d="{aretes}" stroke="{DOUX}" stroke-width="0.6"/>', points(sorted(sommets), 3.2, ENCRE)]
+    cercles_c = []
+    for p, phrase in enumerate(phrases):
+        for k, t in enumerate(phrase):
+            poly = retrecit(tri(*t), .7)
+            if p == 0 and k == 0:
+                out.append(plein(poly, ACC))
+            elif t[2] == 0:
+                out.append(plein(poly, ENCRE))
+            else:
+                cercles_c.append(trace(poly) + "Z")
+    return out + [f'<path d="{"".join(cercles_c)}" stroke="{ENCRE}" stroke-width="1.8" stroke-linejoin="round"/>']
+
+
+def hex_(r, d):
+    """Plateau de cases hexagonales où deux joueurs posent tour à tour, pions pleins et pions cercles_c, jusqu'à ce que
+    l'un relie ses deux bords ; la chaîne gagnante à l'accent : jeu de hex, jeux de connexion, jeux de plateau."""
+    nc = r.randint(9, 12)
+    w = 184 / (nc + .5)
+    s = w / math.sqrt(3)
+    nl = int((184 - 2 * s) / (1.5 * s)) + 1
+    haut = 2 * s + 1.5 * s * (nl - 1)
+    y0 = 100 - haut / 2 + s
+    centre = lambda c, l: (8 + w / 2 + c * w + (w / 2 if l % 2 else 0), y0 + 1.5 * s * l)
+    cases = [(c, l) for l in range(nl) for c in range(nc)]
+    def voisins(c, l):
+        d_ = [(-1, 0), (1, 0), (0, -1), (0, 1)] + ([(1, -1), (1, 1)] if l % 2 else [(-1, -1), (-1, 1)])
+        return [(c + a, l + b) for a, b in d_ if 0 <= c + a < nc and 0 <= l + b < nl]
+    joue = {}
+    ordre = sorted(cases, key=lambda q: r.random() * (1 + .02 * math.dist(centre(*q), (100, 100))))
+    def chaine(j):
+        """Plus courte chaîne de pions de j d'un bord à l'autre (haut-bas pour 0, gauche-droite pour 1), ou None."""
+        dep = [q for q in cases if joue.get(q) == j and (q[1] == 0 if j == 0 else q[0] == 0)]
+        prec = {q: None for q in dep}
+        file = list(dep)
+        while file:
+            q = file.pop(0)
+            if (q[1] == nl - 1) if j == 0 else (q[0] == nc - 1):
+                ch = []
+                while q is not None:
+                    ch.append(q)
+                    q = prec[q]
+                return ch
+            for v in voisins(*q):
+                if joue.get(v) == j and v not in prec:
+                    prec[v] = q
+                    file.append(v)
+        return None
+    gagne = None
+    for k, q in enumerate(ordre):
+        joue[q] = k % 2
+        gagne = chaine(k % 2)
+        if gagne:
+            break
+    gagne = set(gagne or [])
+    hexa = lambda x, y, rr: trace([(x + rr * math.cos(math.radians(60 * i - 90)), y + rr * math.sin(math.radians(60 * i - 90)))
+                                   for i in range(6)]) + "Z"
+    plateau = "".join(hexa(*centre(*q), s) for q in cases)
+    pleins_, cercles_, acc, vides = [], [], [], []
+    for q in cases:
+        x, y = centre(*q)
+        if q in gagne:
+            acc.append(hexa(x, y, s * .8))
+        elif joue.get(q) == 0:
+            pleins_.append(hexa(x, y, s * .8))
+        elif joue.get(q) == 1:
+            cercles_.append(hexa(x, y, s * .68))
+        else:
+            vides.append((x, y))
+    return [f'<path d="{plateau}" stroke="{DOUX}" stroke-width="0.7"/>', f'<path d="{"".join(pleins_)}" fill="{ENCRE}"/>',
+            f'<path d="{"".join(cercles_)}" stroke="{ENCRE}" stroke-width="{n(max(1.2, s * .2), 2)}" stroke-linejoin="round"/>',
+            points(vides, 2, ENCRE), f'<path d="{"".join(acc)}" fill="{ACC}"/>']
+
+
+def attaques(r, d):
+    """Les 64 cases d'une partie en cours, sans les pièces : chacune d'autant plus grande que les deux camps l'attaquent,
+    pleine quand le premier la tient, cerclée quand c'est l'autre ; la case la plus disputée à l'accent : échecs,
+    stratégie, contrôle du centre."""
+    pieces = {}
+    def poser(camp, sorte, rangs):
+        for _ in range(200):
+            q = (r.randrange(8), r.choice(rangs))
+            if q not in pieces:
+                pieces[q] = (camp, sorte)
+                return
+    for camp, rangs, pions in ((0, range(0, 5), range(1, 5)), (1, range(3, 8), range(3, 7))):
+        poser(camp, "R", [0, 0, 1] if camp == 0 else [7, 7, 6])
+        if r.random() < .85:
+            poser(camp, "D", list(rangs))
+        for sorte in "TFC":
+            for _ in range(r.choice((1, 2, 2))):
+                poser(camp, sorte, list(rangs))
+        for _ in range(r.randint(4, 7)):
+            poser(camp, "P", list(pions))
+    att = [[[0, 0] for _ in range(8)] for _ in range(8)]
+    dans = lambda c, l: 0 <= c < 8 and 0 <= l < 8
+    for (c, l), (camp, sorte) in pieces.items():
+        cibles = []
+        if sorte == "P":
+            dl = 1 if camp == 0 else -1
+            cibles = [(c - 1, l + dl), (c + 1, l + dl)]
+        elif sorte == "C":
+            cibles = [(c + a, l + b) for a, b in ((1, 2), (2, 1), (-1, 2), (-2, 1), (1, -2), (2, -1), (-1, -2), (-2, -1))]
+        elif sorte == "R":
+            cibles = [(c + a, l + b) for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b]
+        else:
+            dirs = {"T": [(1, 0), (-1, 0), (0, 1), (0, -1)], "F": [(1, 1), (1, -1), (-1, 1), (-1, -1)]}
+            dirs["D"] = dirs["T"] + dirs["F"]
+            for a, b in dirs[sorte]:
+                x, y = c + a, l + b
+                while dans(x, y):
+                    cibles.append((x, y))
+                    if (x, y) in pieces:
+                        break
+                    x, y = x + a, y + b
+        for x, y in cibles:
+            if dans(x, y):
+                att[x][y][camp] += 1
+    pas = 184 / 8
+    dispute = max(((c, l) for c in range(8) for l in range(8)), key=lambda q: (min(att[q[0]][q[1]]), sum(att[q[0]][q[1]]), r.random()))
+    pleins_, cercles_c, neutres, vides, acc = [], [], [], [], []
+    for c in range(8):
+        for l in range(8):
+            w_, b_ = att[c][l]
+            x, y = 8 + pas * (c + .5), 8 + pas * (7 - l + .5)
+            if w_ + b_ == 0:
+                vides.append((x, y))
+                continue
+            cote = pas * min(.9, .36 + .15 * (w_ + b_))
+            if (c, l) == dispute:
+                acc.append(carres([(x - cote / 2, y - cote / 2)], cote))
+            elif w_ > b_:
+                pleins_.append(carres([(x - cote / 2, y - cote / 2)], cote))
+            elif b_ > w_:
+                c2 = cote - 1.6
+                cercles_c.append(carres([(x - c2 / 2, y - c2 / 2)], c2))
+            else:
+                neutres.append(carres([(x - cote / 2, y - cote / 2)], cote))
+    return [f'<path d="{"".join(neutres)}" fill="{DOUX}"/>', f'<path d="{"".join(pleins_)}" fill="{ENCRE}"/>',
+            f'<path d="{"".join(cercles_c)}" stroke="{ENCRE}" stroke-width="1.6" stroke-linejoin="round"/>',
+            points(vides, 2.2, ENCRE), f'<path d="{"".join(acc)}" fill="{ACC}"/>']
+
+
+def ouvertures(r, d):
+    """Arbre des parties d'un répertoire, coup après coup du haut vers le bas : chaque coup se partage entre ses
+    réponses, d'autant plus épais qu'il a été joué ; les variantes rares s'arrêtent en un point ; une ligne à
+    l'accent : ouvertures, arbre de jeu, répertoire, exploration d'arbres."""
+    D = r.randint(7, 9)
+    seuil = r.uniform(.006, .012)
+    def pousser(part, prof):
+        if prof == D:
+            return {"part": part, "fils": []}
+        k = r.choice((2, 2, 3, 3, 4))
+        poids = sorted((r.random() ** 2.4 for _ in range(k)), reverse=True)
+        fils = []
+        for i, p in enumerate(poids):
+            pf = part * p / sum(poids)
+            if i == 0 or pf >= seuil:
+                fils.append(pousser(pf, prof + 1))
+        return {"part": part, "fils": fils}
+    racine = pousser(1.0, 0)
+    feuilles = []
+    def ranger(nd, prof):
+        nd["prof"] = prof
+        if not nd["fils"]:
+            feuilles.append(nd)
+        for f in nd["fils"]:
+            ranger(f, prof + 1)
+    ranger(racine, 0)
+    poids = [f["part"] ** .3 + .02 for f in feuilles]
+    x = 10.0
+    for f, p in zip(feuilles, poids):
+        f["x"] = x + 180 * p / sum(poids) / 2
+        x += 180 * p / sum(poids)
+    def placer(nd):
+        if nd["fils"]:
+            xs = [placer(f) for f in nd["fils"]]
+            nd["x"] = sum(xs) / len(xs) if nd["prof"] else 100
+        return nd["x"]
+    placer(racine)
+    pas_y = 180 / D
+    Y = lambda nd: 10 + pas_y * nd["prof"]
+    traits_ = defaultdict(list)
+    bouts = []
+    def dessiner(nd):
+        for f in nd["fils"]:
+            w = min(3.4, .6 + 4.2 * f["part"] ** .5)
+            w = round(w * 4) / 4
+            y1, y2 = Y(nd), Y(f)
+            traits_[w].append(f"M{n(nd['x'])} {n(y1)}C{n(nd['x'])} {n(y1 + pas_y * .55)} {n(f['x'])} {n(y2 - pas_y * .55)} {n(f['x'])} {n(y2)}")
+            if not f["fils"]:
+                bouts.append((f["x"], y2))
+            dessiner(f)
+    dessiner(racine)
+    ligne, nd = [], racine
+    while nd["fils"]:
+        f = r.choice(nd["fils"][:2])
+        y1, y2 = Y(nd), Y(f)
+        ligne.append(f"M{n(nd['x'])} {n(y1)}C{n(nd['x'])} {n(y1 + pas_y * .55)} {n(f['x'])} {n(y2 - pas_y * .55)} {n(f['x'])} {n(y2)}")
+        nd = f
+    return ([f'<path d="{"".join(v)}" stroke="{ENCRE}" stroke-width="{n(w, 2)}"/>' for w, v in sorted(traits_.items())]
+            + [points(bouts, 2.6, ENCRE), f'<path d="{"".join(ligne)}" stroke="{ACC}" stroke-width="2.4"/>',
+               points([(100, 10), (nd["x"], Y(nd))], 5.4, ACC)])
+
+
+def armure(r, d):
+    """Armure d'un tissu : à chaque croisement, le fil qui passe dessus, debout pour la chaîne, couché pour la trame ;
+    sergés, chevrons, losanges, satins ou nattés ; un fil de trame à l'accent, caché là où la chaîne le couvre :
+    tissage, textile, métier à tisser."""
+    m = r.choice((16, 18, 20, 22, 24))
+    c = 184 / m
+    sorte = r.choice(("serge", "brise", "losange", "satin", "natte", "losange"))
+    k, l = r.choice(((2, 2), (3, 1), (1, 3), (2, 1), (3, 2)))
+    sens = r.choice((1, -1))
+    pt = r.randint(4, 7)
+    pointe = lambda x: (lambda u: u if u < pt else 2 * pt - 2 - u)(x % (2 * pt - 2))
+    sat, pas_ = r.choice(((5, 2), (5, 3), (8, 3), (8, 5)))
+    def dessus(x, y):
+        if sorte == "serge":
+            return (x + sens * y) % (k + l) < k
+        if sorte == "brise":
+            s_ = sens if (x // pt) % 2 == 0 else -sens
+            return (x + s_ * y) % (k + l) < k
+        if sorte == "losange":
+            return (pointe(x) + pointe(y)) % (k + l) < k
+        if sorte == "satin":
+            return (x * pas_ - y) % sat == 0
+        return ((x // 2) + (y // 2)) % 2 == 0
+    ya = r.randrange(2, m - 2)
+    chaine_, trame_, acc = [], [], []
+    e, g = c * .5, c * .1
+    for y in range(m):
+        for x in range(m):
+            x0, y0 = 8 + c * x, 8 + c * y
+            if dessus(x, y):
+                chaine_.append(f"M{n(x0 + (c - e) / 2)} {n(y0 + g)}h{n(e)}v{n(c - 2 * g)}h{n(-e)}z")
+            else:
+                (acc if y == ya else trame_).append(f"M{n(x0 + g)} {n(y0 + (c - e) / 2)}h{n(c - 2 * g)}v{n(e)}h{n(2 * g - c)}z")
+    return [f'<path d="{"".join(chaine_)}" fill="{encre_m(1)}"/>', f'<path d="{"".join(trame_)}" fill="{encre_m(3)}"/>',
+            f'<path d="{"".join(acc)}" fill="{ACC}"/>']
+
+
+def gris(r, d):
+    """Texte justifié en barres posées sur une grille de lignes de base, une ou deux colonnes, alinéas et fins de
+    paragraphe ; les rivières, ces blancs qui s'alignent d'une ligne à l'autre, à l'accent : typographie, mise en
+    page, composition, justification."""
+    L = r.uniform(7.2, 8.6)
+    ncol = r.choice((1, 2, 2))
+    gout = 12
+    lc = (184 - gout * (ncol - 1)) / ncol
+    nl = int(184 / L)
+    y0 = 8 + (184 - L * (nl - 1)) / 2 + L * .3
+    hx = L * .45
+    mots_, blancs = [], []
+    grille = "".join(f"M8 {n(y0 + L * i)}H192" for i in range(nl))
+    for col in range(ncol):
+        x0 = 8 + col * (lc + gout)
+        i, reste = 0, 0
+        lignes_col = []
+        while i < nl:
+            if reste == 0:
+                reste = r.randint(4, 9)
+                if i and r.random() < .5:
+                    i += 1
+                    continue
+                debut = True
+            else:
+                debut = False
+            fin = reste == 1 or i == nl - 1
+            larg = lc * (r.uniform(.3, .85) if fin else 1)
+            ind = L * 1.6 if debut else 0
+            mots_l, x = [], ind
+            while True:
+                lm = min(r.lognormvariate(math.log(L * 1.3), .5), lc * .45)
+                if x + lm > larg and mots_l:
+                    break
+                mots_l.append(lm)
+                x += lm + L * .45
+            esp = L * .45
+            if not fin and len(mots_l) > 1:
+                esp = (larg - ind - sum(mots_l)) / (len(mots_l) - 1)
+            y = y0 + L * i
+            x = x0 + ind
+            gaps = []
+            for j, lm in enumerate(mots_l):
+                lm = min(lm, x0 + lc - x)
+                mots_.append(f"M{n(x)} {n(y - hx)}h{n(lm)}v{n(hx)}h{n(-lm)}z")
+                x += lm
+                if j < len(mots_l) - 1:
+                    gaps.append((x, x + esp))
+                    x += esp
+            lignes_col.append((i, gaps if not fin else []))
+            reste -= 1
+            i += 1
+        # rivières : des blancs qui se chevauchent d'une ligne à la suivante
+        for i, gaps in lignes_col:
+            for g in gaps:
+                blancs.append((col, i, g))
+    suite = {}
+    index = {(c_, i): [g for c2, i2, g in blancs if c2 == c_ and i2 == i] for c_, i, _ in blancs}
+    def chaine(c_, i, g):
+        if (c_, i, g) in suite:
+            return suite[(c_, i, g)]
+        best = [g]
+        for h in index.get((c_, i + 1), []):
+            if min(g[1], h[1]) - max(g[0], h[0]) > .6:
+                ch = chaine(c_, i + 1, h)
+                if len(ch) + 1 > len(best):
+                    best = [g] + ch
+        suite[(c_, i, g)] = best
+        return best
+    rivieres = sorted(((chaine(c_, i, g), i) for c_, i, g in blancs), key=lambda t: -len(t[0]))
+    acc, prises = [], set()
+    for ch, i in rivieres:
+        if len(acc) >= r.choice((1, 2)) or len(ch) < 3:
+            break
+        if any((i + k) in prises for k in range(len(ch))):
+            continue
+        prises.update(i + k for k in range(len(ch)))
+        acc.append(trace([((a + b) / 2, y0 + L * (i + k) - hx / 2) for k, (a, b) in enumerate(ch)]))
+    return [f'<path d="{grille}" stroke="{DOUX}" stroke-width="0.5"/>', f'<path d="{"".join(mots_)}" fill="{ENCRE}"/>',
+            f'<path d="{"".join(acc)}" stroke="{ACC}" stroke-width="2.2" stroke-linejoin="round"/>']
+
+
+def seances(r, d):
+    """Un plan d'entraînement, une semaine par rangée, ses séances bout à bout, longues de leur durée : le fractionné en
+    blocs épais répétés, l'allure en trait épais, l'endurance en trait fin, le repos en point ; la rangée s'allonge
+    trois semaines, se raccourcit la quatrième, s'affûte à la fin, puis la course à l'accent : sport, entraînement,
+    périodisation."""
+    S = r.randint(10, 13)
+    h = 184 / S
+    w = min(3.2, h * .32)
+    charge = []
+    for s in range(S):
+        if s >= S - 2:
+            charge.append(.62 if s == S - 2 else .4)
+        else:
+            charge.append((.74, .86, 1.0, .55)[s % 4] * (.6 + .4 * s / max(1, S - 3)))
+    haut_ = max(charge)
+    charge = [c / haut_ for c in charge]
+    gabarit = r.choice((("R", "F", "E", "A", "R", "E", "L"), ("R", "E", "F", "E", "A", "R", "L"), ("F", "E", "A", "R", "E", "L", "R")))
+    duree = {"E": .7, "F": 1.0, "A": .85, "L": 1.9}
+    fins, moyens, epais, repos, acc = [], [], [], [], []
+    for s in range(S):
+        y = 8 + h * (s + .5)
+        ch = charge[s]
+        jours = list(gabarit)
+        if s == S - 1:
+            jours = [j if j in "RE" else "E" for j in jours[:5]] + ["R", "C"]
+        brut = [duree.get(j, 0) * r.uniform(.85, 1.15) for j in jours]
+        nrep = sum(1 for j in jours if j == "R")
+        echelle = (184 - 6 * 3.2 - nrep * 3) * ch / (sum(brut) or 1)
+        x = 8.0
+        for j, b in zip(jours, brut):
+            if j == "R":
+                repos.append((x + 1.3, y))
+                x += 3 + 3.2
+                continue
+            if j == "C":
+                acc.append(f"M{n(x)} {n(y)}H192")
+                break
+            L_ = b * echelle
+            if j == "F":
+                reps = max(3, round(L_ / 4.6))
+                lb = L_ / (reps * 1.6 - .6)
+                epais += [f"M{n(x + q * lb * 1.6)} {n(y)}h{n(lb)}" for q in range(reps)]
+            elif j == "A":
+                moyens.append(f"M{n(x)} {n(y)}h{n(L_)}")
+            else:
+                fins.append(f"M{n(x)} {n(y)}h{n(L_)}")
+            x += L_ + 3.2
+    return [f'<path d="{"".join(fins)}" stroke="{ENCRE}" stroke-width="1.5"/>',
+            f'<path d="{"".join(moyens)}" stroke="{ENCRE}" stroke-width="{n(w * .7, 2)}"/>',
+            f'<path d="{"".join(epais)}" stroke="{ENCRE}" stroke-width="{n(w, 2)}" stroke-linecap="butt"/>',
+            points(repos, 2.6, ENCRE), f'<path d="{"".join(acc)}" stroke="{ACC}" stroke-width="{n(w, 2)}"/>']
+
+
+def imbrication(r, d):
+    """Une plaque découpée en pièces rectangulaires imbriquées, chacune bordée de créneaux à emboîter ; dans certaines
+    des lumières pour les tenons, des perçages ou une charnière souple en fentes décalées ; le contour en cours de
+    découpe à l'accent : fablab, découpe laser, assemblage à créneaux, imbrication."""
+    rects = [(8.0, 8.0, 192.0, 192.0)]
+    cibles = r.randint(7, 11)
+    while len(rects) < cibles:
+        i = max(range(len(rects)), key=lambda k: (rects[k][2] - rects[k][0]) * (rects[k][3] - rects[k][1]) * r.uniform(.6, 1.4))
+        x0, y0, x1, y1 = rects.pop(i)
+        if (x1 - x0 > y1 - y0) if abs((x1 - x0) - (y1 - y0)) > 10 else r.random() < .5:
+            xm = x0 + (x1 - x0) * r.uniform(.35, .65)
+            rects += [(x0, y0, xm, y1), (xm, y0, x1, y1)]
+        else:
+            ym = y0 + (y1 - y0) * r.uniform(.35, .65)
+            rects += [(x0, y0, x1, ym), (x0, ym, x1, y1)]
+    g, t = 2.2, r.uniform(2.6, 3.4)
+    def cote(a, b, creneaux):
+        """Points du côté a → b (a exclu), les créneaux entrant vers l'intérieur (à gauche du sens de parcours)."""
+        (ax, ay), (bx, by) = a, b
+        L_ = math.dist(a, b)
+        ux, uy = (bx - ax) / L_, (by - ay) / L_
+        nx, ny = -uy, ux
+        if not creneaux:
+            return [b]
+        k = max(3, int(L_ / r.choice((7, 8, 9))) | 1)
+        seg = L_ / k
+        pts = []
+        for q in range(k):
+            p0 = (ax + ux * seg * q, ay + uy * seg * q)
+            p1 = (ax + ux * seg * (q + 1), ay + uy * seg * (q + 1))
+            if q % 2:
+                pts += [(p0[0] + nx * t, p0[1] + ny * t), (p1[0] + nx * t, p1[1] + ny * t), p1]
+            else:
+                pts.append(p1)
+        return pts
+    chutes = set(r.sample(range(len(rects)), 1)) if len(rects) > 8 else set()
+    ka = r.choice([i for i in range(len(rects)) if i not in chutes])
+    contours, acc, trous, fentes = [], [], [], []
+    for i, (x0, y0, x1, y1) in enumerate(rects):
+        x0, y0, x1, y1 = x0 + g, y0 + g, x1 - g, y1 - g
+        if i in chutes or x1 - x0 < 14 or y1 - y0 < 14:
+            continue
+        coins = [(x0, y0), (x0, y1), (x1, y1), (x1, y0)]
+        pts = [coins[0]]
+        for q in range(4):
+            pts += cote(coins[q], coins[(q + 1) % 4], r.random() < .7)
+        (acc if i == ka else contours).append(trace(pts) + "Z")
+        lx, ly = x1 - x0, y1 - y0
+        sorte = r.random()
+        if sorte < .3 and lx > 40 and ly > 40:
+            pf = r.uniform(4.5, 5.5)
+            lf = r.uniform(14, 20)
+            yy, rang = y0 + t + 5, 0
+            while yy < y1 - t - 4:
+                xx = x0 + t + 4 - (lf / 2 if rang % 2 else 0)
+                while xx < x1 - t - 4:
+                    a_, b_ = max(xx, x0 + t + 4), min(xx + lf, x1 - t - 4)
+                    if b_ - a_ > 2:
+                        fentes.append(f"M{n(a_)} {n(yy)}H{n(b_)}")
+                    xx += lf + 3.2
+                yy += pf
+                rang += 1
+        elif sorte < .65 and min(lx, ly) > 24:
+            for _ in range(r.randint(1, 3)):
+                if r.random() < .5:
+                    xx, yy = r.uniform(x0 + 10, x1 - 16), r.uniform(y0 + 10, y1 - 8)
+                    trous.append(f"M{n(xx)} {n(yy)}h6v{n(t)}h-6z")
+                else:
+                    trous.append(rond(r.uniform(x0 + 9, x1 - 9), r.uniform(y0 + 9, y1 - 9), r.uniform(1.6, 3)))
+    return [f'<path d="{"".join(contours)}" stroke="{ENCRE}" stroke-width="1.2" stroke-linejoin="round"/>',
+            f'<path d="{"".join(trous)}" stroke="{ENCRE}" stroke-width="1"/>', f'<path d="{"".join(fentes)}" stroke="{DOUX}" stroke-width="1.1"/>',
+            f'<path d="{"".join(acc)}" stroke="{ACC}" stroke-width="2" stroke-linejoin="round"/>']
+
+
 # ---------- catalogue ----------
 # Par domaine : motif → (dessin, mots du sujet qui l'appellent). Un mot finissant par « * » vaut pour tous les mots
 # qui commencent ainsi (« régul* » : régulation, réguler…) ; sinon le mot entier, au singulier ou au pluriel. Accents et
@@ -5761,7 +6342,7 @@ CATALOGUE = {
         "isostatiques": ("deux familles de courbes autour d'un trou", "génie civil, civil engineering, résistance des matériaux, strength of materials, rdm, calcul de structures, structural engineering, structural analysis, mécanique des structures, poutre*, béton*, bridge*, bâtiment*, ouvrages d'art, concentration de contraintes, stress concentration, mécanique des solides, solid mechanics, élasticité linéaire, photoélasticit*, photoelastic*"),
         "mix": ("couches empilées qui enflent, filets vides", "mix énergétique, mix électrique, energy mix, courbe de charge, courbes de charge, load curve*, load profile*, consommation d'énergie, consommation électrique, energy consumption, electricity consumption, production d'électricité, electricity generation, demande d'électricité, electricity demand, sources d'énergie, energy sources, séries temporelles, time series"),
         "lidar": ("rayons et impacts sur des obstacles invisibles", "lidar, slam, robotique mobile, mobile robot*, navigation autonome, autonomous navigation, véhicule autonome, véhicules autonomes, autonomous vehicle*, voiture autonome, self-driving, localisation et cartographie, cartographie robotique, télémètre*, rangefinder*"),
-        "spectrogramme": ("grille de carrés d'un son, un glissando", "spectrogramme*, spectrogram*, temps-fréquence, time-frequency, stft, transformée de fourier à court terme, short-time fourier, traitement de la parole, speech processing, reconnaissance vocale, speech recognition, parole, speech, phonétique acoustique, acoustic phonetics, musique, music, musicolog*"),
+        "spectrogramme": ("grille de carrés d'un son, un glissando", "spectrogramme*, spectrogram*, temps-fréquence, time-frequency, stft, transformée de fourier à court terme, short-time fourier, traitement de la parole, speech processing, reconnaissance vocale, speech recognition, parole, speech, phonétique acoustique, acoustic phonetics"),
         "parcours": ("contours parallèles puis remplissage en zigzag", "fabrication additive, additive manufacturing, impression 3d, 3d printing, imprimante 3d, usinage, machining, cnc, commande numérique, trajectoire d'outil, trajectoires d'outil, toolpath*, fraisage, milling, fabrication mécanique, génie mécanique, mechanical engineering, cao, cad, fao, productique, manufacturing"),
     },
     "Sciences humaines et sociales": {
@@ -5807,9 +6388,22 @@ CATALOGUE = {
         "tranches": ("tranches percées, un seul fil passe par des trous alignés", "lopa, couches de protection, couche de protection, niveaux de protection, défense en profondeur, mesures de maîtrise des risques, mmr, sil, niveau d'intégrité, fromage suisse, modèle de reason, layers of protection, defence in depth, defense in depth, swiss cheese, safety integrity"),
         "zonage": ("enveloppes emboîtées autour de points : cœur plein, hachures, points", "zone atex, zones atex, zonage, zone 0, zone 1, zone 2, atmosphère explosive, atmosphères explosives, classement de zones, zones à risque, hazardous area*, area classification, explosive atmosphere*, zoning"),
     },
+    # arts, musique, jeux et sport
+    "Arts, musique, jeux et sport": {
+        "sillon": ("sillon en spirale modulé, plages séparées par un tour lisse", "disque, disque vinyle, disques vinyles, vinyle*, vinyl*, microsillon*, 33 tours, 45 tours, 78 tours, tourne-disque*, platine vinyle, platines vinyles, phonograph*, gramophone*, gravure du son, discograph*, album, pressage, record player*, turntable*, vinyl record*, lp, lps"),
+        "euclide": ("anneaux de pas, frappes réparties au plus juste", "rythme*, rhythm*, polyrythm*, polyrhythm*, percussion*, batterie, tambour*, drum*, beat*, groove, métrique musicale, temps forts, clave, tresillo, rythmes euclidiens, rythme euclidien, euclidean rhythm*, séquenceur*, sequencer*, boîte à rythmes, drum machine*, danse*, dance*, chorégraph*, choreograph*"),
+        "tonnetz": ("trame de notes, accords en triangles voisins", "musique, music, musicolog*, musicien*, musician*, théorie musicale, music theory, harmonie, harmony, accords musicaux, accord parfait, accords parfaits, chord*, gammes, gamme musicale, musical scale*, tonalité*, tonality, cercle des quintes, circle of fifths, solfège, contrepoint, counterpoint, composition musicale, musical composition, tonnetz, néo-riemann*, neo-riemann*, jazz"),
+        "hex": ("plateau hexagonal, la chaîne qui relie deux bords", "hex, jeu de hex, jeux de connexion, jeu de connexion, connection game*, havannah, plateau hexagonal, hexagonal board, jeux de plateau, jeu de plateau, board game*, jeux de société, jeu de société, jeux abstraits, abstract strategy game*"),
+        "attaques": ("cases d'une partie, grandes selon les attaques", "échecs, jeu d'échecs, chess, lichess, chess.com, échiquier*, chessboard*, partie d'échecs, parties d'échecs, joueur d'échecs, joueurs d'échecs, stockfish, fide, elo, classement elo, problèmes d'échecs, chess problem*, chess puzzle*, tactique aux échecs, contrôle du centre, finales d'échecs, chess endgame*"),
+        "ouvertures": ("arbre des parties, coups épais selon leur fréquence", "ouvertures aux échecs, ouverture aux échecs, ouvertures d'échecs, ouverture d'échecs, répertoire d'ouvertures, théorie des ouvertures, explorateur d'ouvertures, chess opening*, opening book*, opening explorer, opening repertoire, gambit*, défense sicilienne, sicilian defen*, arbre de jeu, arbres de jeu, game tree*, arbre de parties, minimax, alpha-bêta, alpha-beta, monte carlo tree search, mcts, recherche arborescente, tree search, alphazero, alphago"),
+        "armure": ("fils de chaîne debout, de trame couchés, un sergé", "tissage, tisser, tisserand*, weaving, weave*, loom*, métier à tisser, métiers à tisser, armure*, sergé*, twill, satin, textile*, étoffe*, fabric, fabrics, jacquard, tapisserie*, tapestr*, tricot*, knit*, broderie*, embroider*, couture, sewing, fils de chaîne, chaîne et trame, warp and weft, vannerie, basketry"),
+        "gris": ("texte justifié en barres, les rivières à l'accent", "typograph*, typesetting, mise en page, mise en pages, maquette*, page layout, layout, composition typographique, justification, justifié*, interlignage, interligne*, crénage, kerning, gris typographique, police de caractères, polices de caractères, caractères typographiques, fonts, typeface*, graphisme, graphic design, design graphique, imprimerie, printing, gutenberg, édition de livres, book design, lettrage, lettering"),
+        "seances": ("semaines en rangées de séances, la course à l'accent", "sport*, sportif*, sportive*, entraînement*, entrainement*, interval training, training plan*, endurance training, athletic training, strength training, athlétisme, athletics, course à pied, running, marathon*, semi-marathon, trail, fractionné, périodisation, periodization, préparation physique, endurance, musculation, cyclisme, cycling, natation, swimming, triathlon*, fitness, coach*, plan d'entraînement, plans d'entraînement, vo2max, vma, foulée*, jogging, footing"),
+        "imbrication": ("pièces à créneaux imbriquées dans une plaque", "fablab*, fab lab*, fab-lab*, makerspace*, hackerspace*, maker*, découpe laser, découpeuse laser, découpeuses laser, laser cutting, laser cutter*, laser-cut*, gravure laser, laser engraving, imbrication, nesting, assemblage à créneaux, assemblages à créneaux, boîte à encoches, boîtes à encoches, finger joint*, box joint*, tenon*, mortaise*, menuiserie, woodworking, ébénisterie, contreplaqué, plywood, bricolage, diy, do it yourself, prototypage, prototyping, tiers-lieu*, atelier de fabrication, ateliers de fabrication, atelier partagé, ateliers partagés, découpe numérique"),
+    },
 }
 DOMAINE = {m: dom for dom, motifs in CATALOGUE.items() for m in motifs}
-MOTIFS = {m: globals()[m] for m in DOMAINE}
+MOTIFS = {m: globals().get(m) or globals()[m + "_"] for m in DOMAINE}  # hex_ : « hex » est un nom de Python
 ALIAS = {"helix": "helice", "points": "semis", "onde": "semis", "spheres": "trame", "sphere": "trame", "graphe": "reseau",
          "truchet": "pavage", "organigramme": "plan", "mots": "lettres", "cellules": "taches", "grille": "pixels",
          "chaine": "pelote", "polymere": "pelote", "demixtion": "binodale", "spinodale": "binodale", "triangle": "ternaire",
@@ -5854,6 +6448,11 @@ ALIAS.update({"reticulation": "gel", "percolation": "gel", "copolymere": "copoly
               "consecutives": "selectivite", "catalyseur": "thiele", "bulle": "barbotage", "bulles": "barbotage", "mousse": "barbotage", "laminaire": "poiseuille",
               "simplex": "simplexe", "nelder": "simplexe", "multiobjectif": "compromis", "front": "compromis", "moindres": "ecarts", "regression": "ecarts", "residus": "ecarts", "karnaugh": "boole", "pwm": "mli", "twin": "jumeau",
               "lopa": "tranches", "atex": "zonage"})
+# arts, musique, jeux et sport
+ALIAS.update({"vinyle": "sillon", "microsillon": "sillon", "rythme": "euclide", "polyrythmie": "euclide", "harmonie": "tonnetz",
+              "accords": "tonnetz", "plateau": "hex", "echecs": "attaques", "chess": "attaques", "lichess": "attaques",
+              "repertoire": "ouvertures", "tissage": "armure", "textile": "armure", "typographie": "gris", "justification": "gris",
+              "sport": "seances", "entrainement": "seances", "fablab": "imbrication", "laser": "imbrication"})
 
 
 def _motif_mot(mot):

@@ -233,6 +233,8 @@ TEXTURES |= {"influx", "clones", "contagion", "depistage", "sinogramme", "tri", 
              "isostatiques", "fortunes", "nash"}
 # cours de M2 : polymères, génie de la réaction, optimisation et digitalisation, prévention des risques
 TEXTURES |= {"gel", "peignes", "coupures", "extrudats", "agregats", "fibrilles", "thiele", "barbotage", "mli"}
+# arts, musique, jeux et sport
+TEXTURES |= {"armure", "gris", "hex", "seances", "imbrication"}
 # poids des champs de l'en-tête quand le motif est tiré du sujet
 POIDS = (("titre", 3), ("court", 3), ("soustitre", 2), ("surtitre", 2), ("cours", 1.5), ("description", 1))
 
@@ -445,6 +447,19 @@ COULEUR.update({
     "striction": ("degrade", "r", (100, 100)),
     # chaque ligne de crête et sa jumelle en carrés ont déjà leur encre
     "jumeau": ("uni",),
+})
+# arts, musique, jeux et sport
+COULEUR.update({
+    # tours de spirale et anneaux autour du centre
+    "sillon": ("degrade", "r", (100, 100)), "euclide": ("degrade", "r", (100, 100)),
+    # coup après coup du haut vers le bas ; semaine après semaine
+    "ouvertures": ("degrade", "v"), "seances": ("degrade", "v"),
+    # une pièce découpée après l'autre, en travers de la plaque
+    "imbrication": ("degrade", "d"),
+    # un camp contre l'autre, ou chaîne et trame : encres posées par le motif, ou une seule
+    "hex": ("uni",), "attaques": ("uni",), "armure": ("uni",), "gris": ("uni",),
+    # accords majeurs en triangles pleins : une encre chacun
+    "tonnetz": ("multi",),
 })
 SEUIL_MULTI = 6
 # sciences exactes (physique et astronomie, Terre et climat, mathématiques, chimie générale)
