@@ -234,7 +234,7 @@ TEXTURES |= {"influx", "clones", "contagion", "depistage", "sinogramme", "tri", 
 # cours de M2 : polymères, génie de la réaction, optimisation et digitalisation, prévention des risques
 TEXTURES |= {"gel", "peignes", "coupures", "extrudats", "agregats", "fibrilles", "thiele", "barbotage", "mli"}
 # arts, musique, jeux et sport
-TEXTURES |= {"armure", "gris", "hex", "seances", "imbrication"}
+TEXTURES |= {"armure", "gris", "hex", "seances", "imbrication", "sillon"}
 # psychologie, psychiatrie et cognition
 TEXTURES |= {"intrusions", "saillance", "renforcement", "rechute", "elagage"}
 # alimentation, nutrition, cuisine et pharmacologie
@@ -461,7 +461,9 @@ COULEUR.update({
     # une pièce découpée après l'autre, en travers de la plaque
     "imbrication": ("degrade", "d"),
     # un camp contre l'autre, ou chaîne et trame : encres posées par le motif, ou une seule
-    "hex": ("uni",), "attaques": ("uni",), "armure": ("uni",), "gris": ("uni",),
+    "hex": ("uni",), "armure": ("uni",), "gris": ("uni",),
+    # le tour du cavalier, d'un coin du plateau à l'autre
+    "attaques": ("degrade", "d"),
     # accords majeurs en triangles pleins : une encre chacun
     "tonnetz": ("multi",),
 })
@@ -484,7 +486,9 @@ COULEUR.update({
     # rangées empilées : une couleur par rangée (repas d'un jour, série de doses, couche de chaînes)
     "glycemie": ("degrade", "v"), "accumulation": ("degrade", "v"), "insaturation": ("degrade", "v"),
     # le temps ou le gradient de gauche à droite
-    "egouttage": ("degrade", "h"), "decimation": ("degrade", "h"), "cuisson": ("degrade", "h"),
+    "egouttage": ("degrade", "h"), "decimation": ("degrade", "h"),
+    # la tranche chauffée par ses deux faces, du haut vers le bas
+    "cuisson": ("degrade", "v"),
     # la mie : une lumière de biais
     "alveoles": ("degrade", "d"),
     # gouttes : le dégradé suit le sens où elles se fractionnent
@@ -522,7 +526,7 @@ def colorier(svg, couleurs, motif, graine, force=None):
         regle = COULEUR[motif]          # « degrade » seul garde le sens déclaré par le motif
     pleines = [m for m in FORMES.finditer(svg) if 'fill="currentColor"' in m.group(0)]
     mode = regle[0] if regle else ("multi" if len(pleines) >= SEUIL_MULTI else "degrade")
-    centre = re.search(r'\sdata-centre="([\d.]+)[ ,]+([\d.]+)(?:[ ,]+([\d.]+))?"', svg)
+    centre = re.search(r'\sdata-centre="(-?[\d.]+)[ ,]+(-?[\d.]+)(?:[ ,]+([\d.]+))?"', svg)
     svg = re.sub(r'\sdata-centre="[^"]*"', "", svg)
     if mode == "uni":
         return svg, ""
@@ -768,7 +772,7 @@ def catalogue_md(court=False):
     for dom, ms in CATALOGUE.items():
         lignes += [f"**{dom}**", "", "| Motif | Dessin | Mots du sujet |", "|---|---|---|"]
         for m, (dessin, mots_) in ms.items():
-            liste = [x.strip() for x in mots_.split(",") if x.strip()]
+            liste = [x.strip().lstrip("~") for x in mots_.split(",") if x.strip()]
             liste = liste[:6] if court else liste
             lignes.append(f"| `{m}` | {dessin} | {', '.join(liste).replace('*', '…')} |")
         lignes.append("")

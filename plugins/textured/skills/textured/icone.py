@@ -284,6 +284,8 @@ def _marques():
     # psychologie, psychiatrie et cognition
     G["rappel"] = [rect(4 + 5 * k, 27 - h, 3.6, h, "a" if k == 3 else "g") for k, h in enumerate((22, 11, 5.5, 22, 14))]
     G["recul"] = [T([(4, 25), (12, 12.5), (17.5, 20.5), (28, 6.5)], 3), D(17.5, 20.5, 3.4, "a")]
+    G["tolerance"] = [T([(4, 13.5), (28, 6.5)], 2.8), T([(4, 18.5), (28, 25.5)], 2.8), D(19, 16, 3.6, "a")]
+    G["habituation"] = [C(7, 24, 4.2, 2.6), D(16, 15.5, 4.6), D(25, 7.5, 2.8, "a")]
     G["lobes"] = [T([(3.5, 16), (28.5, 16)], 2.4), F([(4.5 + 10 * q / 12, 16 - 10 * math.sin(math.pi * q / 12) ** .7) for q in range(13)]),
                   F([(17.5 + 10 * q / 12, 16 + 10 * math.sin(math.pi * q / 12) ** .7) for q in range(13)], "a")]
     # alimentation, nutrition, cuisine et pharmacologie
@@ -294,6 +296,8 @@ def _marques():
         c0 = sum(.5 ** (q - p_) for p_ in range(q))
         dents += [(x0, 27 - 9.5 * c0), (x0, 27 - 9.5 * (c0 + 1))] + [(x0 + 6 * t / 6, 27 - 9.5 * (c0 + 1) * .5 ** (t / 6)) for t in range(1, 7)]
     G["dents"] = [T(dents[:-8], 2.6), T(dents[-9:], 2.8, "a")]
+    G["caille"] = [rect(5, 4.5, 5.6, 16), rect(13.2, 4.5, 5.6, 11.5), rect(21.4, 4.5, 5.6, 8), rect(5, 24, 22, 3.8, "a")]
+    G["survivants"] = [D(7, 6.5, 2.4), D(7, 12.8, 2.4), D(7, 19.2, 2.4), D(7, 25.5, 2.4), D(16, 10, 2.4), D(16, 22, 2.4), D(25, 16, 3.4, "a")]
     G["coude"] = [T([(7, 3.5), (11.5, 9.5), (7, 15.5), (11.5, 21.5), (7, 28.5)], 2.6),
                   T([(17, 3.5), (21.5, 9.5), (17.5, 15.5), (24.5, 19), (22, 26.5), (28, 28.5)], 2.6, "a")]
     return G
@@ -358,12 +362,12 @@ MARQUE_DE.update({
 # psychologie, psychiatrie et cognition
 MARQUE_DE.update({
     "oubli": "rappel", "intrusions": "brisure", "humeur": "lobes", "renforcement": "escalier", "rechute": "recul",
-    "saillance": "tirets", "exposition": "points", "restriction": "sablier", "elagage": "liens", "fenetre": "consigne",
+    "saillance": "tirets", "exposition": "habituation", "restriction": "sablier", "elagage": "liens", "fenetre": "tolerance",
 })
 # alimentation, nutrition, cuisine et pharmacologie
 MARQUE_DE.update({
-    "glycemie": "pic", "accumulation": "dents", "egouttage": "stries", "insaturation": "coude", "alveoles": "grains",
-    "emulsion": "points", "decimation": "damier", "cuisson": "cernes", "ration": "segments", "adipeux": "eclats",
+    "glycemie": "pic", "accumulation": "dents", "egouttage": "caille", "insaturation": "coude", "alveoles": "grains",
+    "emulsion": "points", "decimation": "survivants", "cuisson": "cernes", "ration": "segments", "adipeux": "eclats",
 })
 FORMES = {"carre": "carre", "carree": "carre", "square": "carre", "rond": "rond", "ronde": "rond", "round": "rond", "disque": "rond",
           "nu": "nu", "nue": "nu", "seul": "nu", "bare": "nu"}

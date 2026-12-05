@@ -91,10 +91,10 @@ porte le favicon de son accueil. Sur demande :
 
 - `icone: nom` : une marque (`losange`, `anneau`, `anneaux`, `arc`, `onde`, `ondes`, `points`, `grille`, `damier`,
   `barres`, `triangle`, `quarts`, `etoile`, `disques`, `demi`, `escalier`, `eventail`, `sablier`, `hexagone`, `carre`,
-  `chevrons`, `spirale`, `tirets`, `croix`, `lune`, `tresillo`, `ruche`, `serge`, `rappel`, `lobes`, `recul`, `pic`, `dents`,
-  `coude`…) ou un nom de motif ; `lettre` (ou `lettre Ω`) ; une adresse ; `non`. À la suite, une teinte
-  (`claire|encre|sombre`), une forme (`carre|rond|nu`) ou une encre : `icone: anneau sombre rond`. `--icones` montre
-  toutes les marques.
+  `chevrons`, `spirale`, `tirets`, `croix`, `lune`, `tresillo`, `ruche`, `serge`, `rappel`, `lobes`, `recul`, `tolerance`,
+  `habituation`, `pic`, `dents`, `coude`, `caille`, `survivants`…) ou un nom de motif ; `lettre` (ou `lettre Ω`) ; une
+  adresse ; `non`. À la suite, une teinte (`claire|encre|sombre`), une forme (`carre|rond|nu`) ou une encre :
+  `icone: anneau sombre rond`. `--icones` montre toutes les marques.
 - Bloc `::: icone` : un `<svg viewBox="0 0 32 32">`, deux ou trois formes, mêmes couleurs que la couverture.
 - `onglet: texte` remplace le titre d'onglet (par défaut : `court:` ou le titre ; « Chapitre 2 · Titre court — Cours »
   pour un chapitre).
