@@ -366,6 +366,15 @@ def niveaux_blocs(corps, plan):
     return corps
 
 
+def dans_bloc_large(corps, pos):
+    """La position « pos » est-elle dans un bloc ::: large ou ::: paysage ?"""
+    for m in re.finditer(r'<div\b[^>]*class="(?:[^"]*\s)?(?:large|paysage)(?:\s[^"]*)?"[^>]*>', corps[:pos]):
+        fin = fin_balise(corps, m.end(), "div")
+        if fin and fin[0] > pos:
+            return True
+    return False
+
+
 def figures_tableaux(corps, T, etiquettes):
     compte = {"fig": 0, "tab": 0}
 
@@ -415,6 +424,11 @@ def figures_tableaux(corps, T, etiquettes):
             dedans = dedans[:leg.start()] + f'<caption id="{ident}-legende">{texte}</caption>' + dedans[leg.end():]
             nom = f' aria-labelledby="{ident}-legende"'
         table = f"<table{attrs}>{dedans}</table>"
+        ligne1 = re.search(r"<tr\b[^>]*>(.*?)</tr>", dedans, re.S)
+        colonnes = len(re.findall(r"<t[hd]\b", ligne1.group(1))) if ligne1 else 0
+        if colonnes >= 4 and not dans_bloc_large(corps, m.start()):
+            nom_t = nu(leg.group(2))[:50] if leg else f"{colonnes} colonnes"
+            avis.append(f"tableau de {colonnes} colonnes dans la colonne de texte ({nom_t}) : l'entourer de « ::: large »")
         avant = corps[:m.start()].rstrip()
         if re.search(r'<div\b[^>]*class="[^"]*\btableau\b[^"]*"[^>]*>$', avant):
             return table
@@ -446,6 +460,21 @@ def largeurs_blocs(corps):
         if em < 57:
             corps = corps[:m.start()] + f'<div class="large" style="--large:{max(em, 41):.1f}em"{m.group(1)}>' + corps[m.end():]
     return corps
+
+
+PROTEGE_TYPO = re.compile(r"<(script|style|pre|textarea|code|kbd|samp)\b[^>]*>.*?</\1\s*>"
+                          r'|<span class="math (?:inline|display)">.*?</span>'
+                          r"|\\\(.*?\\\)|\\\[.*?\\\]", re.S | re.I)
+
+
+def espaces_fines(corps):
+    """Typographie française : espace fine insécable (U+202F) avant « : ; ! ? » et à l'intérieur des guillemets, à la
+    place d'une espace ordinaire, pour que la ponctuation haute ne parte jamais seule en début de ligne. Texte seul :
+    ni balises ni attributs, ni code, ni formules (pandoc ne le fait pas, et le HTML brut d'une légende non plus)."""
+    def texte(t):
+        t = re.sub(r"(?:(?<=\S)|^) +([:;!?»])", "\u202f\\1", t)
+        return re.sub(r"« +(?=\S)", "«\u202f", t)
+    return hors(PROTEGE_TYPO, corps, lambda t: re.sub(r"(?<=>)[^<>]+|^[^<>]+", lambda m: texte(m.group(0)), t))
 
 
 def renvois(corps, etiquettes):
@@ -986,6 +1015,8 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
 
     corps, mols = molecules(corps)
     corps = blocs_titres(corps, T)
+    if lang == "fr":
+        corps = espaces_fines(corps)
     corps, plan, etiquettes = titres(corps, meta)
     corps = niveaux_blocs(corps, plan)
     corps = figures_tableaux(corps, T, etiquettes)
@@ -1091,7 +1122,8 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     else:
         tete.append(f"<h1>{titre_html}</h1>")
     if meta.get("soustitre"):
-        tete.append(f'<p class="soustitre">{e(meta["soustitre"])}</p>')
+        st = e(meta["soustitre"])
+        tete.append(f'<p class="soustitre">{espaces_fines(st) if lang == "fr" else st}</p>')
     ligne = [e(meta["auteur"])] if meta.get("auteur") else []
     if meta.get("date"):
         ligne.append(date_lisible(meta["date"], lang))

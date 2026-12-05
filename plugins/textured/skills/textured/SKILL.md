@@ -77,7 +77,11 @@ genre du bloc (« À retenir », « Piège ») devient une étiquette, un vrai t
 
 SVG : `stroke="currentColor"`, puis `var(--tirage)`, `--accent`, `--bleu`, `--rouge`, `--vert`, `--orange`, `--violet`,
 `--cyan`, `--gris`, `--doux`, `--trait`, `--papier` (ils suivent le thème) ; jamais de couleur en dur ; `<text>` prend
-seul police et couleur.
+seul police et couleur. Une forme à remplissage translucide (`fill-opacity`) posée sur des traits les laisse voir : la
+doubler dessous d'une forme pleine en `var(--papier)`.
+
+Typographie française posée seule (`lang: fr`) : espace fine insécable avant `: ; ! ?` et dans les guillemets, même
+dans le HTML brut ; taper une espace ordinaire.
 
 ## Règles de fond
 
