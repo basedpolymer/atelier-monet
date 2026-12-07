@@ -49,7 +49,7 @@
   --url-cadre: light-dark(#ed9c8b, #b8705f); --url-fond: light-dark(#ffece8, #43302b);
   --cite-cadre: light-dark(#8ed9e8, #4f99a8); --cite-fond: light-dark(#e5fafe, #283d42);
   --ref-cadre: light-dark(#b3b3b3, #6b6b6b); --ref-fond: light-dark(#f7f7f7, #333);
-  --code-fond: light-dark(#eaeef2, #3a3838); --hs-fond: light-dark(#fbf1c7, #4a4224);
+  --code-fond: light-dark(#eff1f5, #303446); --code-texte: light-dark(#4c4f69, #c6d0f5); --hs-fond: light-dark(#fbf1c7, #4a4224);
   /* couleurs nommées : les encres de risographie (celles de « tirage: »), en version lisible sur le papier,
      assombries en clair et éclaircies en sombre */
   --riso-vert: #00a95c; --riso-bleu: #0078bf; --riso-violet: #765ba7; --riso-rouge: #f15060; --riso-orange: #ff6c2f; --riso-cyan: #00838a;
@@ -89,7 +89,7 @@
     color-scheme: light;
     --fond: #f9fafb; --papier: #fff; --encre: #1b1616; --doux: #595959; --trait: #bfbfbf; --cadre: #8c8c8c; --grille: #ececec;
     --numero: #e0e0e0; --lien: #2f6db5; --accent: #b5452f; --url-cadre: #ed9c8b; --url-fond: #ffece8; --cite-cadre: #8ed9e8;
-    --cite-fond: #e5fafe; --ref-cadre: #b3b3b3; --ref-fond: #f7f7f7; --code-fond: #eaeef2; --hs-fond: #fbf1c7; --bleu: #005e97;
+    --cite-fond: #e5fafe; --ref-cadre: #b3b3b3; --ref-fond: #f7f7f7; --code-fond: #eff1f5; --code-texte: #4c4f69; --hs-fond: #fbf1c7; --bleu: #005e97;
     --rouge: #b33945; --vert: #00743d; --orange: #b1491d; --violet: #5f4988; --gris: #6b7079; --cyan: #00757b; --exo-bord: #2e6b4e;
     --jouet-bord: #1f7584; --aplat-rouge: #fac3c8;
     --ombre: 0 1px 3px rgb(0 0 0 / .12), 0 6px 18px rgb(0 0 0 / .08);
@@ -334,12 +334,29 @@ nav.plan .num { margin-right: .55em; }
 code, kbd, samp, pre { font-family: var(--mono); hyphens: none; }
 :not(pre) > code { font-size: .95em; padding: .02em .25em; background: var(--ref-fond); border: 1px solid var(--grille); border-radius: .15em; }
 pre {
-  margin: .6em 0 1em; padding: .65em .9em; overflow-x: auto; background: var(--code-fond); border-left: 1.2px solid var(--cadre);
+  margin: .6em 0 1em; padding: .65em .9em; overflow-x: auto; background: var(--code-fond); color: var(--code-texte); border-left: 1.2px solid var(--cadre);
   border-radius: 0 3px 3px 0; font-size: .86em; line-height: 1.5; tab-size: 2;
 }
 pre code { white-space: pre; }
 @media print { pre, pre code { white-space: pre-wrap; overflow: visible; } }
 kbd { padding: .05em .35em; border: 1px solid var(--trait); border-bottom-width: 2px; border-radius: 3px; background: var(--papier); font: 400 .82em var(--sans); white-space: nowrap; }
+/*@ coloration | <pre class="[^"]+"> */
+/* code coloré selon sa langue (```python, ```bash… : classes de pandoc), aux teintes Catppuccin : Latte en clair,
+   Frappé en sombre (le fond et le texte du bloc : --code-fond, --code-texte) */
+code .kw, code .cf, code .im { color: #8839ef; color: light-dark(#8839ef, #ca9ee6); }
+code .st, code .ch, code .vs, code .ss { color: #40a02b; color: light-dark(#40a02b, #a6d189); }
+code .sc { color: #ea76cb; color: light-dark(#ea76cb, #f4b8e4); }
+code .dv, code .bn, code .fl, code .cn { color: #fe640b; color: light-dark(#fe640b, #ef9f76); }
+code .op { color: #04a5e5; color: light-dark(#04a5e5, #99d1db); }
+code .fu { color: #1e66f5; color: light-dark(#1e66f5, #8caaee); }
+code .dt, code .at { color: #df8e1d; color: light-dark(#df8e1d, #e5c890); }
+code .bu, code .er, code .al { color: #d20f39; color: light-dark(#d20f39, #e78284); }
+code .va { color: #e64553; color: light-dark(#e64553, #ea999c); }
+code .ex, code .ot { color: #179299; color: light-dark(#179299, #81c8be); }
+code .pp { color: #dc8a78; color: light-dark(#dc8a78, #f2d5cf); }
+code .co, code .do, code .an, code .cv, code .in, code .wa { color: #7c7f93; color: light-dark(#7c7f93, #949cbb); }
+code :is(.co, .do, .an, .cv, .in, .wa) { font-style: italic; }
+code :is(.al, .er) { font-weight: 700; }
 
 /*@ tableaux | <table\b */
 /* booktabs : \toprule, \midrule, \bottomrule ; légende en dessous */
@@ -391,6 +408,10 @@ figure.molecule svg { overflow: visible; }
 
 /*@ formules | class="katex */
 .katex { font-size: 1.04em; text-rendering: auto; position: relative; }
+/* formule ou molécule dans la ligne, liée au texte qui la touche (virgule, point, parenthèse) ; une longue formule
+   garde ses propres coupures, entre ses termes */
+.colle, .colle .fin { white-space: nowrap; }
+.colle .katex-html { white-space: normal; }
 .katex-display { margin: .8em 0; padding: .15em 0; overflow-x: auto; overflow-y: hidden; }
 .katex-display > .katex { font-size: 1.06em; }
 .katex-display.suite-d { mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }

@@ -227,12 +227,22 @@ def markdown(texte):
                 ligne = f"{m.group(1)} {{.{m.group(2)}{titre_attr}{attrs}}}"
         lignes.append(ligne)
     commande = ["pandoc", "-f", "markdown+fenced_divs+bracketed_spans+smart+tex_math_single_backslash", "-t", "html5", "--mathjax", "--wrap=none"]
-    r = subprocess.run(commande + ["--syntax-highlighting=none"], input="\n".join(lignes), capture_output=True, text=True)
-    if r.returncode != 0:
-        r = subprocess.run(commande + ["--no-highlight"], input="\n".join(lignes), capture_output=True, text=True)
+    r = subprocess.run(commande, input="\n".join(lignes), capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit("textured : pandoc a échoué : " + r.stderr.strip())
-    return r.stdout
+    return coloration(r.stdout)
+
+
+def coloration(corps):
+    """Blocs de code colorés par pandoc (un bloc ouvert par ```python, ```bash… ; sans langue, pas de couleur) : on garde
+    ses <span class="kw">, <span class="st">… (teintes Catppuccin dans textured.css) et on retire son enveloppe, ses
+    ancres et ses <span> de ligne, pour retrouver <pre class="langue"><code>."""
+    def bloc(m):
+        code = re.sub(r'<a href="#cb\d+-\d+"[^>]*></a>', "", m.group(2))
+        code = re.sub(r'^<span id="cb\d+-\d+">(.*)</span>$', r"\1", code, flags=re.M)
+        return f'<pre class="{m.group(1)}"><code>{code}</code></pre>'
+    return re.sub(r'<div class="sourceCode" id="cb\d+"><pre\s+class="sourceCode ([^"]*)"><code class="sourceCode[^"]*">(.*?)</code></pre></div>',
+                  bloc, corps, flags=re.S)
 
 
 # ---------- transformations du corps ----------
@@ -592,6 +602,10 @@ def moteur_js(pour):
 MOL_EM, MOL_EM_LIGNE = 0.062, 0.055
 
 
+# texte collé à une formule ou à une molécule dans la ligne (aucune espace sécable entre eux) : ponctuation, « l’ »…
+COLLE = r"([^ \t\n\r<>\x00]+)?"
+
+
 def molecules(corps):
     """Molécules dessinées d'après leur SMILES (SmilesDrawer, au trait, à la couleur du texte) :
     « ::: molecule Légende {#fig-id smiles="…"} » → figure numérotée ; `SMILES`{.smiles} → dessin dans la ligne (un
@@ -650,7 +664,13 @@ def molecules(corps):
             svg = rendu["s"].replace("<svg ", f'<svg width="{rendu["l"] * echelle:.2f}em" role="img" aria-label="{etiquette}" '
                                      'xmlns="http://www.w3.org/2000/svg" ', 1)
             bilan.append((nom, rendu["f"]))
-        corps = corps[:debut] + gabarit.replace("{svg}", svg) + corps[fin:]
+        pose = gabarit.replace("{svg}", svg)
+        if gabarit.startswith("<span"):
+            # comme une formule : la ponctuation qui touche le dessin reste sur sa ligne
+            avant, apres = re.search(COLLE + r"$", corps[:debut]).group(1) or "", re.match(COLLE, corps[fin:]).group(1) or ""
+            if avant or apres:
+                debut, fin, pose = debut - len(avant), fin + len(apres), f'<span class="colle">{avant}{pose}{apres}</span>'
+        corps = corps[:debut] + pose + corps[fin:]
     return corps, bilan[::-1]
 
 
@@ -677,13 +697,24 @@ def formules(page):
     rendus = json.loads(r.stdout)
 
     def poser(m):
-        i = int(m.group(1))
+        i = int(m.group(2))
+        avant, apres = m.group(1) or "", m.group(3) or ""
         if "e" in rendus[i]:
             erreurs.append(f"formule refusée par KaTeX : {trouvees[i][0][:70]} → {rendus[i]['e'][:110]}")
-            return f'<code class="katex-erreur">{html.escape(trouvees[i][0])}</code>'
-        return rendus[i]["h"]
+            return f'{avant}<code class="katex-erreur">{html.escape(trouvees[i][0])}</code>{apres}'
+        if trouvees[i][1] or not (avant or apres):
+            return avant + rendus[i]["h"] + apres
+        # une formule est un bloc insécable pour le navigateur, qui coupe volontiers la ligne juste avant ou juste
+        # après : la virgule, le point, la parenthèse ou « l’ » qui la touchent partiraient seuls sur une autre ligne
+        h = rendus[i]["h"]
+        if apres and h.endswith("</span></span>") and '<span class="base">' in h:
+            # la coupure après le dernier terme de la formule suit le style de son parent : on l'enveloppe, pour que
+            # la formule garde ses coupures entre ses termes sans pouvoir se détacher de ce qui la suit
+            d = h.rfind('<span class="base">')
+            h = h[:d] + '<span class="fin">' + h[d:-14] + "</span></span></span>"
+        return f'<span class="colle">{avant}{h}{apres}</span>'
 
-    page = re.sub(r"\x00(\d+)\x00", poser, page)
+    page = re.sub(COLLE + r"\x00(\d+)\x00" + COLLE, poser, page)
     return page, len(trouvees)
 
 

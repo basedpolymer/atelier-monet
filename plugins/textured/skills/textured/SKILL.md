@@ -68,6 +68,7 @@ identifiant). Pas de `#` : le titre vient de l'en-tête.
 | Image | `![Légende](fichier.png){#fig-id}` seule dans son paragraphe (embarquée ; liée si l'adresse part de `/` : `largeurs="800 1200"` y ajoute le srcset de `nom-800.webp`, `nom-1200.webp`) |
 | Schéma | `<figure id="fig-id"><svg viewBox="…" role="img" aria-label="…">…</svg><figcaption>Légende.</figcaption></figure>` |
 | Bloc large | `::: large` … `:::` (grande figure, grand tableau : sans lui, tout reste dans la colonne de texte ; à mettre d'office autour d'un schéma détaillé, d'un jouet à graphique et d'un tableau d'au moins quatre colonnes ou aux cellules longues ; un jouet, un tableau de trois colonnes au plus et un schéma seul y prennent d'eux-mêmes une largeur moyenne) ; `::: paysage` : de même, et sur ses propres pages en paysage dans le PDF |
+| Code | bloc ouvert par ```` ```python ```` (`bash`, `javascript`, `html`, `css`, `json`, `latex`… : la langue après les trois accents) : coloré selon la langue, Catppuccin Latte en clair, Frappé en sombre ; sans langue, pas de couleur (sortie de terminal, arborescence) ; dans la ligne : `` `code` `` |
 | Bouton | `[Texte](url){.bouton}` (`.bouton .second`) ; `---` : filet à losange |
 
 Blocs : `::: classe Titre facultatif {attributs}`, contenu, `:::` seul sur sa ligne ; ils s'emboîtent. `chapeau` ·
