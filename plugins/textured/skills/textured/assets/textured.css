@@ -295,6 +295,9 @@ nav.plan a:hover { color: var(--encre); }
 nav.plan a[aria-current] { color: var(--encre); border-left-color: var(--pastel-repere); background: var(--grille); }
 nav.plan ol ol a { padding-left: 1.5em; font-size: .93em; }
 nav.plan .num { margin-right: .55em; }
+/* le premier bloc du corps n'a pas de marge haute : sommaire fermé, elle fusionnait avec celle du titre ; sommaire
+   ouvert (page en grille), elle s'y ajoutait, et le corps descendait d'autant à l'ouverture */
+.page > main > :first-child { margin-top: 0; }
 @media (min-width: 78rem) {
   /* corps centré dans la fenêtre, plan accolé à sa gauche : deux colonnes latérales égales */
   :root:not(.sans-plan) .page.a-plan { max-width: none; display: grid; grid-template-columns: minmax(15em, 1fr) minmax(0, var(--col)) minmax(0, 1fr); column-gap: 3em; }
