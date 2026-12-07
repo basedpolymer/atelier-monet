@@ -393,6 +393,10 @@ figcaption { margin-top: .5em; font-size: .9em; line-height: 1.38; color: var(--
 svg text { font-family: var(--sans); fill: currentColor; }
 .figures, .paire { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: 1em 1.4em; align-items: start; margin-block: 1.2em; }
 .figures > figure, .paire > figure { margin: 0; }
+/* figures côte à côte de hauteurs inégales : les dessins partagent une rangée (centrés en hauteur), les légendes la
+   suivante, si bien que toutes les légendes partent de la même ligne */
+:is(.figures, .paire) > figure:has(> figcaption:nth-child(2):last-child) { display: grid; grid-template-rows: subgrid; grid-row: span 2; row-gap: 0; }
+:is(.figures, .paire) > figure:has(> figcaption:nth-child(2):last-child) > :first-child { align-self: center; }
 .cote { display: grid; grid-template-columns: minmax(0, 1fr) 15em; gap: 1.6em; align-items: start; }
 @media (max-width: 42em) { .cote { grid-template-columns: 1fr; } }
 figure.etroite { max-width: 28em; margin-inline: auto; }
