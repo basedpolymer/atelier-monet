@@ -1,34 +1,50 @@
 # atelier-monet
 
-*English: [README.en.md](README.en.md).*
+**Ask Claude for a report or a course, get a page that looks typeset in LaTeX.** `textured` turns a short Markdown
+source into one self-contained HTML file: pre-rendered formulas and molecules, interactive figures, light and dark
+themes, A4 PDF, generative covers. Four smaller Claude Code plugins come with it.
 
-Les skills et outils que j'utilise avec mes agents IA, réunis en un marketplace de plugins Claude Code.
+[![A TeXtured page with its cover](docs/textured/document.jpg)](https://basedpolymer.eu/textured/en)
 
-| Outil | Genre | Ce qu'il fait |
+**[Live example](https://basedpolymer.eu/textured/en)** · install in a Claude Code session:
+
+```
+/plugin marketplace add basedpolymer/atelier-monet
+/plugin install textured@monet
+```
+
+Then ask for "a report in TeXtured on …". The tools' instructions and interfaces are in French; Claude follows them
+whatever language you write in.
+
+## The plugins
+
+| Tool | Kind | What it does |
 |---|---|---|
-| [textured](plugins/textured/skills/textured) | skill | documents, rapports et cours complets en HTML au style LaTeX : formules, jouets interactifs, priorités de révision, PDF A4, couvertures ; exemple en ligne : [basedpolymer.eu/textured](https://basedpolymer.eu/textured) |
-| [atelier-vitrail](plugins/atelier-vitrail) | thème | Claude Code aux couleurs de Catppuccin (Latte le jour, Frappé la nuit), sur un fond animé en caractères ASCII, tiré au sort à chaque session |
-| [atelier-vitrine](plugins/atelier-vitrine) | commande, skill et hook | un panneau à côté de l'agent dans le terminal ([terminal-browser](https://terminal-browser.sh)) : l'agent y montre de lui-même une page TeXtured, un schéma, une molécule, un site local ; ailleurs, le navigateur de l'ordinateur où l'on est ; `/tokens` y montre la consommation de Claude Code (ccusage) |
-| [bun](plugins/bun) | hook | bun d'abord : `npx`, `node fichier.js`, `npm`, `yarn` et `pnpm` sont refusés une première fois avec la commande bun équivalente ; la même commande relancée passe, un projet qui a son gestionnaire le garde pour installer |
-| [rex](plugins/rex) | hook | le hook de session de Rex, réservé aux sessions principales : un `claude -p` lancé par un agent hérite du volet Rex, et sans ce garde il renomme la session du parent |
+| [textured](plugins/textured/skills/textured) | skill | LaTeX-style HTML documents, reports and full courses from a short Markdown source |
+| [atelier-vitrine](plugins/atelier-vitrine) | command, skill, hook | a browser panel next to the agent in the terminal: it shows pages, diagrams, molecules and local sites there on its own; `/tokens` shows Claude Code usage |
+| [atelier-vitrail](plugins/atelier-vitrail) | theme | Claude Code in Catppuccin colours over an animated ASCII background, different in each session |
+| [bun](plugins/bun) | hook | bun first: `npx`, `node`, `npm`, `yarn` and `pnpm` are refused once with the equivalent bun command |
+| [rex](plugins/rex) | hook | Rex's session hook for main sessions only, so a nested `claude -p` no longer renames its parent's session |
 
 ## textured
 
-![Une page TeXtured, avec sa couverture](docs/textured/document.jpg)
+![One page in six inks](docs/textured/encres.jpg)
 
-![Une page dans six encres](docs/textured/encres.jpg)
+![Covers of one document](docs/textured/couvertures.jpg)
 
-![Planche des couvertures d'un même document](docs/textured/couvertures.jpg)
+## atelier-vitrine
+
+![In the terminal: the agent answers in a few lines on the left, the panel shows the page it wrote on the right](plugins/atelier-vitrine/docs/panneau.webp)
 
 ## atelier-vitrail
 
-![L'app de bureau Claude avec le thème, de jour](plugins/atelier-vitrail/docs/app-jour.webp)
+![The Claude desktop app with the theme, by day](plugins/atelier-vitrail/docs/app-jour.webp)
 
-![La même conversation de nuit](plugins/atelier-vitrail/docs/app-nuit.webp)
+![The same conversation by night](plugins/atelier-vitrail/docs/app-nuit.webp)
 
-## Installation
+## Install
 
-Dans une session Claude Code :
+In a Claude Code session:
 
 ```
 /plugin marketplace add basedpolymer/atelier-monet
@@ -39,21 +55,20 @@ Dans une session Claude Code :
 /plugin install rex@monet
 ```
 
-Depuis un shell : `claude plugin marketplace add basedpolymer/atelier-monet`, puis
-`claude plugin install textured@monet`. Dans l'app de bureau, où `/plugin` ne s'exécute pas : + à côté de la
-zone de saisie, Plugins, Add marketplace avec `basedpolymer/atelier-monet`, puis Add plugin. Mettre à jour :
+From a shell: `claude plugin marketplace add basedpolymer/atelier-monet`, then
+`claude plugin install textured@monet`. In the desktop app, where `/plugin` does not run: + next to the input
+box, Plugins, Add marketplace with `basedpolymer/atelier-monet`, then Add plugin. Update with
 `/plugin marketplace update monet`.
 
-Chaque outil s'installe aussi sans plugin ; son README dit comment.
+Each tool also installs without the plugin system; its README says how.
 
-## Organisation
+## Layout
 
-- `plugins/<outil>/` : un plugin par outil, avec son `.claude-plugin/plugin.json` et ses composants (`skills/`,
-  `hooks/`…), listés dans `.claude-plugin/marketplace.json`.
-- `docs/` : les visuels des README, hors des plugins (ils ne sont pas installés avec eux).
-- Ajouter un outil : un dossier `plugins/<nom>/` (un skill seul va dans `plugins/<nom>/skills/<nom>/`), une entrée
-  dans `marketplace.json` et dans le tableau ci-dessus, puis `claude plugin validate .`.
+- `plugins/<tool>/`: one plugin per tool, with its `.claude-plugin/plugin.json` and components (`skills/`, `hooks/`…),
+  listed in `.claude-plugin/marketplace.json`.
+- `docs/`: the READMEs' visuals, outside the plugins (not installed with them).
 
-## Licences
+## Licenses
 
-Chaque outil garde la sienne, dans son dossier.
+MIT ([LICENSE](LICENSE)) unless a tool's folder says otherwise; third-party code and fonts keep their own
+(`plugins/textured/skills/textured/LICENCES-TIERCES.md`).

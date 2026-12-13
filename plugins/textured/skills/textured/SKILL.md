@@ -1,6 +1,6 @@
 ---
 name: textured
-description: Produit un document, un rapport, une note ou un cours complet en HTML avec le gabarit TeXtured (style LaTeX : Latin Modern, titres sans-serif, filets à losanges, tableaux booktabs, encadrés en cartes de papier posées, titre-marque, formules KaTeX, jouets interactifs, thème clair et sombre, PDF A4). Utiliser quand l'utilisateur demande « avec mon template TeXtured », « en TeXtured », « /textured », ou un rapport ou un cours HTML dans ce style.
+description: Produit un document, un rapport, une note ou un cours complet en HTML au style LaTeX (gabarit TeXtured) à partir d'une source Markdown, avec formules, molécules, figures interactives et PDF A4. Utiliser quand l'utilisateur demande « avec mon template TeXtured », « en TeXtured », « /textured », ou un rapport ou un cours HTML dans ce style.
 ---
 
 # TeXtured HTML

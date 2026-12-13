@@ -8,14 +8,13 @@ if [ -n "${REX_BIN_DIR:-}" ] && [ -x "$REX_BIN_DIR/rex" ]; then
   rex_bin=$REX_BIN_DIR/rex
 fi
 
-# le skill textured (même marketplace) : installé à la main, sinon par le plugin textured (nommé atelier jusqu'au
-# 05/12/2026) ; du cache, la version la plus récente (l'ancienne y reste quelques jours après une mise à jour)
+# le skill textured (même marketplace) : installé à la main, sinon par le plugin textured ; du cache, la version la plus récente (l'ancienne y reste quelques jours après une mise à jour)
 textured=
 if [ -f "$HOME/.claude/skills/textured/textured.py" ]; then
   textured=$HOME/.claude/skills/textured/textured.py
 else
   # shellcheck disable=SC2012  # tri par date : find ne le fait pas sous macOS ; les noms du cache sont sans retour à la ligne
-  textured=$(ls -td "$HOME"/.claude/plugins/cache/*/textured/*/ "$HOME"/.claude/plugins/cache/*/atelier/*/ 2>/dev/null |
+  textured=$(ls -td "$HOME"/.claude/plugins/cache/*/textured/*/ 2>/dev/null |
     while IFS= read -r d; do
       if [ -f "${d}skills/textured/textured.py" ]; then printf '%s' "${d}skills/textured/textured.py"; break; fi
     done)
