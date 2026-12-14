@@ -1101,6 +1101,10 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     corps = renvois(corps, etiquettes)
     # bibliographie (« biblio: refs.json ») : citations liées à leur entrée, liste écrite dans « ::: bibliographie »
     corps = biblio.poser(corps, meta, dossier, lang, avis)
+    # la ponctuation qui suit une citation reste sur sa ligne : la boîte est un bloc en ligne, après lequel le
+    # navigateur s'autorisait une coupure, d'où un point seul en début de ligne
+    corps = re.sub(r'(<span class="src">(?:(?!</span>).)*</span>)((?:&nbsp;|&#160;|&#8239;|&#x202f;|[\u00a0\u202f ])?[;:!?»]|[.,)…])',
+                   r'<span class="src-colle">\1\2</span>', corps, flags=re.S)
     corps = largeurs_blocs(corps)
     corps = images(corps, dossier, options.images != "liees")
     # couverture (sur demande seulement) : module à part, à l'encre de la page (la sienne si la page est grise)

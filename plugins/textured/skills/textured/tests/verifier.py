@@ -500,6 +500,10 @@ def bibliographie(tmp):
             or "doi:10.1038/s41572-026-00726-6" not in page or 'class="bib-groupe">Recommandations' not in page
             or 'class="bib-marque">lu en entier' not in page or 'href="#cit-hay-2026-1"' not in page):
         echecs.append("bibliographie : liste des références incomplète")
+    if '<details class="bibliographie"><summary>' not in page:
+        echecs.append("bibliographie : la liste n'est pas repliée dans un volet")
+    if 'class="src-colle"' not in page:
+        echecs.append("bibliographie : la ponctuation qui suit une citation n'est pas retenue sur sa ligne")
     refs = biblio.charger(tmp / "refs.json")
     vus = []
     biblio.citer('<span class="src">Inconnu 2020</span>', refs, "fr", vus)

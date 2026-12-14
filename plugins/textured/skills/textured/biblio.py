@@ -34,9 +34,9 @@ from pathlib import Path
 
 TEXTES = {
     "fr": {"et": "et", "etal": "et al.", "retour": "Retour au passage qui cite cette source", "cite": "cité",
-           "sans_date": "s. d."},
+           "sans_date": "s. d.", "volet": "Liste des {n} références", "volet1": "La référence"},
     "en": {"et": "and", "etal": "et al.", "retour": "Back to the passage citing this source", "cite": "cited",
-           "sans_date": "n.d."},
+           "sans_date": "n.d.", "volet": "List of {n} references", "volet1": "The reference"},
 }
 ESPACES = re.compile(r"(?:&nbsp;|&#160;|&#8239;|&#x202f;|[  \s])+", re.I)
 MAX_AUTEURS = 3
@@ -108,12 +108,12 @@ def reference(r, T, balises=True):
     revue = propre(r.get("container-title-short") or r.get("short-container-title")) or propre(r.get("container-title")) or propre(r.get("publisher") if not r.get("DOI") else "")
     suite = annee(r) or T["sans_date"]
     if r.get("volume"):
-        suite += " ; " + str(r["volume"])
+        suite += "\u202f; " + str(r["volume"])   # espace fine insécable : le point-virgule ne passe pas en début de ligne
         if r.get("issue"):
             suite += f"({r['issue']})"
     pages = r.get("page") or r.get("article-number")
     if pages:
-        suite += " : " + str(pages).replace("-", "–")
+        suite += "\u202f: " + str(pages).replace("-", "–")
     if revue:
         morceaux.append((f"<i>{e(revue)}</i>" if balises else revue) + ", " + e(suite))
     else:
@@ -217,7 +217,18 @@ def poser(corps, meta, dossier, lang, avis):
         avis.append("biblio : aucun bloc « ::: bibliographie » où écrire la liste des références")
         return corps
     citees = 'data-citees="oui"' in bloc.group(1) or 'citees="oui"' in bloc.group(1)
-    rendu = f'<div class="bibliographie">{bloc.group(2)}{liste(refs, appels, lang, citees)}</div>'
+    ouverte = 'ouverte="oui"' in bloc.group(1)
+    dedans = bloc.group(2) + liste(refs, appels, lang, citees)
+    if ouverte:
+        rendu = f'<div class="bibliographie">{dedans}</div>'
+    else:
+        # repliée par défaut : une longue liste ne pèse plus sur la page ; un clic sur une citation ouvre le volet
+        # (textured.js), l'impression le déplie et n'en garde pas le titre (textured.css)
+        T = TEXTES.get(lang, TEXTES["en"])
+        n = dedans.count('<li id="ref-')
+        resume = T["volet"].format(n=n) if n != 1 else T["volet1"]
+        rendu = (f'<details class="bibliographie"><summary>{resume}</summary>'
+                 f'<div class="corps">{dedans}</div></details>')
     return corps[:bloc.start()] + rendu + corps[bloc.end():]
 
 

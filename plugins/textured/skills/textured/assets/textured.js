@@ -124,6 +124,22 @@
   addEventListener("scroll", () => { if (!attente) { attente = true; requestAnimationFrame(suivre); } }, { passive: true });
   suivre();
 
+  // lien interne vers un élément caché dans un repli fermé (entrée de la bibliographie) : ouvrir le repli, puis y aller
+  const ouvrirVers = id => {
+    const el = id && document.getElementById(id); if (!el) return;
+    let ouvert = false;
+    for (let d = el.closest("details:not([open])"); d; d = d.parentElement && d.parentElement.closest("details:not([open])")) { d.open = true; ouvert = true; }
+    if (ouvert) el.scrollIntoView();
+  };
+  const idDe = h => { try { return decodeURIComponent(h.slice(1)); } catch (x) { return ""; } };
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return;
+    const el = document.getElementById(idDe(a.getAttribute("href")));
+    for (let d = el && el.closest("details:not([open])"); d; d = d.parentElement && d.parentElement.closest("details:not([open])")) d.open = true;
+  }, true);
+  addEventListener("hashchange", () => ouvrirVers(idDe(location.hash)));
+  ouvrirVers(idDe(location.hash));
+
   // impression : tout déplier, puis remettre en l'état
   let replies = [];
   addEventListener("beforeprint", () => { replies = [...document.querySelectorAll("details:not([open])")]; replies.forEach(d => { d.open = true; }); });

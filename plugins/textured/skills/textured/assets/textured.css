@@ -267,6 +267,7 @@ footer.pied p { margin: .2em 0; }
   main { padding-bottom: 0; }
   main a[href] { background: none; border: 0; box-shadow: none; padding: 0; }
   main a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .85em; color: var(--doux); overflow-wrap: anywhere; }
+  main a.bib-lien[href]::after { content: none; }   /* le DOI affiché est déjà l'adresse */
   p, li, dd { orphans: 3; widows: 3; }
   h2, h3, h4, .bloc-titre { break-after: avoid; }
   figure, table, pre, img, .def, .res, .piege, .retenir, .exo, .qcm, .qnum, .carte { break-inside: avoid; }
@@ -508,6 +509,9 @@ details > .corps > :last-child { margin-bottom: 0; }
   display: inline-block; max-width: 100%; padding: .02em .3em; border-radius: .2em; vertical-align: baseline;
   background: var(--cite-fond); box-shadow: inset 0 0 0 1px var(--cite-cadre); font: 400 .74em/1.35 var(--sans); color: var(--doux); text-align: left;
 }
+/* la ponctuation qui suit la citation ne passe pas seule à la ligne */
+.src-colle { white-space: nowrap; }
+.src-colle > .src { white-space: normal; }
 /* un nom de fichier en `code` dans la citation : pas de seconde boîte dans la première */
 .src code { font: inherit; padding: 0; background: none; border: 0; }
 .hs { background: var(--pastel-fond); border-radius: 2px; padding: 0 .2em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -519,7 +523,8 @@ a.footnote-ref sup { font-size: 1em; vertical-align: baseline; }
 main a.footnote-back { color: var(--doux); }
 section.footnotes, .refs { margin-top: 2.5em; font-size: .92em; }
 /* bibliographie (biblio.py) : la citation est un lien vers son entrée, la référence complète s'affiche au survol */
-.src a.cite { color: inherit; text-decoration: none; position: relative; }
+/* le lien n'a pas le cadre gris des renvois internes : la boîte de la citation suffit */
+main .src a.cite, main .src a.cite:hover { color: inherit; text-decoration: none; position: relative; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .src a.cite:hover, .src a.cite:focus-visible { color: var(--encre); text-decoration: underline; text-decoration-color: var(--tirage); text-underline-offset: .15em; }
 @media (hover: hover) {
   .src a.cite:hover::after, .src a.cite:focus-visible::after {
@@ -528,7 +533,11 @@ section.footnotes, .refs { margin-top: 2.5em; font-size: .92em; }
     font: 400 1.08em/1.4 var(--sans); color: var(--encre); white-space: normal; text-align: left; pointer-events: none;
   }
 }
-.bibliographie { font-size: .9em; }
+div.bibliographie, details.bibliographie > .corps { font-size: .9em; }
+/* repliée par défaut : un volet au titre discret, sans le filet gauche des autres replis */
+details.bibliographie > summary { font-weight: 400; color: var(--doux); }
+details.bibliographie > .corps { margin: .4em 0 0; padding: 0; border-left: 0; }
+@media print { details.bibliographie > summary { display: none; } }
 .bib-groupe { margin: 1.6em 0 .5em; font: 700 .95em var(--sans); }
 ul.bib { list-style: none; margin: 0; padding: 0; }
 ul.bib > li { margin: 0 0 .5em; padding-left: 1.4em; text-indent: -1.4em; text-align: left; hyphens: none; }
