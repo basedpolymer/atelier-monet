@@ -519,6 +519,8 @@ details > .corps { margin: .2em 0 .4em .3em; padding: .3em 0 .4em 1em; border-le
 /* « pour aller plus loin » ouvert : toute la colonne, un filet court en marque la fin */
 details.plus > .corps { margin: .5em 0 0; padding-left: 0; border-left: 0; }
 details.plus[open] > .corps::after { content: ""; display: block; width: 3.2em; height: var(--filet); margin: 1.3em 0 1.6em; background: var(--encre); }
+/* pas de filet quand la fin se voit déjà : un tableau ou une figure, avec sa légende, clôt le bloc, ou un titre le suit */
+details.plus[open]:is(:has(> .corps > :is(.tableau, figure, .figures, table):last-child), :has(+ :is(h1, h2, h3, h4, section))) > .corps::after { content: none; }
 details > .corps > :last-child { margin-bottom: 0; }
 .cqfd { text-align: right !important; font: 400 .85em var(--sans); color: var(--doux); }
 .etapes { counter-reset: etape; }
