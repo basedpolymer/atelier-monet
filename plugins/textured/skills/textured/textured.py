@@ -65,7 +65,7 @@ TITRE_H4 = ("exo", "jouet", "carte")
 # les blocs « ::: nom » de la documentation ; un autre nom passe sans style et sans erreur de pandoc, d'où un avis quand
 # ni les feuilles du gabarit ni un <style> de la source ne le mettent en forme (un nom de LaTeX, « definition », par ex.)
 BLOCS = ("chapeau", "def", "res", "retenir", "piege", "remarque", "exemple", "methode", "demo", "plus", "cartes", "carte",
-         "figures", "large", "paysage", "molecule", "exo", "indice", "corr", "chapitres", "couverture", "icone")
+         "figures", "large", "paysage", "molecule", "reaction", "exo", "indice", "corr", "chapitres", "couverture", "icone")
 BLOCS_VOISINS = {"definition": "def", "theoreme": "res", "resultat": "res", "propriete": "res", "proposition": "res",
                  "lemme": "res", "attention": "piege", "preuve": "demo", "demonstration": "demo", "exercice": "exo",
                  "correction": "corr", "solution": "corr", "note": "remarque", "important": "retenir", "resume": "retenir"}
@@ -606,13 +606,47 @@ MOL_EM, MOL_EM_LIGNE = 0.062, 0.055
 COLLE = r"([^ \t\n\r<>\x00]+)?"
 
 
+# RDKit.js (BSD-3-Clause) dessine molécules et réactions : 7,6 Mo, téléchargés au premier usage dans le cache de
+# l'utilisateur plutôt qu'embarqués dans le skill, et vérifiés par leur empreinte
+RDKIT = ("2026.9.3", {"RDKit_minimal.js": "e6ba26be4e7c14935fade921d7576cb9a4f81741ad7575cc3e69435bf9330ed8",
+                      "RDKit_minimal.wasm": "64836395649f16aa1247341f0ec6b2fabb023fd86f2e6a70744559c472e38dfb"})
+
+
+def rdkit():
+    """Dossier de RDKit.js dans le cache (~/.cache/textured), rempli au premier usage."""
+    import urllib.request
+    version, fichiers = RDKIT
+    dossier = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "textured" / f"rdkit-{version}"
+    for nom, empreinte in fichiers.items():
+        if (dossier / nom).is_file():
+            continue
+        adresse = f"https://cdn.jsdelivr.net/npm/@rdkit/rdkit@{version}/dist/{nom}"
+        print(f"textured : téléchargement de RDKit.js ({nom}), une seule fois", file=sys.stderr)
+        try:
+            with urllib.request.urlopen(adresse, timeout=120) as r:
+                donnees = r.read()
+        except OSError as e:
+            sys.exit(f"textured : RDKit.js (dessin des molécules) n'a pas pu être téléchargé : {e}\n"
+                     f"  à la main : {adresse} → {dossier / nom}")
+        if hashlib.sha256(donnees).hexdigest() != empreinte:
+            sys.exit(f"textured : {nom} téléchargé n'a pas l'empreinte attendue ({adresse}) : rien n'est écrit.")
+        dossier.mkdir(parents=True, exist_ok=True)
+        tmp = dossier / (nom + ".partiel")
+        tmp.write_bytes(donnees)
+        tmp.replace(dossier / nom)
+    return dossier
+
+
 def molecules(corps):
-    """Molécules dessinées d'après leur SMILES (SmilesDrawer, au trait, à la couleur du texte) :
-    « ::: molecule Légende {#fig-id smiles="…"} » → figure numérotée ; `SMILES`{.smiles} → dessin dans la ligne (un
-    tableau de monomères, par exemple). Rend (corps, [(identifiant ou SMILES, formule brute), …])."""
-    trouvees = []   # (début, fin, smiles, gabarit où poser le SVG, nom au bilan, nom accessible, échelle)
-    for m in re.finditer(r'<div\b([^>]*\bclass="(?:[^"]*\s)?molecule(?:\s[^"]*)?"[^>]*)>', corps):
+    """Molécules et réactions dessinées d'après leur SMILES (RDKit.js, au trait, à la couleur du texte) :
+    « ::: molecule Légende {#fig-id smiles="…" surligne="SMARTS …"} » → figure numérotée, motifs surlignés chacun à
+    une encre ; « ::: reaction Légende {#fig-id smiles="A.B>>C.D"} » → schéma réactionnel (atomes numérotés : chaque
+    réactif garde sa couleur dans les produits) ; `SMILES`{.smiles} → dessin dans la ligne (un tableau de monomères,
+    par exemple). Rend (corps, [(identifiant ou SMILES, formule brute ou bilan de la réaction), …])."""
+    trouvees = []   # (début, fin, demande au moteur, gabarit où poser le SVG, nom au bilan, nom accessible, échelle)
+    for m in re.finditer(r'<div\b([^>]*\bclass="(?:[^"]*\s)?(molecule|reaction)(?:\s[^"]*)?"[^>]*)>', corps):
         a = attributs(m.group(1))
+        genre = m.group(2)
         fin = fin_balise(corps, m.end(), "div")
         if not fin:
             continue
@@ -623,11 +657,13 @@ def molecules(corps):
         legende = titre or re.sub(r"^<p>(.*)</p>$", r"\1", dedans, flags=re.S)
         if dedans and titre:
             legende += " " + re.sub(r"^<p>(.*)</p>$", r"\1", dedans, flags=re.S)
-        autres = " ".join(c for c in a.get("class", "").split() if c != "molecule")
+        autres = " ".join(["reaction"] * (genre == "reaction") + [c for c in a.get("class", "").split() if c != genre])
         ident = f' id="{a["id"]}"' if a.get("id") else ""
         fig = f'<figure{ident} class="molecule{" " + autres if autres else ""}">{{svg}}' + \
               (f"<figcaption>{legende}</figcaption>" if legende else "") + "</figure>"
-        trouvees.append((m.start(), fin[1], smiles, fig, a.get("id") or smiles, nu(legende) or smiles, MOL_EM))
+        demande = {"s": smiles, "r": 1} if genre == "reaction" else \
+                  {"s": smiles, "h": html.unescape(a.get("data-surligne", "")).split()}
+        trouvees.append((m.start(), fin[1], demande, fig, a.get("id") or smiles, nu(legende) or smiles, MOL_EM))
 
     figures_mol = [(t[0], t[1]) for t in trouvees]
 
@@ -637,7 +673,7 @@ def molecules(corps):
                 erreurs.append("`SMILES`{.smiles} dans la légende d'une molécule : le sortir de la légende")
                 continue
             smiles = html.unescape(m.group(1)).strip()
-            trouvees.append((decalage + m.start(), decalage + m.end(), smiles, '<span class="molecule-ligne">{svg}</span>',
+            trouvees.append((decalage + m.start(), decalage + m.end(), {"s": smiles}, '<span class="molecule-ligne">{svg}</span>',
                              smiles, smiles, MOL_EM_LIGNE))
     fin = 0
     for m in PROTEGE.finditer(corps):
@@ -647,15 +683,19 @@ def molecules(corps):
     if not trouvees:
         return corps, []
     for t in trouvees:
-        if not t[2]:
-            erreurs.append(f"molécule sans SMILES ({t[4] or 'sans identifiant'}) : ::: molecule Légende {{smiles=\"…\"}}")
-    trouvees = sorted((t for t in trouvees if t[2]), key=lambda t: t[0])
-    r = subprocess.run([moteur_js("les molécules (SmilesDrawer)"), str(ASSETS / "rendu-smiles.cjs")],
-                       input=json.dumps([t[2] for t in trouvees]), capture_output=True, text=True)
+        if not t[2]["s"]:
+            genre = "reaction" if t[2].get("r") else "molecule"
+            erreurs.append(f"{genre} sans SMILES ({t[4] or 'sans identifiant'}) : ::: {genre} Légende {{smiles=\"…\"}}")
+    trouvees = sorted((t for t in trouvees if t[2]["s"]), key=lambda t: t[0])
+    if not trouvees:
+        return corps, []
+    r = subprocess.run([moteur_js("les molécules (RDKit.js)"), str(ASSETS / "rendu-smiles.cjs"), str(rdkit())],
+                       input=json.dumps([t[2] for t in trouvees]), capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
         sys.exit("textured : dessin des molécules impossible : " + r.stderr.strip()[:400])
     rendus, bilan = json.loads(r.stdout), []
-    for (debut, fin, smiles, gabarit, nom, libelle, echelle), rendu in reversed(list(zip(trouvees, rendus))):
+    for (debut, fin, demande, gabarit, nom, libelle, echelle), rendu in reversed(list(zip(trouvees, rendus))):
+        smiles = demande["s"]
         if "e" in rendu:
             erreurs.append(f"SMILES refusé : {smiles[:70]} → {rendu['e'][:110]}")
             svg = f'<code class="katex-erreur">{html.escape(smiles)}</code>'
@@ -663,7 +703,9 @@ def molecules(corps):
             etiquette = html.escape(f"{libelle} ({rendu['f']})" if libelle != smiles else f"{smiles} ({rendu['f']})", quote=True)
             svg = rendu["s"].replace("<svg ", f'<svg width="{rendu["l"] * echelle:.2f}em" role="img" aria-label="{etiquette}" '
                                      'xmlns="http://www.w3.org/2000/svg" ', 1)
-            bilan.append((nom, rendu["f"]))
+            # une réaction : son bilan atomique, que l'écriture soit voulue incomplète ou fausse
+            bilan.append((nom, rendu["f"] + (f" (non équilibrée : {rendu['q']})" if rendu.get("q") else
+                                              " (équilibrée)" if "q" in rendu else "")))
         pose = gabarit.replace("{svg}", svg)
         if gabarit.startswith("<span"):
             # comme une formule : la ponctuation qui touche le dessin reste sur sa ligne
@@ -1560,7 +1602,7 @@ def page(src, cible, o):
         print(f"  couverture : {bilan['couverture']}")
     print(f"  onglet : « {bilan['onglet']} » · favicon : {bilan['icone']}")
     if bilan["molecules"]:
-        # la formule brute que le SMILES donne : à comparer avec celle attendue (un SMILES faux se dessine sans erreur)
+        # la formule brute que le SMILES donne : à comparer avec celle attendue (un SMILES juste peut dire une autre molécule)
         print("  molécules : " + " ; ".join(f"{nom} {formule}" for nom, formule in bilan["molecules"]))
     for nom, ecrit in produits:
         if ecrit:

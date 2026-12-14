@@ -405,11 +405,8 @@ svg text { font-family: var(--sans); fill: currentColor; }
 figure.etroite { max-width: 28em; margin-inline: auto; }
 
 /*@ molecules | class="molecule(-ligne)?\b */
-/* molécules dessinées d'après leur SMILES (textured.py, rendu-smiles.cjs) : traits et lettres à la couleur du texte ;
-   étiquettes d'atomes à la taille que le dessin a prévue (11 pt, en unités du dessin) */
-svg :is(.mol-at, .mol-sub) { font-family: var(--sans); fill: currentColor; }
-svg .mol-at { font-size: 14.67px; }
-svg .mol-sub { font-size: 10px; }
+/* molécules et réactions dessinées d'après leur SMILES (textured.py, rendu-smiles.cjs) : tracés à la couleur du texte,
+   surlignages à une encre du thème */
 figure.molecule svg { overflow: visible; }
 .molecule-ligne svg { display: inline-block; vertical-align: middle; height: auto; max-width: 100%; margin: .2em .1em; overflow: visible; }
 

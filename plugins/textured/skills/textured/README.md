@@ -81,8 +81,8 @@ les composants), `exemples/cours/` (un cours de deux chapitres et deux jouets).
   (`unicode-range`), et réécrit le bloc `polices` de `textured.css`.
 - `assets/textured.css`, `assets/couverture.css`, `assets/textured.js` : découpés en blocs `/*@ nom | motif */` ; un bloc
   n'est embarqué que si son motif apparaît dans la page.
-- `assets/rendu-math.cjs` (KaTeX et son extension mhchem) et `assets/rendu-smiles.cjs` (SmilesDrawer, avec un DOM
-  minimal) rendent formules et molécules à la construction, par bun ou node : la page n'a besoin d'aucun script pour
+- `assets/rendu-math.cjs` (KaTeX et son extension mhchem) et `assets/rendu-smiles.cjs` (RDKit.js, 7,6 Mo téléchargés
+  au premier usage dans `~/.cache/textured` et vérifiés par leur empreinte) rendent formules, molécules et réactions à la construction, par bun ou node : la page n'a besoin d'aucun script pour
   les afficher, ni le PDF.
 - Après un changement : `python3 tests/verifier.py --pdf` (construit l'exemple, le cours d'exemple et une couverture,
   exige des bilans propres et des jouets sans erreur ; tourne aussi sur GitHub), puis regarder les pages en clair, en
@@ -92,6 +92,5 @@ les composants), `exemples/cours/` (un cours de deux chapitres et deux jouets).
 
 ## Licences
 
-Code et documentation du skill : MIT (`LICENSE`). KaTeX et mhchem (MIT, Apache 2.0), SmilesDrawer (MIT, avec
-chroma.js), LaTeX.css (MIT), TeXtured (CC0) et les polices Latin Modern et TeX Gyre Chorus (GUST Font License) gardent
+Code et documentation du skill : MIT (`LICENSE`). KaTeX et mhchem (MIT, Apache 2.0), LaTeX.css (MIT), TeXtured (CC0) et les polices Latin Modern et TeX Gyre Chorus (GUST Font License) gardent
 les leurs : `LICENCES-TIERCES.md`.

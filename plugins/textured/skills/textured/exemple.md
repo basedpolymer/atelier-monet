@@ -101,6 +101,19 @@ Un complément replié.
 <figcaption>La source courte devient une page complète.</figcaption>
 </figure>
 
+## Chimie
+
+Une équation s'écrit avec mhchem : \(\ce{CH3COOH + C2H5OH <=> CH3COOC2H5 + H2O}\). Une molécule se dessine d'après
+son SMILES, dans la ligne (`C=Cc1ccccc1`{.smiles}) ou en figure, avec un groupe surligné à l'encre de la page
+([](#fig-aspirine)). Une réaction se dessine de même ; quand ses atomes sont numérotés, chaque réactif garde sa
+couleur jusque dans les produits ([](#fig-esterification)).
+
+::: molecule Aspirine, sa fonction ester surlignée. {#fig-aspirine smiles="CC(=O)Oc1ccccc1C(=O)O" surligne="C(=O)Oc"}
+:::
+
+::: reaction Estérification : l'oxygène de l'alcool reste dans l'ester, celui du groupe OH de l'acide part en eau. {#fig-esterification smiles="[CH3:1][C:2](=[O:3])[OH:4].[OH:5][CH2:6][CH3:7]>>[CH3:1][C:2](=[O:3])[O:5][CH2:6][CH3:7].[OH2:4]"}
+:::
+
 ## Exercices
 
 ::: exo Exercice 1 — Point critique d'un mélange symétrique

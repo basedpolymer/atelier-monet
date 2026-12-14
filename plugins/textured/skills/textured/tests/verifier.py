@@ -414,18 +414,33 @@ La combustion : \\[\\ce{CH4 + 2 O2 -> CO2 + 2 H2O}\\qquad \\pu{-890 kJ mol-1}\\]
 :::
 
 La [](#fig-styrene) ; le chlorure de vinyle dans la ligne : `C=CCl`{.smiles}.
+
+::: molecule Aspirine, ester surligné. {#fig-aspirine smiles="CC(=O)Oc1ccccc1C(=O)O" surligne="C(=O)Oc"}
+:::
+
+::: reaction Estérification, atomes suivis. {#fig-ester smiles="[CH3:1][C:2](=[O:3])[OH:4].[OH:5][CH2:6][CH3:7]>>[CH3:1][C:2](=[O:3])[O:5][CH2:6][CH3:7].[OH2:4]"}
+:::
+
+::: reaction Diels-Alder, écrite avec un produit de trop. {#fig-da smiles="C=CC=C.C=C>>C1=CCCCC1.O"}
+:::
 """
 
 
 def chimie(tmp):
-    """mhchem (\\ce, \\pu) et molécules : figure numérotée, dessin dans la ligne, formules brutes au bilan, SMILES
-    faux refusé."""
+    """mhchem (\\ce, \\pu) et molécules et réactions : figure numérotée, dessin dans la ligne, surlignage, formules
+    brutes et bilan atomique au bilan, SMILES faux et motif absent refusés."""
     src = tmp / "chimie.md"
     src.write_text(CHIMIE, encoding="utf-8")
     sortie = lancer([str(src), "-o", str(tmp / "chimie.html")])
     page = (tmp / "chimie.html").read_text(encoding="utf-8") if (tmp / "chimie.html").is_file() else ""
-    if "molécules : fig-styrene C8H8 ; C=CCl C2H3Cl" not in sortie:
+    if "molécules : fig-styrene C8H8 ; C=CCl C2H3Cl ; fig-aspirine C9H8O4" not in sortie:
         echecs.append("chimie : formules brutes absentes ou fausses dans le bilan")
+    if "fig-ester C2H4O2 + C2H6O → C4H8O2 + H2O (équilibrée)" not in sortie or \
+            "fig-da C4H6 + C2H4 → C6H10 + H2O (non équilibrée : H 10 → 12, O 0 → 1)" not in sortie:
+        echecs.append("chimie : bilan atomique des réactions absent ou faux")
+    if page.count('class="mol-sur" fill="var(--tirage)"') != 2 or 'class="mol-sur" fill="var(--bleu)"' not in page or \
+            '<figure id="fig-ester" class="molecule reaction">' not in page:
+        echecs.append("chimie : surlignage de l'aspirine ou couleurs suivies de la réaction en défaut")
     if not re.search(r'<figure id="fig-styrene" class="molecule"><svg width="[\d.]+em" role="img"', page):
         echecs.append("chimie : figure de la molécule absente")
     if 'class="molecule-ligne"' not in page or "figure 1" not in page or 'class="katex-erreur"' in page:
@@ -436,6 +451,11 @@ def chimie(tmp):
                        capture_output=True, text=True)
     if "SMILES refusé" not in r.stdout:
         echecs.append("chimie : un SMILES faux passe sans erreur")
+    faux.write_text(CHIMIE.replace('surligne="C(=O)Oc"', 'surligne="N"'), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(RACINE / "textured.py"), str(faux), "-o", str(tmp / "faux.html")],
+                       capture_output=True, text=True)
+    if "motif à surligner absent" not in r.stdout:
+        echecs.append("chimie : un motif à surligner absent de la molécule passe sans erreur")
     print(f"  chimie : {'ok' if not any(e.startswith('chimie') for e in echecs) else 'erreur'}")
 
 
