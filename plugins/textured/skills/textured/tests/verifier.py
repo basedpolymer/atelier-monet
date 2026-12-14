@@ -513,6 +513,35 @@ def bibliographie(tmp):
         echecs.append("bibliographie : clé automatique fausse")
 
 
+FOND_MD = """---
+titre: Une page à fond animé
+auteur: A. Auteur
+date: 2026-12-14
+description: Un dessin au trait derrière le titre.
+---
+
+::: fond
+<svg viewBox="0 0 200 200"><g class="tourne" style="--duree:80s"><circle cx="100" cy="100" r="60" fill="none" stroke="currentColor" stroke-dasharray="300 77"/></g></svg>
+:::
+
+## Une section
+
+Du texte.
+"""
+
+
+def fond_anime(tmp):
+    """Bloc « ::: fond » : le SVG quitte le corps et passe derrière le titre, avec ses styles d'animation."""
+    src = tmp / "fond.md"
+    src.write_text(FOND_MD, encoding="utf-8")
+    lancer([str(src), "-o", str(tmp / "fond.html")])
+    page = (tmp / "fond.html").read_text(encoding="utf-8") if (tmp / "fond.html").is_file() else ""
+    if '<header class="titre">\n<div class="fond" aria-hidden="true"><svg' not in page or '<main' not in page or 'class="fond"' in page.split("<main", 1)[1]:
+        echecs.append("fond animé : le dessin n'est pas posé derrière le titre, hors du corps")
+    if "fond-tourne" not in page or "prefers-reduced-motion" not in page:
+        echecs.append("fond animé : styles d'animation absents de la page")
+
+
 def lancer(args):
     r = subprocess.run([sys.executable, str(RACINE / "textured.py"), *args], capture_output=True, text=True)
     sortie = r.stdout + r.stderr
@@ -551,6 +580,7 @@ def main():
         lancer([str(RACINE / "exemples" / "cours"), "-o", str(tmp / "cours")])
         chimie(tmp)
         bibliographie(tmp)
+        fond_anime(tmp)
         motifs_et_glyphes()
         choix_par_sujet()
         sujets()

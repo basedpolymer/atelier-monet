@@ -66,7 +66,7 @@ TITRE_H4 = ("exo", "jouet", "carte")
 # les blocs « ::: nom » de la documentation ; un autre nom passe sans style et sans erreur de pandoc, d'où un avis quand
 # ni les feuilles du gabarit ni un <style> de la source ne le mettent en forme (un nom de LaTeX, « definition », par ex.)
 BLOCS = ("chapeau", "def", "res", "retenir", "piege", "remarque", "exemple", "methode", "demo", "plus", "cartes", "carte",
-         "figures", "large", "paysage", "molecule", "reaction", "exo", "indice", "corr", "chapitres", "couverture", "icone", "bibliographie")
+         "figures", "large", "paysage", "molecule", "reaction", "exo", "indice", "corr", "chapitres", "couverture", "icone", "bibliographie", "fond")
 BLOCS_VOISINS = {"definition": "def", "theoreme": "res", "resultat": "res", "propriete": "res", "proposition": "res",
                  "lemme": "res", "attention": "piege", "preuve": "demo", "demonstration": "demo", "exercice": "exo",
                  "correction": "corr", "solution": "corr", "note": "remarque", "important": "retenir", "resume": "retenir"}
@@ -1083,6 +1083,11 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
         avis.append("pas de titre : ajouter « titre: … » dans l'en-tête de la source")
     titre_nu = nu(titre_html)
     corps, bloc_icone = couverture.extraire_bloc(corps, "icone")
+    # fond animé (bloc « ::: fond », sur demande) : un SVG au trait, posé derrière le titre à l'encre de la page
+    corps, bloc_fond = couverture.extraire_bloc(corps, "fond")
+    fond = re.search(r"<svg\b.*?</svg>", bloc_fond or "", re.S)
+    if bloc_fond is not None and not fond:
+        avis.append("bloc « ::: fond » sans SVG : y écrire un seul <svg viewBox=\"0 0 200 200\">")
     brut = corps
     # encre : celle de l'en-tête, sinon une encre tirée du titre (du nom du cours) ; « tirage: non » : page grise
     tirage, encre_auto = meta.get("tirage", "").strip(), False
@@ -1190,6 +1195,8 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
         premier = next((c for c in unicodedata.normalize("NFD", titre_nu) if c.isalnum() and c.isascii()), "")
         lettrine = premier.upper()
     tete = ['<header class="titre">']
+    if fond:
+        tete.append(f'<div class="fond" aria-hidden="true">{fond.group(0)}</div>')
     if lettrine:
         tete.append(f'<span class="lettrine" aria-hidden="true">{e(lettrine)}</span>')
     if cours and chapitre and not meta.get("surtitre"):

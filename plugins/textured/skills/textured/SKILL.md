@@ -46,6 +46,8 @@ Facultatif : `lang: en` · `plan: non` (pas de sommaire ;
 « Nom : suite » et `marque: guide` (texte de la bande, à choisir : guide, cours, note, fiche… ; `marque: oui` : sans
 bande). Le nom s'imprime en grand, en minuscules, doublé à l'encre de la page ; la lettrine s'efface.
 
+**Fond animé** (seulement sur demande) : un bloc `::: fond` avec un seul `<svg viewBox="0 0 200 200">` au trait fin (`stroke="currentColor"`, une touche en `var(--orange)`) : le dessin quitte le corps et passe derrière le titre, à l'encre de la page, estompé vers ses bords. Un élément de classe `tourne` tourne autour du centre (`style="--duree:90s"` ; `inverse` : dans l'autre sens), `respire` le fait battre ; immobile dans le PDF et pour qui a demandé moins d'animations. Des motifs, pas des illustrations (`couverture.md`).
+
 **Favicon et titre d'onglet** : posés d'office (marque géométrique à l'encre de la page) ; ne les changer que sur
 demande (`icone:`, `onglet:`, voir la fin de `couverture.md`). **Couverture** : seulement sur demande ; choisir le
 motif par `python3 <skill>/textured.py --motifs "sujet"`, puis `couverture: motif` dans l'en-tête (`couverture.md`) ;

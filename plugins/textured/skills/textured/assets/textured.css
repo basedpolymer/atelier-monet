@@ -459,6 +459,23 @@ main :is(td, th, p, li) .katex .base:has(.mfrac) { padding: .2em 0; }
 :is(.def, .res, .piege, .retenir, .remarque, .exemple, .methode) > :last-child { margin-bottom: 0; }
 .bloc-titre { margin: 0 0 .3em; font: 700 .96em/1.3 var(--sans); text-align: left !important; }
 
+/*@ fond | class="fond" */
+/* fond animé (bloc « ::: fond ») : un dessin au trait derrière le titre, à l'encre de la page, estompé vers ses bords ;
+   « tourne » fait tourner un élément autour du centre du dessin (--duree, « inverse »), « respire » le fait battre */
+.titre .fond {
+  position: absolute; z-index: -1; top: -7.5em; right: calc(-1 * var(--marge)); width: min(29em, 88%); aspect-ratio: 1;
+  color: var(--tirage); opacity: .42; pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 100%); mask-image: radial-gradient(closest-side, #000 58%, transparent 100%);
+}
+.titre .fond svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.titre .fond .tourne { transform-box: view-box; transform-origin: 50% 50%; animation: fond-tourne var(--duree, 90s) linear infinite; }
+.titre .fond .inverse { animation-direction: reverse; }
+.titre .fond .respire { transform-box: fill-box; transform-origin: 50% 50%; animation: fond-respire var(--duree, 7s) ease-in-out infinite alternate; }
+@keyframes fond-tourne { to { transform: rotate(360deg); } }
+@keyframes fond-respire { from { transform: scale(.75); } to { transform: scale(1.3); } }
+@media (prefers-reduced-motion: reduce) { .titre .fond * { animation: none; } }
+@media print { .titre .fond { opacity: .28; } }
+
 /*@ replis | <details\b */
 details { margin: .9em 0; }
 details > summary { cursor: pointer; list-style: none; padding: .25em 0; font: 700 .95em/1.3 var(--sans); }
