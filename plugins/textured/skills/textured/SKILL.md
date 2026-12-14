@@ -33,7 +33,7 @@ tirage: #00a95c
 
 **Encre (`tirage:`)** : à choisir à chaque page d'après le sujet, une encre de risographie franche (`#0078bf` bleu,
 `#00a95c` vert, `#ff48b0` rose, `#ff6c2f` orange, `#00838a` sarcelle, `#765ba7` violet, `#f15060` rouge, `#bb8b41` or…).
-La page en tire ses pastels (lettrine, numéros, surlignages, losanges, jouets). Sans elle, une encre tirée du titre ;
+La page en tire ses pastels (lettrine, numéros, surlignages, losanges, jouets). Deux couleurs, `tirage: #d20f39 #e78284` : la seconde vaut en thème sombre. Sans elle, une encre tirée du titre ;
 `tirage: non` : page grise.
 
 Facultatif : `lang: en` · `plan: non` (pas de sommaire ;
@@ -46,7 +46,7 @@ Facultatif : `lang: en` · `plan: non` (pas de sommaire ;
 « Nom : suite » et `marque: guide` (texte de la bande, à choisir : guide, cours, note, fiche… ; `marque: oui` : sans
 bande). Le nom s'imprime en grand, en minuscules, doublé à l'encre de la page ; la lettrine s'efface.
 
-**Fond animé** (seulement sur demande) : un bloc `::: fond` avec un seul `<svg viewBox="0 0 200 200">` au trait fin (`stroke="currentColor"`, une touche en `var(--orange)`) : le dessin quitte le corps et passe derrière le titre, à l'encre de la page, estompé vers ses bords. Un élément de classe `tourne` tourne autour du centre (`style="--duree:90s"` ; `inverse` : dans l'autre sens), `respire` le fait battre ; immobile dans le PDF et pour qui a demandé moins d'animations. Des motifs, pas des illustrations (`couverture.md`).
+**Fond animé** (seulement sur demande) : un bloc `::: fond` avec un seul `<svg viewBox="0 0 200 200">` au trait fin (`stroke="currentColor"`) : le dessin quitte le corps et passe derrière le titre, à l'encre de la page ; il déborde à droite du corps quand l'écran a de la marge, estompé vers ses bords et vers le titre. Un élément de classe `tourne` tourne autour du centre (`style="--duree:90s"` ; `inverse` : dans l'autre sens), `respire` le fait battre, `scintille` le fait pâlir et revenir (`--retard:-3s` pour désynchroniser) ; les cercles d'un groupe `class="noeuds"` se relient au curseur de la souris à son passage ; immobile dans le PDF et pour qui a demandé moins d'animations. Des motifs, pas des illustrations (`couverture.md`).
 
 **Favicon et titre d'onglet** : posés d'office (marque géométrique à l'encre de la page) ; ne les changer que sur
 demande (`icone:`, `onglet:`, voir la fin de `couverture.md`). **Couverture** : seulement sur demande ; choisir le
@@ -81,8 +81,8 @@ genre du bloc (« À retenir », « Piège ») devient une étiquette, un vrai t
 `demo`, `plus` (repliables) · `cartes` > `carte` · `figures` (côte à côte).
 
 SVG : `stroke="currentColor"`, puis `var(--tirage)`, `--accent`, `--bleu`, `--rouge`, `--vert`, `--orange`, `--violet`,
-`--cyan`, `--gris`, `--doux`, `--trait`, `--papier` (ils suivent le thème) ; jamais de couleur en dur ; `<text>` prend
-seul police et couleur. Une forme à remplissage translucide (`fill-opacity`) posée sur des traits les laisse voir : la
+`--cyan`, `--gris`, `--doux`, `--trait`, `--papier` (ils suivent le thème) ; teintes Catppuccin, Latte en clair et Frappé en sombre : `--ctp-rouge`, `-bordeaux`, `-peche`, `-jaune`, `-vert`, `-sarcelle`, `-ciel`, `-saphir`, `-bleu`, `-lavande`, `-mauve`, `-rose`, `-flamant`, `-rosee` ; jamais de couleur en dur ; `<text>` prend
+seul police et couleur (pour le colorer : `style="fill:var(--doux)"`, un attribut `fill` est ignoré). Une forme à remplissage translucide (`fill-opacity`) posée sur des traits les laisse voir : la
 doubler dessous d'une forme pleine en `var(--papier)`.
 
 Typographie française posée seule (`lang: fr`) : espace fine insécable avant `: ; ! ?` et dans les guillemets, même

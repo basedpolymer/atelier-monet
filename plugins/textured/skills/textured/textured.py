@@ -1095,6 +1095,11 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
         tirage = ""
     elif not tirage:
         tirage, encre_auto = encre_par_defaut(cours["nom"] if cours else titre_nu), True
+    # deux encres, « tirage: #clair #sombre » : la seconde vaut en thème sombre (favicon et couverture gardent la première)
+    tirage_sombre = ""
+    deux = re.fullmatch(r"(#[0-9a-fA-F]{3,8})[\s,/]+(#[0-9a-fA-F]{3,8})", tirage)
+    if deux:
+        tirage, tirage_sombre = deux.groups()
 
     corps, mols = molecules(corps)
     corps = blocs_titres(corps, T)
@@ -1415,9 +1420,10 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     tetiere += liens_icone
     densite = ' data-densite="compacte"' if meta.get("densite", "").startswith("compact") else ""
     if tirage and re.fullmatch(r"#[0-9a-fA-F]{3,8}", tirage):
-        densite += f' data-tirage style="--tirage:{tirage}"'
+        encre_css = f"light-dark({tirage}, {tirage_sombre})" if tirage_sombre else tirage
+        densite += f' data-tirage style="--tirage:{encre_css}"'
     elif tirage:
-        avis.append("tirage : attendre une couleur hexadécimale, par exemple « tirage: #00a95c »")
+        avis.append("tirage : attendre une couleur hexadécimale, par exemple « tirage: #00a95c » (ou deux, « #clair #sombre »)")
     # stockage local (filtre des priorités, bandeau lu, jouets) : par cours, sinon par page
     if cours or outils or avertissement or "data-prio=" in motifs:
         cle = cours["cle"] if cours else f"tx:{slug(titre_nu)}:"

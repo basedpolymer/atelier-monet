@@ -459,22 +459,43 @@ main :is(td, th, p, li) .katex .base:has(.mfrac) { padding: .2em 0; }
 :is(.def, .res, .piege, .retenir, .remarque, .exemple, .methode) > :last-child { margin-bottom: 0; }
 .bloc-titre { margin: 0 0 .3em; font: 700 .96em/1.3 var(--sans); text-align: left !important; }
 
+/*@ catppuccin | --ctp- */
+/* teintes Catppuccin, Latte en clair et Frappé en sombre (celles du code coloré), pour un schéma : var(--ctp-rouge)… */
+:root {
+  --ctp-rosee: light-dark(#dc8a78, #f2d5cf); --ctp-flamant: light-dark(#dd7878, #eebebe); --ctp-rose: light-dark(#ea76cb, #f4b8e4);
+  --ctp-mauve: light-dark(#8839ef, #ca9ee6); --ctp-rouge: light-dark(#d20f39, #e78284); --ctp-bordeaux: light-dark(#e64553, #ea999c);
+  --ctp-peche: light-dark(#fe640b, #ef9f76); --ctp-jaune: light-dark(#df8e1d, #e5c890); --ctp-vert: light-dark(#40a02b, #a6d189);
+  --ctp-sarcelle: light-dark(#179299, #81c8be); --ctp-ciel: light-dark(#04a5e5, #99d1db); --ctp-saphir: light-dark(#209fb5, #85c1dc);
+  --ctp-bleu: light-dark(#1e66f5, #8caaee); --ctp-lavande: light-dark(#7287fd, #babbf1);
+}
+
 /*@ fond | class="fond" */
-/* fond animé (bloc « ::: fond ») : un dessin au trait derrière le titre, à l'encre de la page, estompé vers ses bords ;
-   « tourne » fait tourner un élément autour du centre du dessin (--duree, « inverse »), « respire » le fait battre */
+/* fond animé (bloc « ::: fond ») : un dessin au trait derrière le titre, à l'encre de la page. Il déborde du corps vers
+   la droite d'autant que la marge de l'écran le permet (--sortie), s'estompe vers ses bords et vers le titre ;
+   « tourne » fait tourner un élément autour du centre du dessin (--duree, « inverse »), « respire » le fait battre,
+   « scintille » le fait pâlir et revenir ; --retard (négatif) décale deux éléments de même durée.
+   « noeuds » : les cercles d'un tel groupe se relient au curseur à son passage (script « fond », groupe « liens-curseur ») */
 .titre .fond {
-  position: absolute; z-index: -1; top: -7.5em; right: calc(-1 * var(--marge)); width: min(29em, 88%); aspect-ratio: 1;
-  color: var(--tirage); opacity: .42; pointer-events: none;
-  -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 100%); mask-image: radial-gradient(closest-side, #000 58%, transparent 100%);
+  --sortie: clamp(var(--marge), (100vw - 100%) / 2 - 1rem, 9.5em);
+  position: absolute; z-index: -1; top: -12em; right: calc(-1 * var(--sortie)); width: min(33em, 100% + var(--sortie)); aspect-ratio: 1;
+  color: var(--tirage); opacity: .6; pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent 100%), linear-gradient(to right, transparent 6%, #000 52%);
+  mask-image: radial-gradient(closest-side, #000 62%, transparent 100%), linear-gradient(to right, transparent 6%, #000 52%);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
 }
 .titre .fond svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .titre .fond .tourne { transform-box: view-box; transform-origin: 50% 50%; animation: fond-tourne var(--duree, 90s) linear infinite; }
 .titre .fond .inverse { animation-direction: reverse; }
-.titre .fond .respire { transform-box: fill-box; transform-origin: 50% 50%; animation: fond-respire var(--duree, 7s) ease-in-out infinite alternate; }
+.titre .fond .respire { transform-box: fill-box; transform-origin: 50% 50%; animation: fond-respire var(--duree, 7s) ease-in-out var(--retard, 0s) infinite alternate; }
+.titre .fond .scintille { animation: fond-scintille var(--duree, 6s) ease-in-out var(--retard, 0s) infinite alternate; }
+.titre .fond .liens-curseur line { stroke: currentColor; stroke-width: .75; stroke-linecap: round; opacity: 0; transition: opacity .45s ease-out; }
 @keyframes fond-tourne { to { transform: rotate(360deg); } }
 @keyframes fond-respire { from { transform: scale(.75); } to { transform: scale(1.3); } }
+@keyframes fond-scintille { from { opacity: .1; } to { opacity: 1; } }
+/* écran étroit : le dessin ne peut pas sortir du corps, il passe sous le titre ; plus haut et plus pâle pour le laisser lire */
+@media (max-width: 46em) { .titre .fond { opacity: .36; top: -15em; } }
 @media (prefers-reduced-motion: reduce) { .titre .fond * { animation: none; } }
-@media print { .titre .fond { opacity: .28; } }
+@media print { .titre .fond { opacity: .3; } .titre .fond .liens-curseur { display: none; } }
 
 /*@ replis | <details\b */
 details { margin: .9em 0; }
@@ -543,13 +564,14 @@ section.footnotes, .refs { margin-top: 2.5em; font-size: .92em; }
 /* le lien n'a pas le cadre gris des renvois internes : la boîte de la citation suffit */
 main .src a.cite, main .src a.cite:hover { color: inherit; text-decoration: none; position: relative; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .src a.cite:hover, .src a.cite:focus-visible { color: var(--encre); text-decoration: underline; text-decoration-color: var(--tirage); text-underline-offset: .15em; }
-@media (hover: hover) {
-  .src a.cite:hover::after, .src a.cite:focus-visible::after {
-    content: attr(data-ref); position: absolute; z-index: 30; left: -.4em; top: calc(100% + .45em); width: max-content; max-width: min(27em, 78vw);
-    padding: .5em .7em; border-radius: .3em; background: var(--papier); box-shadow: 0 0 0 1px var(--trait), 0 .4em 1.2em rgb(0 0 0 / .18);
-    font: 400 1.08em/1.4 var(--sans); color: var(--encre); white-space: normal; text-align: left; pointer-events: none;
-  }
+/* infobulle de la référence : un vrai élément posé par le script (bloc JS cite), pour qu'on puisse en sélectionner le texte */
+.bulle-cite {
+  position: fixed; z-index: 28; width: max-content; max-width: min(27em, 78vw); padding: .5em .7em; border-radius: .3em;
+  background: var(--papier); box-shadow: 0 0 0 1px var(--trait), 0 .4em 1.2em rgb(0 0 0 / .18);
+  font: 400 1em/1.4 var(--sans); color: var(--encre); text-align: left; hyphens: none; user-select: text; -webkit-user-select: text; cursor: text;
 }
+.bulle-cite[hidden] { display: none; }
+@media print { .bulle-cite { display: none; } }
 div.bibliographie, details.bibliographie > .corps { font-size: .9em; }
 /* repliée par défaut : un volet au titre discret, sans le filet gauche des autres replis */
 details.bibliographie > summary { font-weight: 400; color: var(--doux); }

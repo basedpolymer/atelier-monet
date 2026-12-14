@@ -1263,6 +1263,116 @@
   });
 })();
 
+/*@ cite | class="cite" */
+(() => {
+  // infobulle d'une citation : la référence complète (data-ref) dans un vrai élément, pour qu'on puisse la sélectionner et
+  // la copier. Elle s'ouvre au survol ou au focus de la citation et reste ouverte tant que le pointeur est sur la citation
+  // ou sur elle (un court délai laisse traverser l'espace entre les deux) ; une sélection en cours dans la bulle la garde
+  // ouverte jusqu'à un clic ailleurs ou Échap. Placée sous la citation, décalée pour tenir entre les bords de <main>.
+  if (!matchMedia("(hover: hover)").matches) return;
+  const MARGE = 8, DELAI = 300;
+  const bulle = document.createElement("div");
+  bulle.className = "bulle-cite"; bulle.id = "bulle-cite"; bulle.setAttribute("role", "tooltip"); bulle.hidden = true;
+  document.body.appendChild(bulle);
+  let lien = null, minuterie = 0, appui = false;
+  const cible = n => n && n.closest && n.closest(".src a.cite");
+  const dedans = n => !!n && (bulle.contains(n) || (lien && lien.contains(n)));
+  const selection = () => { const s = getSelection(); return s && !s.isCollapsed && bulle.contains(s.anchorNode); };
+  function placer() {
+    if (!lien) return;
+    const r = lien.getBoundingClientRect(), fs = parseFloat(getComputedStyle(lien).fontSize);
+    const m = (lien.closest("main") || document.documentElement).getBoundingClientRect();
+    const g = Math.max(m.left, 0) + MARGE, d = Math.min(m.right, document.documentElement.clientWidth) - MARGE;
+    const l = bulle.offsetWidth;
+    let x = r.left - .4 * fs; x = Math.max(Math.min(x, d - l), g);
+    bulle.style.left = x.toFixed(1) + "px"; bulle.style.top = (r.bottom + .45 * fs).toFixed(1) + "px";
+  }
+  function ouvrir(a) {
+    clearTimeout(minuterie);
+    if (a === lien && !bulle.hidden) return;
+    if (lien) lien.removeAttribute("aria-describedby");
+    lien = a; a.setAttribute("aria-describedby", "bulle-cite");
+    bulle.style.fontSize = (1.08 * parseFloat(getComputedStyle(a).fontSize)).toFixed(2) + "px";
+    bulle.textContent = a.dataset.ref || "";
+    bulle.hidden = !bulle.textContent;
+    placer();
+  }
+  function fermer() {
+    clearTimeout(minuterie);
+    bulle.hidden = true;
+    if (lien) lien.removeAttribute("aria-describedby");
+    lien = null;
+  }
+  const plusTard = () => { clearTimeout(minuterie); minuterie = setTimeout(() => { if (!appui && !selection()) fermer(); }, DELAI); };
+  document.addEventListener("pointerover", e => {
+    const a = cible(e.target);
+    if (a) ouvrir(a); else if (bulle.contains(e.target)) clearTimeout(minuterie);
+  });
+  document.addEventListener("pointerout", e => {
+    if (!bulle.hidden && dedans(e.target) && !dedans(e.relatedTarget)) plusTard();
+  });
+  bulle.addEventListener("pointerdown", () => { appui = true; });
+  document.addEventListener("pointerup", () => { appui = false; });
+  document.addEventListener("pointerdown", e => { if (!bulle.hidden && !dedans(e.target)) fermer(); });
+  document.addEventListener("focusin", e => { const a = cible(e.target); if (a) ouvrir(a); });
+  document.addEventListener("focusout", e => { if (cible(e.target) === lien && !dedans(e.relatedTarget)) plusTard(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !bulle.hidden) fermer(); });
+  addEventListener("scroll", placer, { passive: true, capture: true });
+  addEventListener("resize", placer);
+})();
+
+/*@ fond | class="noeuds" */
+(() => {
+  // fond animé du titre : au passage de la souris, des liens se tissent entre le curseur et les nœuds proches (les cercles
+  // des groupes « noeuds » du dessin), puis s'effacent derrière lui. Rien au doigt ni au stylet.
+  const fond = document.querySelector(".titre .fond"), svg = fond && fond.querySelector("svg");
+  const noeuds = svg ? [...svg.querySelectorAll(".noeuds circle")] : [];
+  if (!noeuds.length) return;
+  const NS = "http://www.w3.org/2000/svg", PORTEE = 32, SECTEURS = 9, MAX = 3;   // portée en unités du dessin (viewBox de 200)
+  const calque = document.createElementNS(NS, "g");
+  calque.setAttribute("class", "liens-curseur");
+  svg.insertBefore(calque, svg.firstChild);
+  const traits = new Map();   // nœud → son trait, créé à la première rencontre
+  let x = 0, y = 0, dedans = false, image = 0, veille = 0;
+  const eteindre = () => { dedans = false; traits.forEach(t => { t.style.opacity = 0; }); clearInterval(veille); veille = 0; };
+  const tisser = () => {
+    image = 0;
+    const r = fond.getBoundingClientRect();
+    if (!r.width) return;
+    const k = 200 / r.width, cx = (x - r.left) * k, cy = (y - r.top) * k;
+    if (cx < -PORTEE || cx > 200 + PORTEE || cy < -PORTEE || cy > 200 + PORTEE) return eteindre();
+    dedans = true;
+    // les nœuds tournent avec le dessin : leur place se lit à l'écran
+    // le nœud le plus proche dans chaque direction, puis les MAX plus proches : les liens rayonnent au lieu de se tasser
+    const proches = new Array(SECTEURS);
+    for (const n of noeuds) {
+      const b = n.getBoundingClientRect(), nx = (b.left + b.width / 2 - r.left) * k, ny = (b.top + b.height / 2 - r.top) * k;
+      const d = Math.hypot(nx - cx, ny - cy);
+      if (d < 3 || d > PORTEE) continue;
+      const s = Math.floor((Math.atan2(ny - cy, nx - cx) / (2 * Math.PI) + .5) * SECTEURS) % SECTEURS;
+      if (!proches[s] || d < proches[s][0]) proches[s] = [d, n, nx, ny];
+    }
+    const gardes = new Set();
+    for (const [d, n, nx, ny] of proches.filter(Boolean).sort((a, b) => a[0] - b[0]).slice(0, MAX)) {
+      let t = traits.get(n);
+      if (!t) { t = document.createElementNS(NS, "line"); calque.appendChild(t); traits.set(n, t); }
+      t.setAttribute("x1", cx.toFixed(1)); t.setAttribute("y1", cy.toFixed(1));
+      t.setAttribute("x2", nx.toFixed(1)); t.setAttribute("y2", ny.toFixed(1));
+      t.style.opacity = Math.min(1, 1.25 * (1 - d / PORTEE) ** .6);
+      gardes.add(n);
+    }
+    // un lien quitté garde sa place et s'efface : la trace du passage
+    traits.forEach((t, n) => { if (!gardes.has(n)) t.style.opacity = 0; });
+    if (!veille) veille = setInterval(() => { if (dedans && !image) image = requestAnimationFrame(tisser); }, 160);
+  };
+  addEventListener("pointermove", e => {
+    if (e.pointerType && e.pointerType !== "mouse") return;
+    x = e.clientX; y = e.clientY;
+    if (!image) image = requestAnimationFrame(tisser);
+  }, { passive: true });
+  document.documentElement.addEventListener("mouseleave", eteindre);
+})();
+
 /*@ schemas | <svg\b */
 /* Schémas SVG sur un écran étroit : si le plus petit texte d'un schéma tomberait sous 8,5 px, le schéma garde la largeur
    où ce texte fait 10 px et défile dans un cadre (bord estompé du côté où il continue). Sur grand écran, un exercice dont
