@@ -502,7 +502,7 @@ details > .corps > :last-child { margin-bottom: 0; }
 .exo > :last-child { margin-bottom: 0; }
 .reponse { font-weight: 700; }
 
-/*@ sources | class="(src|hs|footnote|refs)\b|role="doc-(noteref|endnotes) */
+/*@ sources | class="(src|hs|footnote|refs|bibliographie)\b|role="doc-(noteref|endnotes) */
 /* citation d'une source : petite boîte cyan (\cite) ; « hors source » : surligné */
 .src {
   display: inline-block; max-width: 100%; padding: .02em .3em; border-radius: .2em; vertical-align: baseline;
@@ -518,6 +518,29 @@ a.footnote-ref sup { font-size: 1em; vertical-align: baseline; }
 /* retour à l'appel de note : pastille grise des renvois internes, flèche en gris doux */
 main a.footnote-back { color: var(--doux); }
 section.footnotes, .refs { margin-top: 2.5em; font-size: .92em; }
+/* bibliographie (biblio.py) : la citation est un lien vers son entrée, la référence complète s'affiche au survol */
+.src a.cite { color: inherit; text-decoration: none; position: relative; }
+.src a.cite:hover, .src a.cite:focus-visible { color: var(--encre); text-decoration: underline; text-decoration-color: var(--tirage); text-underline-offset: .15em; }
+@media (hover: hover) {
+  .src a.cite:hover::after, .src a.cite:focus-visible::after {
+    content: attr(data-ref); position: absolute; z-index: 30; left: -.4em; top: calc(100% + .45em); width: max-content; max-width: min(27em, 78vw);
+    padding: .5em .7em; border-radius: .3em; background: var(--papier); box-shadow: 0 0 0 1px var(--trait), 0 .4em 1.2em rgb(0 0 0 / .18);
+    font: 400 1.08em/1.4 var(--sans); color: var(--encre); white-space: normal; text-align: left; pointer-events: none;
+  }
+}
+.bibliographie { font-size: .9em; }
+.bib-groupe { margin: 1.6em 0 .5em; font: 700 .95em var(--sans); }
+ul.bib { list-style: none; margin: 0; padding: 0; }
+ul.bib > li { margin: 0 0 .5em; padding-left: 1.4em; text-indent: -1.4em; text-align: left; hyphens: none; }
+ul.bib > li:target { background: var(--pastel-fond); box-shadow: 0 0 0 .3em var(--pastel-fond); border-radius: .1em; }
+.bib-cle { font-weight: 700; }
+.bib-cle::after { content: "."; }
+.bib-lien { font: 400 .86em var(--sans); overflow-wrap: anywhere; }
+.bib-marque { display: inline-block; text-indent: 0; padding: 0 .4em; border-radius: .2em; background: var(--pastel-fond); font: 400 .78em/1.5 var(--sans); color: var(--doux); }
+.bib-note { color: var(--doux); font-style: italic; }
+.bib-retours { font: 400 .8em var(--sans); color: var(--doux); white-space: nowrap; }
+.bib-retours a { margin-right: .25em; }
+@media print { .bib-retours { display: none; } ul.bib > li { break-inside: avoid; } }
 section.footnotes > hr { margin: 0 0 1em; height: 1.2px; background: var(--trait); width: 30%; }
 section.footnotes > hr::after { content: none; }
 .refs p { padding-left: 1.6em; text-indent: -1.6em; text-align: left; }

@@ -30,6 +30,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
+import biblio
 import couverture
 import icone
 
@@ -65,7 +66,7 @@ TITRE_H4 = ("exo", "jouet", "carte")
 # les blocs « ::: nom » de la documentation ; un autre nom passe sans style et sans erreur de pandoc, d'où un avis quand
 # ni les feuilles du gabarit ni un <style> de la source ne le mettent en forme (un nom de LaTeX, « definition », par ex.)
 BLOCS = ("chapeau", "def", "res", "retenir", "piege", "remarque", "exemple", "methode", "demo", "plus", "cartes", "carte",
-         "figures", "large", "paysage", "molecule", "reaction", "exo", "indice", "corr", "chapitres", "couverture", "icone")
+         "figures", "large", "paysage", "molecule", "reaction", "exo", "indice", "corr", "chapitres", "couverture", "icone", "bibliographie")
 BLOCS_VOISINS = {"definition": "def", "theoreme": "res", "resultat": "res", "propriete": "res", "proposition": "res",
                  "lemme": "res", "attention": "piege", "preuve": "demo", "demonstration": "demo", "exercice": "exo",
                  "correction": "corr", "solution": "corr", "note": "remarque", "important": "retenir", "resume": "retenir"}
@@ -1098,6 +1099,8 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     corps = niveaux_blocs(corps, plan)
     corps = figures_tableaux(corps, T, etiquettes)
     corps = renvois(corps, etiquettes)
+    # bibliographie (« biblio: refs.json ») : citations liées à leur entrée, liste écrite dans « ::: bibliographie »
+    corps = biblio.poser(corps, meta, dossier, lang, avis)
     corps = largeurs_blocs(corps)
     corps = images(corps, dossier, options.images != "liees")
     # couverture (sur demande seulement) : module à part, à l'encre de la page (la sienne si la page est grise)

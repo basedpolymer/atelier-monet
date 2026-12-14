@@ -76,7 +76,7 @@ translation…). Git ignores it: write your own.
 
 ## Change the template
 
-`textured.py` assembles and checks, `couverture.py` lays out covers, `motifs.py` holds the patterns and their
+`textured.py` assembles and checks, `biblio.py` handles the bibliography (a JSON file of references filled from DOIs, linked citations, the reference list), `couverture.py` lays out covers, `motifs.py` holds the patterns and their
 catalogue, `icone.py` the favicon marks; `polices.py` (fontTools) splits each Latin Modern font into a base (Latin-1,
 French punctuation) and a complement loaded on demand (`unicode-range`), and rewrites the `polices` block of `textured.css`; `assets/*.css` and `assets/textured.js` are split
 into `/*@ name | pattern */` blocks, each embedded only when its pattern appears in the page. After a change:

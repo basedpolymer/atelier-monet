@@ -75,7 +75,8 @@ les composants), `exemples/cours/` (un cours de deux chapitres et deux jouets).
 
 ## Modifier le gabarit
 
-- `textured.py` : assemblage et contrôle ; `couverture.py` : couvertures (palette, mise en page, planche) ;
+- `textured.py` : assemblage et contrôle ; `biblio.py` : bibliographie (fichier JSON de références aux champs de CSL, rempli par DOI
+  auprès de Crossref ; citations liées, liste des références) ; `couverture.py` : couvertures (palette, mise en page, planche) ;
   `motifs.py` : motifs et catalogue par domaine ; `icone.py` : marques des favicons ; `polices.py` (fontTools) : coupe
   chaque police Latin Modern en une base (latin-1, ponctuation du français) et un complément chargé à la demande
   (`unicode-range`), et réécrit le bloc `polices` de `textured.css`.

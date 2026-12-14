@@ -459,6 +459,56 @@ def chimie(tmp):
     print(f"  chimie : {'ok' if not any(e.startswith('chimie') for e in echecs) else 'erreur'}")
 
 
+BIBLIO_MD = """---
+titre: Une page à bibliographie
+auteur: A. Auteur
+date: 2026-12-14
+description: Citations liées à leur référence et liste des références écrite par le gabarit.
+biblio: refs.json
+---
+
+## Une section
+
+Un fait [Hay 2026, p. 3 ; Institut 2019]{.src} et un second [Hay 2026]{.src}.
+
+## Références {-}
+
+::: bibliographie
+:::
+"""
+BIBLIO_JSON = """{
+ "Hay 2026": {"author": [{"family": "Hay", "given": "Phillipa"}, {"family": "Touyz", "given": "Stephen"}], "title": "Bulimia nervosa",
+              "container-title": "Nature Reviews Disease Primers", "issued": {"date-parts": [[2026]]}, "volume": "12", "page": "49",
+              "DOI": "10.1038/s41572-026-00726-6", "groupe": "Synthèses", "marque": "lu en entier"},
+ "Institut 2019": {"author": [{"literal": "Un institut"}], "title": "Une recommandation", "issued": {"date-parts": [[2019]]},
+                   "URL": "https://exemple.org/reco", "groupe": "Recommandations", "note": "Une note."}
+}"""
+
+
+def bibliographie(tmp):
+    """biblio: refs.json : citations liées à leur entrée (avec précision de page), liste groupée, renvois en retour ;
+    une clé inconnue donne un avis."""
+    import biblio
+    (tmp / "refs.json").write_text(BIBLIO_JSON, encoding="utf-8")
+    src = tmp / "biblio.md"
+    src.write_text(BIBLIO_MD, encoding="utf-8")
+    lancer([str(src), "-o", str(tmp / "biblio.html")])
+    page = (tmp / "biblio.html").read_text(encoding="utf-8") if (tmp / "biblio.html").is_file() else ""
+    if page.count('class="cite"') != 3 or 'href="#ref-hay-2026"' not in page or 'id="cit-hay-2026-2"' not in page:
+        echecs.append("bibliographie : citations non liées à leur entrée")
+    if ('<li id="ref-hay-2026">' not in page or "Hay P, Touyz S. Bulimia nervosa. <i>Nature Reviews Disease Primers</i>" not in page
+            or "doi:10.1038/s41572-026-00726-6" not in page or 'class="bib-groupe">Recommandations' not in page
+            or 'class="bib-marque">lu en entier' not in page or 'href="#cit-hay-2026-1"' not in page):
+        echecs.append("bibliographie : liste des références incomplète")
+    refs = biblio.charger(tmp / "refs.json")
+    vus = []
+    biblio.citer('<span class="src">Inconnu 2020</span>', refs, "fr", vus)
+    if not vus or "Inconnu 2020" not in vus[0]:
+        echecs.append("bibliographie : une clé absente du fichier passe sans avis")
+    if biblio.cle_auto({"author": [{"family": "Keel"}, {"family": "Klump"}], "issued": {"date-parts": [[2003]]}}) != "Keel et Klump 2003":
+        echecs.append("bibliographie : clé automatique fausse")
+
+
 def lancer(args):
     r = subprocess.run([sys.executable, str(RACINE / "textured.py"), *args], capture_output=True, text=True)
     sortie = r.stdout + r.stderr
@@ -496,6 +546,7 @@ def main():
             echecs.append("exemple.pdf absent")
         lancer([str(RACINE / "exemples" / "cours"), "-o", str(tmp / "cours")])
         chimie(tmp)
+        bibliographie(tmp)
         motifs_et_glyphes()
         choix_par_sujet()
         sujets()
