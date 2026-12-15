@@ -75,6 +75,8 @@ identifiant). Pas de `#` : le titre vient de l'en-tête.
 | Code | bloc ouvert par ```` ```python ```` (`bash`, `javascript`, `html`, `css`, `json`, `latex`… : la langue après les trois accents) : coloré selon la langue, Catppuccin Latte en clair, Frappé en sombre ; sans langue, pas de couleur (sortie de terminal, arborescence) ; dans la ligne : `` `code` `` |
 | Bouton | `[Texte](url){.bouton}` (`.bouton .second`) ; `---` : filet à losange |
 
+**Image à partager** : posée d'office sur chaque figure, tableau et jouet ; au survol, trois boutons (lien, copier l'image, télécharger ; au doigt, feuille de partage du téléphone). Le PNG montre le bloc tel qu'il est (thème, réglages du jouet) et sa légende, rien d'autre : une légende doit donc se comprendre sans le texte autour.
+
 Blocs : `::: classe Titre facultatif {attributs}`, contenu, `:::` seul sur sa ligne ; ils s'emboîtent. `chapeau` ·
 `def`, `res`, `retenir`, `piege` (cartes) · `remarque`, `exemple`, `methode` (filet gauche) ; un titre qui ne dit que le
 genre du bloc (« À retenir », « Piège ») devient une étiquette, un vrai titre reste en gras ·

@@ -482,7 +482,7 @@
     }
     estEtroit() { return (this.c.clientWidth || 600) < this.o.etroit; }
     _taille() {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.max(Plot.finesse || 0, window.devicePixelRatio || 1);   // finesse : le temps d'une image à partager
       const w = Math.max(240, this.c.clientWidth || this.c.parentNode.clientWidth || 600);
       const h = Math.round(w * (this.o.ratioEtroit && this.estEtroit() ? this.o.ratioEtroit : this.o.ratio));
       if (this.c.width !== Math.round(w * dpr) || this.c.height !== Math.round(h * dpr)) {
@@ -1101,6 +1101,222 @@
   if (window.Cours && !window.Cours.demarre) document.addEventListener("cours:pret", tous, { once: true }); else tous();
 })();
 
+/*@ image | <figure\b|<table\b|class="jouet\b */
+/* Partager une figure, un tableau ou un jouet : au survol (toujours visibles au doigt), trois boutons : lien, copier l'image,
+   télécharger (ou la feuille de partage du téléphone). L'image est une carte PNG : le bloc tel qu'on le voit (thème,
+   réglages du jouet) et sa légende.
+   Tout se fait dans la page : une copie du bloc et des styles, dans un SVG (foreignObject), peinte sur un canevas.
+   TeXtured.image(élément) rend la promesse du PNG. */
+(() => {
+  const racine = document.documentElement, BLOCS = "figure, .jouet, .tableau";
+  const EN = (racine.lang || "fr").slice(0, 2) === "en", MARGE = 26;
+  const DIRE = EN
+    ? { lien: "Copy the link", copier: "Copy as an image", telecharger: "Download the image", partager: "Share the image",
+        lienOk: "Link copied", copierOk: "Image copied", telechargerOk: "Image downloaded", repli: "Copy refused: image downloaded", rate: "Image failed" }
+    : { lien: "Copier le lien", copier: "Copier l'image", telecharger: "Télécharger l'image", partager: "Partager l'image",
+        lienOk: "Lien copié", copierOk: "Image copiée", telechargerOk: "Image téléchargée", repli: "Copie refusée : image téléchargée", rate: "Échec de l'image" };
+  const ICONES = {
+    lien: '<path d="M6.7 9.3a2.6 2.6 0 0 0 3.7 0l2.4-2.4a2.6 2.6 0 0 0-3.7-3.7L8 4.3M9.3 6.7a2.6 2.6 0 0 0-3.7 0L3.2 9.1a2.6 2.6 0 0 0 3.7 3.7L8 11.7"/>',
+    copier: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M3.6 10.5h-.4a.8.8 0 0 1-.8-.8V3.2a.8.8 0 0 1 .8-.8h6.5a.8.8 0 0 1 .8.8v.4"/>',
+    telecharger: '<path d="M8 2.2v7.6M4.8 6.8 8 10l3.2-3.2M2.6 13.4h10.8"/>',
+    partager: '<path d="M8 10V2.4M5 5.2l3-3 3 3M4.4 7.6H3.2v6h9.6v-6h-1.2"/>',
+  };
+  const echapper = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const enDonnees = blob => new Promise((ok, non) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = () => non(l.error); l.readAsDataURL(blob); });
+
+  /* styles de la page, polices embarquées : seules celles que la page a déjà chargées */
+  const fichiers = new Map();
+  const embarquer = url => {
+    if (!fichiers.has(url)) fichiers.set(url, fetch(url).then(r => { if (!r.ok) throw new Error(url + " : " + r.status); return r.blob(); }).then(enDonnees).catch(() => { fichiers.delete(url); return null; }));
+    return fichiers.get(url);
+  };
+  const cleFonte = (famille, graisse, style) => [famille.replace(/["']/g, ""), { normal: "400", bold: "700" }[graisse] || graisse || "400", style || "normal"].join("|");
+  // le texte des feuilles, et non leurs règles relues par cssRules : une propriété courte qui emploie var() y perd sa valeur
+  // quand une propriété longue la suit (« font: … var(--texte); font-kerning: … »)
+  async function styles(theme) {
+    const chargees = new Set([...document.fonts].filter(f => f.status === "loaded").map(f => cleFonte(f.family, f.weight, f.style)));
+    const feuilles = await Promise.all([...document.styleSheets].filter(f => !f.disabled && !/^print$/.test(f.media.mediaText)).map(async f => {
+      if (!f.href) return [f.ownerNode ? f.ownerNode.textContent : "", document.baseURI];
+      try { const r = await fetch(f.href); if (r.ok) return [await r.text(), f.href]; } catch { /* feuille hors d'atteinte : ses règles relues, à défaut */ }
+      try { return [[...f.cssRules].map(r => r.cssText).join("\n"), f.href]; } catch { return ["", f.href]; }
+    }));
+    const textes = await Promise.all(feuilles.map(async ([texte, base]) => {
+      const faces = [], lire = (t, p) => { const m = new RegExp("[{;\\s]" + p + "\\s*:\\s*([^;}]+)").exec(t); return m ? m[1].trim() : ""; };
+      const regles = texte.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@font-face\s*\{[^}]*\}/g, t => {
+        if (chargees.has(cleFonte(lire(t, "font-family"), lire(t, "font-weight"), lire(t, "font-style")))) faces.push(t);
+        return "";
+      });
+      const pretes = await Promise.all(faces.map(async t => {
+        const m = /url\(\s*["']?([^"')]+)["']?\s*\)/.exec(t);
+        if (!m || m[1].startsWith("data:")) return t;
+        const d = await embarquer(new URL(m[1], base).href);
+        return d ? t.replace(m[0], () => 'url("' + d + '")') : "";
+      }));
+      return pretes.join("") + regles;
+    }));
+    return textes.join("\n").replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/g, (_, t) => t === theme ? "(min-width:0px)" : "(min-width:999999px)")
+      + "\n*,*::before,*::after{animation:none!important;transition:none!important}";
+  }
+
+  /* une image ou un canevas, en image embarquée */
+  function peint(source, l, h) {
+    const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(l)); c.height = Math.max(1, Math.round(h));
+    c.getContext("2d").drawImage(source, 0, 0, c.width, c.height); return c.toDataURL("image/png");
+  }
+  async function photo(img) {
+    if (img.loading === "lazy") img.loading = "eager";
+    await img.decode().catch(() => {});
+    // la plus grande version offerte (src ou srcset), sauf dans un <picture>, où la version suit le thème ou l'écran
+    let adresse = img.currentSrc || img.src, large = 0;
+    if (!img.closest("picture")) {
+      for (const m of (img.getAttribute("srcset") || "").matchAll(/(\S+)\s+(\d+)w/g)) if (+m[2] > large) { large = +m[2]; adresse = new URL(m[1], document.baseURI).href; }
+      if (large && large < 1600 && img.getAttribute("src")) adresse = img.src;   // srcset des réductions : l'original est dans src
+    }
+    const ailleurs = /^https?:/.test(adresse) && new URL(adresse).origin !== location.origin;
+    if (ailleurs || adresse !== img.currentSrc) {
+      // une image d'un autre site ne se recopie que s'il l'autorise (CORS)
+      const i = new Image(); if (ailleurs) i.crossOrigin = "anonymous"; i.src = adresse;
+      await i.decode(); img = { source: i, naturalWidth: i.naturalWidth, naturalHeight: i.naturalHeight, clientWidth: img.clientWidth, clientHeight: img.clientHeight };
+    } else img = { source: img, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight, clientWidth: img.clientWidth, clientHeight: img.clientHeight };
+    const l0 = img.naturalWidth || img.clientWidth, h0 = img.naturalHeight || img.clientHeight;
+    const vectoriel = /\.svg(\?|#|$)|^data:image\/svg/.test(adresse);
+    const l = vectoriel ? Math.max(l0, img.clientWidth * 3) : Math.min(l0, 2400);
+    return peint(img.source, l, l * h0 / l0);
+  }
+  /* canevas des jouets : redessinés au moins à 3 points par pixel, le temps de les copier */
+  function toiles(bloc) {
+    const Plot = window.Cours && window.Cours.Plot, t = [...bloc.querySelectorAll("canvas")];
+    const graphes = Plot ? [...Plot._tous].filter(p => p._redessin && bloc.contains(p.c)) : [];
+    if (graphes.length) { Plot.finesse = 3; graphes.forEach(p => p._redessin()); }
+    try { return t.map(c => c.width && c.height ? c.toDataURL("image/png") : ""); }
+    finally { if (graphes.length) { Plot.finesse = 0; graphes.forEach(p => p._redessin()); } }
+  }
+
+  const DESSIN = "svg:not(.katex svg, svg svg), img, canvas";
+  function largeur(bloc) {
+    const l = bloc.getBoundingClientRect().width;
+    if (bloc.matches(".jouet")) return l;
+    if (bloc.matches(".tableau")) return Math.max(420, Math.ceil(bloc.querySelector("table").getBoundingClientRect().width) + 1);
+    if ([...bloc.children].some(e => !e.matches("svg, img, picture, a, canvas, p, figcaption, .schema-defile, .outils-image"))) return l;
+    const dessins = [...bloc.querySelectorAll(DESSIN)].filter(d => !d.closest(".outils-image"));
+    if (innerWidth < 760 && dessins.some(d => d.matches("svg:not([width])"))) return 640;
+    return Math.max(420, ...dessins.map(d => Math.ceil(d.getBoundingClientRect().width)));
+  }
+
+  /* la carte : copie du bloc sans ses commandes (réglages écrits en toutes lettres) */
+  async function carte(bloc) {
+    const images = [...bloc.querySelectorAll("img")], donnees = await Promise.all(images.map(photo)), dessins = toiles(bloc);
+    const copie = bloc.cloneNode(true), champs = [...bloc.querySelectorAll("input, select, textarea")];
+    copie.querySelectorAll("img").forEach((c, i) => {
+      c.parentElement.matches("picture") && c.parentElement.querySelectorAll("source").forEach(s => s.remove());
+      c.removeAttribute("srcset"); c.removeAttribute("sizes"); c.removeAttribute("loading"); c.src = donnees[i];
+    });
+    copie.querySelectorAll("canvas").forEach((c, i) => {
+      if (!dessins[i]) return c.remove();
+      const im = document.createElement("img"); im.src = dessins[i]; im.className = "toile"; im.alt = ""; c.replaceWith(im);
+    });
+    copie.querySelectorAll("input, select, textarea").forEach((c, i) => {
+      const o = champs[i], s = document.createElement("b");
+      if (o.type === "checkbox" || o.type === "radio") { if (o.checked) { s.textContent = "✓"; c.replaceWith(s); } else (c.closest("label") || c).remove(); return; }
+      const sortie = c.closest("label") && c.closest("label").querySelector("output");
+      if (o.type === "range" && sortie) return c.remove();
+      s.textContent = o.tagName === "SELECT" ? (o.selectedOptions[0] || { textContent: "" }).textContent : o.value; c.replaceWith(s);
+    });
+    copie.querySelectorAll("script, style, button, .outils-image, .ancre, .katex-mathml").forEach(e => e.remove());
+    copie.querySelectorAll(".commandes").forEach(c => { if (!c.textContent.trim()) c.remove(); });
+    copie.querySelectorAll(".schema-defile").forEach(c => { c.className = ""; const s = c.querySelector("svg"); if (s) s.style.width = ""; });
+    // hors de la page, « Figure 3 / » ne dit plus rien
+    const num = copie.querySelector(":is(figcaption, caption) > b:first-child"); if (num && /\/\s*$/.test(num.textContent)) num.remove();
+    const m = document.createElement("main"); m.className = "carte-image"; m.setAttribute("aria-hidden", "true"); m.inert = true;
+    m.append(copie);
+    // dégradés, flèches et symboles définis ailleurs dans la page
+    const ids = new Set([...copie.outerHTML.matchAll(/url\((?:&quot;|["'])?#([^"'&)]+)|<use\b[^>]*href="#([^"]+)"/g)].map(x => x[1] || x[2]));
+    const ailleurs = [...ids].filter(id => !copie.querySelector("#" + CSS.escape(id))).map(id => document.getElementById(id)).filter(Boolean);
+    if (ailleurs.length) {
+      const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.style.cssText = "position:absolute;width:0;height:0";
+      s.append(...ailleurs.map(e => e.cloneNode(true))); m.append(s);
+    }
+    return m;
+  }
+
+  async function image(bloc) {
+    const l = Math.ceil(largeur(bloc)) + 2 * MARGE, m = await carte(bloc);
+    m.style.width = l + "px"; document.body.append(m);
+    let h, xml;
+    try {
+      await Promise.all([document.fonts.load('400 13px "TX Sans"'), document.fonts.load('700 13px "TX Sans"')]).catch(() => {});
+      await Promise.all([...m.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
+      h = Math.ceil(m.getBoundingClientRect().height);
+      m.classList.add("posee"); xml = new XMLSerializer().serializeToString(m);
+    } finally { m.remove(); }
+    const theme = window.txTheme ? window.txTheme.theme : racine.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const attributs = [...racine.attributes].filter(a => /^(data-(tirage|densite)|lang|class)$/.test(a.name)).map(a => a.name + '="' + echapper(a.value) + '"').join(" ");
+    const style = (racine.getAttribute("style") || "") + ";color-scheme:" + theme + ";font-size:" + getComputedStyle(racine).fontSize;
+    // le SVG garde la largeur de la fenêtre, pour que les @media et les vw y valent autant que dans la page ; le canevas coupe
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + Math.max(l, innerWidth) + '" height="' + h + '" ' + attributs + ' data-theme="' + theme + '" style="' + echapper(style) + '"><style>'
+      + echapper(await styles(theme)).replace(/&quot;/g, '"') + '</style><foreignObject x="0" y="0" width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml">' + xml + "</body></foreignObject></svg>";
+    const im = new Image();
+    await new Promise((ok, non) => { im.onload = ok; im.onerror = () => non(new Error("SVG refusé")); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+    // environ 1 600 px de large, sans dépasser ce qu'un téléphone accepte (16 millions de pixels)
+    const k = Math.min(Math.max(2, Math.min(4, 1600 / l)), Math.sqrt(16e6 / (l * h)), 8000 / Math.max(l, h));
+    const c = document.createElement("canvas"); c.width = Math.round(l * k); c.height = Math.round(h * k);
+    const g = c.getContext("2d"), fond = getComputedStyle(document.body).backgroundColor;
+    const peindre = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = fond; g.fillRect(0, 0, c.width, c.height); g.setTransform(k, 0, 0, k, 0, 0); g.drawImage(im, 0, 0); };
+    peindre();
+    // Safari rend la main avant d'avoir lu les images et les polices du SVG : on repeint un peu plus tard
+    if (/^Apple/.test(navigator.vendor)) for (const d of [120, 250]) { await new Promise(r => setTimeout(r, d)); peindre(); }
+    return new Promise((ok, non) => c.toBlob(b => b ? ok(b) : non(new Error("canevas vide")), "image/png"));
+  }
+
+  const simple = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 50).replace(/^-+|-+$/g, "");
+  const ident = b => b.id || ((b.matches(".tableau") && b.querySelector("table[id]")) || {}).id || "";
+  const nomFichier = b => [simple(document.title), simple(ident(b).replace(/^(fig|tab|jouet)-/, ""))].filter(Boolean).join("-") + ".png";
+  function telecharger(blob, nom) {
+    const a = document.createElement("a"), u = URL.createObjectURL(blob); a.href = u; a.download = nom; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 20000);
+  }
+  const partage = (() => { try { return matchMedia("(hover: none)").matches && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] }); } catch { return false; } })();
+  const ACTIONS = {
+    async lien(b) {
+      await navigator.clipboard.writeText(location.href.split("#")[0] + "#" + encodeURIComponent(ident(b))); return DIRE.lienOk;
+    },
+    async copier(b) {
+      const p = image(b);   // la promesse passe telle quelle : Safari refuse une copie demandée après un délai
+      try { await navigator.clipboard.write([new ClipboardItem({ "image/png": p })]); return DIRE.copierOk; }
+      catch { telecharger(await p, nomFichier(b)); return DIRE.repli; }
+    },
+    async telecharger(b) { telecharger(await image(b), nomFichier(b)); return DIRE.telechargerOk; },
+    async partager(b) {
+      const blob = await image(b);
+      try { await navigator.share({ files: [new File([blob], nomFichier(b), { type: "image/png" })] }); return ""; }
+      catch (e) { if (e.name === "AbortError") return ""; telecharger(blob, nomFichier(b)); return DIRE.telechargerOk; }
+    },
+  };
+
+  document.querySelectorAll("main :is(" + BLOCS + ")").forEach(b => {
+    if (b.parentElement.closest(BLOCS + ", .couverture, [aria-hidden='true']")) return;
+    if (!b.matches(".jouet") && !b.querySelector(b.matches(".tableau") ? "table" : DESSIN)) return;
+    const o = document.createElement("span"); o.className = "outils-image"; o.setAttribute("role", "group"); o.setAttribute("aria-label", EN ? "Share" : "Partager");
+    const dit = document.createElement("span"); dit.className = "dit"; dit.setAttribute("role", "status"); o.append(dit);
+    let delai = 0;
+    for (const nom of [ident(b) && /^http/.test(location.protocol) && "lien", "copier", partage ? "partager" : "telecharger"]) {
+      if (!nom) continue;
+      const a = document.createElement("button"); a.type = "button"; a.className = "discret"; a.title = DIRE[nom]; a.setAttribute("aria-label", DIRE[nom]);
+      a.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' + ICONES[nom] + "</svg>";
+      a.addEventListener("click", async () => {
+        if (o.classList.contains("occupe")) return;
+        clearTimeout(delai); o.classList.add("occupe", "actif"); dit.textContent = "…";
+        try { dit.textContent = await ACTIONS[nom](b); } catch (e) { console.error(e); dit.textContent = DIRE.rate; }
+        o.classList.remove("occupe"); delai = setTimeout(() => { o.classList.remove("actif"); dit.textContent = ""; }, 1800);
+      });
+      o.append(a);
+    }
+    const legende = b.matches("figure") && b.querySelector(":scope > figcaption");
+    (legende || b).append(o); b.classList.add("a-image");
+  });
+  window.TeXtured = Object.assign(window.TeXtured || {}, { image });
+})();
+
 /*@ actions | data-action="(deplier|reinit)" */
 /* Boutons de l'en-tête : tout déplier ou replier ; remettre QCM et jouets à zéro. On garde sous les yeux ce qu'on lisait. */
 (() => {
@@ -1162,7 +1378,11 @@
   const badge = n => { const s = document.createElement("span"); s.className = "prio p" + n; s.textContent = NIVEAUX[n][0]; s.title = (EN ? "Priority: " : "Priorité : ") + NIVEAUX[n][1]; return s; };
   const propre = e => +e.dataset.prio || 0;
   const reserve = t => { const s = document.createElement("span"); s.className = "prio-conf"; s.textContent = EN ? "to be confirmed" : "à confirmer"; s.title = t; return s; };
-  const poser = (el, ou, n) => { if (n) ou.append(badge(n)); if (el.dataset.confirmer) ou.append(reserve(el.dataset.confirmer)); };
+  // avant le « # » du titre, qui ne se voit qu'au survol : après lui, il laisserait un vide entre le titre et les étoiles
+  const poser = (el, ou, n) => {
+    const ancre = ou.querySelector(":scope > .ancre"), mettre = e => { if (ancre) ancre.before(e); else ou.append(e); };
+    if (n) mettre(badge(n)); if (el.dataset.confirmer) mettre(reserve(el.dataset.confirmer));
+  };
   let n2 = 0, n3 = 0;
   [...main.children].forEach(e => {
     if (e.tagName === "H2") { n2 = propre(e); n3 = 0; poser(e, e, n2); return; }

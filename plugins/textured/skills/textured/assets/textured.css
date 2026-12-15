@@ -708,6 +708,46 @@ main .pied-nav a:hover { color: var(--doux); }
 .formule { display: block; margin: .6em 0; text-align: center; }
 @media print { .jouet .commandes { display: none; } .jouet { box-shadow: none; } }
 
+/*@ image | <figure\b|<table\b|class="jouet\b */
+/* boutons « lien, copier l'image, télécharger » d'une figure, d'un tableau ou d'un jouet (posés par textured.js) : sous son
+   coin bas droit, au survol ou au clavier ; au doigt, toujours là, sous le bloc */
+.a-image, .a-image > figcaption { position: relative; }
+.outils-image {
+  position: absolute; z-index: 3; right: 0; top: calc(100% + .1em); display: inline-flex; align-items: center; padding: 1px; opacity: 0;
+  border: 1px solid var(--trait); border-radius: 4px; background: var(--papier); color: var(--doux);
+  font: 400 .8rem/1.2 var(--sans); white-space: nowrap; transition: opacity .15s;
+}
+.a-image:hover .outils-image, .outils-image:is(:focus-within, .actif) { opacity: 1; }
+.outils-image button { display: inline-flex; padding: .26em .36em; border: 0; border-radius: 3px; background: none; color: inherit; cursor: pointer; }
+.outils-image button:hover { color: var(--encre); background: var(--pastel-fond); }
+.outils-image button svg { display: block; width: 1.05rem; height: 1.05rem; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.outils-image .dit:not(:empty) { padding: 0 .3em 0 .5em; }
+.outils-image.occupe { cursor: progress; }
+.jouet > .outils-image { top: auto; right: .9em; bottom: -.95rem; }
+.tableau > .outils-image { top: auto; bottom: 1px; }
+.tableau:not(:has(caption)) > .outils-image { top: 1px; bottom: auto; }
+@media (hover: none) {
+  .outils-image, .jouet > .outils-image, .tableau > .outils-image, .tableau:not(:has(caption)) > .outils-image {
+    position: static; display: flex; width: fit-content; margin: .5em auto 0; opacity: .75; border-color: transparent; background: none;
+  }
+  .outils-image button { padding: .5em .7em; }
+}
+@media print { .outils-image { display: none; } }
+/* la carte peinte en PNG : montée hors de l'écran, mesurée, puis recopiée dans l'image */
+.carte-image {
+  position: fixed; left: -20000px; top: 0; display: flow-root; max-width: none; margin: 0; padding: 26px;
+  background: var(--fond); color: var(--encre);
+}
+.carte-image.posee { position: static; }
+.carte-image > :is(figure, .jouet, .tableau) { width: auto; max-width: none; margin: 0; overflow: visible; }
+.carte-image > .jouet { margin-bottom: 6px; }
+.carte-image > .jouet > :is(h2, h3, h4):first-child { padding-right: 0; }
+.carte-image figcaption { max-width: none; }
+.carte-image img.toile { display: block; width: 100%; height: auto; background: none; border: 1px solid var(--grille); border-radius: 3px; }
+.carte-image .commandes { display: flex; flex-wrap: wrap; gap: .25em 1.5em; }
+.carte-image .commandes label { display: inline-flex; gap: .45em; align-items: baseline; }
+.carte-image .commandes output { min-width: 0; }
+
 /*@ chapitres | class="chapitres\b */
 /* accueil d'un cours : la liste des chapitres et leur priorité */
 ol.chapitres { margin: 1em 0 1.4em; padding: 0; list-style: none; columns: 2 18em; column-gap: 2em; }

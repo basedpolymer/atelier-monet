@@ -68,6 +68,12 @@ python3 textured.py --exporter DOSSIER   # styles et polices pour un site (mode 
 `TEXTURED_NAVIGATEUR=/chemin/vers/chrome` impose le navigateur de `--pdf` et `--apercu`. Exemples : `exemple.md` (tous
 les composants), `exemples/cours/` (un cours de deux chapitres et deux jouets).
 
+## Partager une figure
+
+Au survol d'une figure, d'un tableau ou d'un jouet (toujours visibles sur un écran tactile) : copier le lien, copier
+l'image, la télécharger ou l'envoyer par la feuille de partage du téléphone. Le PNG (environ 1 600 px de large) se fabrique
+dans la page, sans serveur ni bibliothèque : le bloc dans le thème affiché et sa légende. Par script : `await TeXtured.image(élément)` rend le PNG.
+
 ## Personnaliser
 
 `publier.md`, s'il existe dans le dossier du skill, dit à Claude où et comment publier une « version à partager »

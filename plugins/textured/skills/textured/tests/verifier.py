@@ -4,7 +4,8 @@ propres (« OK », aucune ligne « erreur : » ni « avis : »), avec une couver
 (mhchem, molécules d'après leur SMILES) ; compose chaque motif dans
 chaque place et chaque teinte, sur plusieurs tirages ; contrôle favicons et titres d'onglet (le même favicon sur tout le
 cours, l'icône d'écran d'accueil d'une page publiée, les clés icone: et onglet:, les dessins sur mesure) ; si un
-navigateur Chromium est là, ouvre chaque page à jouets sans interface et exige que leur code ait tourné sans erreur ;
+navigateur Chromium est là, ouvre chaque page à jouets sans interface et exige que leur code ait tourné sans erreur, et
+fabrique l'image à partager de chaque figure, tableau et jouet ;
 avec --pdf, produit aussi le PDF de exemple.md et celui d'une page à couverture.
 
     python3 tests/verifier.py [--pdf]
@@ -12,10 +13,12 @@ avec --pdf, produit aussi le PDF de exemple.md et celui d'une page à couverture
 Code de sortie : 0 si tout est propre, 1 sinon.
 """
 import argparse
+import http.server
 import re
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
@@ -568,6 +571,48 @@ def jouets(page, nav, tmp):
     print(f"  jouets de {page.name} : {'erreur' if m or 'data-cours-pret' not in attributs else 'ok'}")
 
 
+def images(page, nav, tmp):
+    """Fabrique l'image à partager de chaque figure, tableau et jouet de la page : un PNG assez grand pour tous. La page
+    annonce son résultat à un serveur local (--dump-dom rendrait la main avant la fin du travail)."""
+    recu, fini = [], threading.Event()
+
+    class Ecoute(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(204)
+            self.end_headers()
+            if self.path.startswith("/images?"):
+                recu.append(self.path.split("?", 1)[1])
+                fini.set()
+
+        def log_message(self, *_):
+            pass
+
+    serveur = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Ecoute)
+    threading.Thread(target=serveur.serve_forever, daemon=True).start()
+    essai = tmp / f"images-{page.stem}.html"
+    source = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', "", page.read_text(encoding="utf-8"), count=1)
+    avant, _, apres = source.rpartition("</body>")   # le dernier : le script de la page en contient un dans une chaîne
+    essai.write_text(avant + """<script>addEventListener("load", async () => {
+  const blocs = [...document.querySelectorAll(".a-image")]; let bons = 0;
+  for (const b of blocs) { try { const i = await createImageBitmap(await TeXtured.image(b)); if (i.width > 800 && i.height > 100) bons++; } catch (e) { console.error(e); } }
+  new Image().src = "http://127.0.0.1:PORT/images?" + bons + "/" + blocs.length;
+});</script></body>""".replace("PORT", str(serveur.server_port)) + apres, encoding="utf-8")
+    p = subprocess.Popen([nav, "--headless", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0",
+                          f"--user-data-dir={tmp / ('profil-images-' + page.stem)}", essai.resolve().as_uri()],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    fini.wait(60)
+    p.terminate()
+    try:
+        p.wait(15)
+    except subprocess.TimeoutExpired:
+        p.kill()
+    serveur.shutdown()
+    bons, _, total = (recu[0] if recu else "").partition("/")
+    if not recu or bons != total or total == "0":
+        echecs.append(f"{page.name} : images à partager {recu[0] if recu else 'sans réponse'}")
+    print(f"  images à partager de {page.name} : {recu[0] if recu else 'erreur'}")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--pdf", action="store_true", help="produire aussi le PDF de exemple.md")
@@ -603,6 +648,8 @@ def main():
             for page in sorted((tmp / "cours").glob("*.html")):
                 if 'class="jouet' in page.read_text(encoding="utf-8"):
                     jouets(page, nav, tmp)
+                    images(page, nav, tmp)
+            images(tmp / "exemple.html", nav, tmp)
         else:
             print("  (pas de navigateur Chromium : jouets non exécutés)")
             if o.pdf:
