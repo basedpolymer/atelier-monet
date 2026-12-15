@@ -1228,7 +1228,6 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     tete.append("</header>")
     pied = f'<footer class="pied"><p>{e(meta["pied"])}</p></footer>\n' if meta.get("pied") else ""
 
-    court = e(meta.get("court") or titre_nu)
     bouton_plan = (f'<button class="plan-bouton" type="button" aria-expanded="true" aria-controls="plan" aria-label="{T["bplan"]}" '
                    f'title="{T["bplan"]}">{LISTE}</button>') if nav else ""
     # actions de l'en-tête, seulement si la page a de quoi : replis, QCM et jouets, priorités
@@ -1268,7 +1267,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
         f'<a class="evite" href="#contenu">{T["evite"]}</a>\n'
         + bandeau +
         f'<div class="page{" a-plan" if nav else ""}">\n'
-        f'<div class="tete premiere"><span class="courant">{court}</span>'
+        f'<div class="tete premiere"><span class="courant"></span>'
         f'<span class="outils">{boutons}{bouton_plan}'
         f'<button class="theme" type="button" aria-label="{T["theme"]}" title="{T["theme"]}">{AUTO}</button></span>'
         f'<span class="filet" aria-hidden="true"></span></div>\n'

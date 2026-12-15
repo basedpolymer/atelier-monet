@@ -436,6 +436,8 @@ main :is(td, th, p, li) .katex .base:has(.mfrac) { padding: .2em 0; }
    de la page, rouge pour le piège) ; remarque, exemple, méthode : un filet à gauche. Un titre qui ne dit que le genre du
    bloc (« À retenir », « Piège », vu par textured.py) devient une étiquette : inclinée et pleine, comme la bande du
    titre-marque, ou au trait ; un vrai titre reste en gras, sans étiquette. */
+/* à côté d'une couverture qui flotte, un encadré se rétrécit au lieu de passer dessous avec son cadre et son fond */
+:where(main) :where(.def, .res, .piege, .retenir, .remarque, .exemple, .methode, .exo, .qcm, .qnum, .jouet, .priorites) { display: flow-root; }
 .def, .res, .piege, .retenir {
   position: relative; margin: 1.4em 0; padding: .8em 1em .85em; background: var(--papier);
   border: var(--filet) solid var(--encre); border-radius: var(--coin); box-shadow: var(--aplat) var(--aplat) 0 var(--aplat-c, var(--pastel));

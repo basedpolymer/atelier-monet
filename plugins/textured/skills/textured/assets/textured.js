@@ -106,7 +106,7 @@
   const titres = [...document.querySelectorAll("main :is(h2, h3)[id]")];
   const liens = new Map([...document.querySelectorAll("nav.plan a[href^='#']")].map(a => [a.getAttribute("href").slice(1), a]));
   const texte = h => { const c = h.cloneNode(true); c.querySelectorAll(".katex-mathml, .ancre, .prio, .prio-conf").forEach(e => e.remove()); c.querySelectorAll(".num").forEach(e => e.append("\u2002")); return c.textContent.trim(); };
-  const base = courant ? courant.textContent : "";
+  const base = "";   // avant la première section, l'en-tête ne redit pas le titre de la page
   const titrePage = document.querySelector("header.titre");
   let dernier, attente = false;
   const suivre = () => {
