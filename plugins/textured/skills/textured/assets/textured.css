@@ -749,7 +749,9 @@ main .pied-nav a:hover { color: var(--doux); }
 .carte-image > :is(figure, .jouet, .tableau) { width: auto; max-width: none; margin: 0; overflow: visible; }
 .carte-image > .jouet { margin-bottom: 6px; }
 .carte-image > .jouet > :is(h2, h3, h4):first-child { padding-right: 0; }
+/* dans l'image, la légende remplit la largeur du dessin : lignes pleines (pretty), pas égalisées (balance), qui la laissaient plus étroite */
 .carte-image figcaption { max-width: none; }
+.carte-image :is(figcaption, caption) { text-wrap: pretty; }
 .carte-image img.toile { display: block; width: 100%; height: auto; background: none; border: 1px solid var(--grille); border-radius: 3px; }
 .carte-image .commandes { display: flex; flex-wrap: wrap; gap: .25em 1.5em; }
 .carte-image .commandes label { display: inline-flex; gap: .45em; align-items: baseline; }
