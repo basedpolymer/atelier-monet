@@ -545,6 +545,27 @@ def fond_anime(tmp):
         echecs.append("fond animé : styles d'animation absents de la page")
 
 
+DECENTRE_MD = """---
+titre: Une figure décentrée
+auteur: A. Auteur
+date: 2026-12-16
+description: Un dessin qui n'occupe que la gauche de son viewBox.
+---
+
+<figure id="fig-gauche"><svg viewBox="0 0 400 100" role="img" aria-label="Un rectangle à gauche"><rect x="10" y="10" width="200" height="80" fill="currentColor"/></svg><figcaption>Un rectangle à gauche.</figcaption></figure>
+"""
+
+
+def decentre(tmp):
+    """Avec --pdf, un dessin qui n'occupe que la gauche de son viewBox donne un avis « dessin décentré »."""
+    src = tmp / "decentre.md"
+    src.write_text(DECENTRE_MD, encoding="utf-8")
+    r = subprocess.run([sys.executable, str(RACINE / "textured.py"), str(src), "-o", str(tmp / "decentre.html"), "--pdf"],
+                       capture_output=True, text=True)
+    if "dessin décentré dans son SVG (Figure 1)" not in r.stdout:
+        echecs.append("mesure des figures : un dessin décentré passe sans avis")
+
+
 def lancer(args):
     r = subprocess.run([sys.executable, str(RACINE / "textured.py"), *args], capture_output=True, text=True)
     sortie = r.stdout + r.stderr
@@ -650,6 +671,8 @@ def main():
                     jouets(page, nav, tmp)
                     images(page, nav, tmp)
             images(tmp / "exemple.html", nav, tmp)
+            if o.pdf:
+                decentre(tmp)
         else:
             print("  (pas de navigateur Chromium : jouets non exécutés)")
             if o.pdf:

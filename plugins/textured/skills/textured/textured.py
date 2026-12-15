@@ -1515,6 +1515,58 @@ def rendre(page, cible, mode):
     return f"{cible} · {taille[0]} × {taille[1]}" if taille else str(cible)
 
 
+# Dessin décentré dans son SVG : le gabarit centre le cadre de la figure, pas ce qui est dessiné dedans ; un viewBox plus
+# large que le dessin laisse un vide d'un côté (marges de 30 et 148 sur 720, par exemple). Mesuré dans le navigateur
+# (getBBox à la fin de la lecture de la page, volets ouverts : --dump-dom n'attend pas les polices), seulement quand la page y passe déjà (--pdf, --apercu).
+MESURE_JS = r"""(() => {
+  document.querySelectorAll("details").forEach(d => { d.open = true; });
+  const out = [];
+  document.querySelectorAll("main figure").forEach(f => {
+    const b0 = f.querySelector("figcaption b");
+    const nom = (b0 ? b0.textContent.replace(/\s*\/\s*$/, "").trim() : "") || (f.id ? "#" + f.id : "figure sans légende");
+    f.querySelectorAll("svg").forEach(s => {
+      if (s.closest(".katex") || (s.parentElement && s.parentElement.closest("svg"))) return;
+      const vb = s.viewBox && s.viewBox.baseVal;
+      if (!vb || !vb.width) return;
+      let b;
+      try { b = s.getBBox(); } catch (e) { return; }
+      if (!b.width) return;
+      const g = b.x - vb.x, d = vb.x + vb.width - (b.x + b.width);
+      if (g < 0 || d < 0) return;
+      if (Math.abs(g - d) > Math.max(.08 * vb.width, 12))
+        out.push("dessin décentré dans son SVG (" + nom + ") : marges de " + Math.round(g) + " à gauche et " + Math.round(d)
+          + " à droite, sur " + Math.round(vb.width) + " de large ; resserrer le viewBox sur le dessin, ou le décaler");
+    });
+  });
+  document.body.setAttribute("data-tx-mesure", out.join("\n"));
+})();"""
+
+
+def mesurer_figures(page):
+    """Ajoute aux avis les figures dont le dessin n'est pas centré dans son SVG (page autonome, sans politique de sécurité)."""
+    nav = navigateur()
+    if not nav or "<figure" not in page:
+        return
+    i = page.rfind("</body>")   # la dernière : le moteur embarqué écrit aussi « </body> » dans ses chaînes
+    if i < 0:
+        return
+    page = page[:i] + f"<script>{MESURE_JS}</script>\n" + page[i:]
+    with tempfile.TemporaryDirectory(prefix="textured-", ignore_cleanup_errors=True) as tmp:
+        tmp = Path(tmp)
+        source = tmp / "page.html"
+        source.write_text(page, encoding="utf-8")
+        commande = [nav, "--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
+                    f"--user-data-dir={tmp / 'profil'}", "--virtual-time-budget=8000", "--window-size=1400,900", "--dump-dom",
+                    source.as_uri()]
+        try:
+            r = subprocess.run(commande, capture_output=True, timeout=180)
+        except (OSError, subprocess.TimeoutExpired):
+            return
+    m = re.search(rb'data-tx-mesure="([^"]*)"', r.stdout)
+    if m:
+        avis.extend(x for x in html.unescape(m.group(1).decode("utf-8", "replace")).split("\n") if x)
+
+
 def exporter(dossier):
     """Fichiers partagés d'un site (mode --assets) ; seuls ceux qui changent sont réécrits."""
     dossier = Path(dossier).expanduser()
@@ -1606,6 +1658,7 @@ def page(src, cible, o):
     produits = []
     if o.pdf or apercu:
         rendu = autonome(sortie, meta, corps, dossier, o, cible.resolve().parent.as_uri() + "/", cours, page_nom)
+        mesurer_figures(rendu)
         if o.pdf:
             produits.append(("pdf", rendre(rendu, cible.with_suffix(".pdf"), "pdf")))
         if apercu:
