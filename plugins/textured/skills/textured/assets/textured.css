@@ -191,7 +191,6 @@ main { padding-bottom: 3em; }
 .large { margin-block: 2.2em 2.4em; }
 .large > :is(figure, .jouet, .tableau, .figures):only-child { margin-block: 0; }
 .jouet.large, .large:is(:has(> .jouet:only-child), :has(> .tableau:only-child):not(:has(th:nth-child(4)))) { --large: 50em; }
-.large figcaption { max-width: var(--col); margin-inline: auto; }
 .centre { text-align: center !important; }
 .nw { white-space: nowrap; }
 .chapeau { font-size: 1.08em; color: var(--doux); }
@@ -383,7 +382,7 @@ tbody tr:first-child > * { padding-top: .55em; }
 tbody tr:last-child > * { padding-bottom: .55em; }
 tfoot td, tfoot th { border-top: .9px solid var(--encre); }
 td > p, th > p { margin: 0; text-align: left; }
-caption { caption-side: bottom; padding-top: .55em; font-size: .96em; color: var(--doux); text-align: center; text-wrap: balance; }
+caption { caption-side: bottom; padding-top: .55em; font-size: .96em; color: var(--doux); text-align: center; text-wrap: pretty; }
 caption b, figcaption b { font-family: var(--sans); color: var(--encre); margin-right: .15em; }
 :is(td, th):is(.n, .r) { text-align: right; font-variant-numeric: tabular-nums; }
 table.plein { width: 100%; }
@@ -398,7 +397,8 @@ figure svg:not([width]):not(:where(.katex svg)) { width: 100%; }
 figure img.cadre { border: 1px solid var(--trait); border-radius: 3px; }
 /* une image (schéma, courbe, dessin LaTeX) est souvent un trait noir sur fond transparent : en sombre, fond de papier */
 figure img { background: light-dark(transparent, #f4f1ea); border-radius: 2px; }
-figcaption { margin-top: .5em; font-size: .9em; line-height: 1.38; color: var(--doux); text-align: center; text-wrap: balance; }
+/* légendes sur toute la largeur de leur figure (bloc large compris), lignes pleines : pretty, pas balance, qui les resserrait */
+figcaption { margin-top: .5em; font-size: .9em; line-height: 1.38; color: var(--doux); text-align: center; text-wrap: pretty; }
 svg text { font-family: var(--sans); fill: currentColor; }
 .figures, .paire { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: 1em 1.4em; align-items: start; margin-block: 1.2em; }
 .figures > figure, .paire > figure { margin: 0; }
@@ -749,9 +749,7 @@ main .pied-nav a:hover { color: var(--doux); }
 .carte-image > :is(figure, .jouet, .tableau) { width: auto; max-width: none; margin: 0; overflow: visible; }
 .carte-image > .jouet { margin-bottom: 6px; }
 .carte-image > .jouet > :is(h2, h3, h4):first-child { padding-right: 0; }
-/* dans l'image, la légende remplit la largeur du dessin : lignes pleines (pretty), pas égalisées (balance), qui la laissaient plus étroite */
 .carte-image figcaption { max-width: none; }
-.carte-image :is(figcaption, caption) { text-wrap: pretty; }
 .carte-image img.toile { display: block; width: 100%; height: auto; background: none; border: 1px solid var(--grille); border-radius: 3px; }
 .carte-image .commandes { display: flex; flex-wrap: wrap; gap: .25em 1.5em; }
 .carte-image .commandes label { display: inline-flex; gap: .45em; align-items: baseline; }
