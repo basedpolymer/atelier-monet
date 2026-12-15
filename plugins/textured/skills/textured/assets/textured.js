@@ -107,13 +107,15 @@
   const liens = new Map([...document.querySelectorAll("nav.plan a[href^='#']")].map(a => [a.getAttribute("href").slice(1), a]));
   const texte = h => { const c = h.cloneNode(true); c.querySelectorAll(".katex-mathml, .ancre, .prio, .prio-conf").forEach(e => e.remove()); c.querySelectorAll(".num").forEach(e => e.append("\u2002")); return c.textContent.trim(); };
   const base = courant ? courant.textContent : "";
+  const titrePage = document.querySelector("header.titre");
   let dernier, attente = false;
   const suivre = () => {
     attente = false;
     const seuil = (tete ? tete.offsetHeight : 0) + 24;
     let vu = null;
     for (const h of titres) { if (h.getBoundingClientRect().top <= seuil) vu = h; else break; }
-    if (tete) tete.classList.toggle("premiere", scrollY < 8);
+    // « premiere » : le titre de la page se voit encore sous l'en-tête (sans titre : tout en haut de la page)
+    if (tete) tete.classList.toggle("premiere", titrePage ? titrePage.getBoundingClientRect().bottom > tete.getBoundingClientRect().bottom + 40 : scrollY < 8);
     if (vu === dernier) return;
     dernier = vu;
     if (courant) courant.textContent = vu ? texte(vu.tagName === "H3" ? titres.slice(0, titres.indexOf(vu)).reverse().find(t => t.tagName === "H2") || vu : vu) : base;

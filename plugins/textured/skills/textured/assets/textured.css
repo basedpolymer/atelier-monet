@@ -211,7 +211,12 @@ main { padding-bottom: 3em; }
 }
 .tete .filet::before { left: -7px; }
 .tete .filet::after { right: -7px; }
+/* tant que le titre de la page se voit : le filet ne naît qu'aux 55 % de la largeur, en fondu, avec son seul losange de
+   droite ; il prend toute la largeur, ses deux losanges et le titre courant dès que le titre de la page est passé */
+.tete .filet { transition: left .35s ease-out; }
 .tete.premiere .courant { opacity: 0; }
+.tete.premiere .filet { left: 55%; background: linear-gradient(to right, transparent, var(--trait)); }
+.tete.premiere .filet::before { display: none; }
 .tete button {
   flex: none; display: none; min-width: 1.75rem; min-height: 1.75rem; padding: 0 .4rem; border: 1px solid transparent; border-radius: 4px;
   background: none; color: inherit; font: inherit; cursor: pointer;
@@ -246,7 +251,7 @@ footer.pied p { margin: .2em 0; }
 @media (forced-colors: active) {
   main a[href] { text-decoration: underline; }
   hr { background: none; border-top: 1px solid CanvasText; }
-  .tete .filet { background: CanvasText; }
+  .tete .filet, .tete.premiere .filet { background: CanvasText; }
 }
 /* impression : A4, la colonne de l'écran centrée sur la page (41em à 10,5 pt ≈ 15 cm, soit 3 cm de blanc de chaque
    côté), numéro de page en bas comme \pagestyle{plain}. Un bloc .large prend toute la largeur entre les marges de
