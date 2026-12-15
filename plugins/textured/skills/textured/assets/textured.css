@@ -822,7 +822,7 @@ html:not(.js) .avertissement .avert-ok { display: none; }
    le tirage légèrement décalé, comme un passage mal repéré), une bande inclinée après lui, puis la suite du titre */
 .titre h1.a-marque { font-size: clamp(1.35rem, 1rem + 1.5vw, 1.6rem); line-height: 1.2; }
 .marque { position: relative; display: inline-block; padding-right: 2.2rem; margin-bottom: .55rem; }
-.marque .mot { position: relative; display: block; font: italic 700 clamp(3.1rem, 11vw, 5.4rem)/1 var(--texte); letter-spacing: -.02em; text-transform: lowercase; }
+.marque .mot { position: relative; display: block; font: italic 700 calc(clamp(3.1rem, 11vw, 5.4rem) * var(--ajuste, 1))/1 var(--texte); letter-spacing: -.02em; text-transform: lowercase; }
 .marque .mot > span { position: relative; }
 .marque .mot::before { content: attr(data-mot); position: absolute; left: 0; top: 0; color: var(--tirage-texte, var(--cadre)); translate: .045em .035em; }
 .marque .bande {
@@ -830,7 +830,8 @@ html:not(.js) .avertissement .avert-ok { display: none; }
   font: 700 .68rem/1 var(--sans); letter-spacing: .26em; text-indent: .26em; text-transform: uppercase; color: var(--papier); background: var(--encre);
 }
 .a-marque .suite { display: block; text-wrap: balance; }
-@media print { .marque .bande { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+/* --ajuste : posé par le moteur quand une couverture flotte à droite du titre, pour que le mot tienne à côté d'elle */
+@media print { .marque { --ajuste: 1 !important; } .marque .bande { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 
 /*@ schemas | <svg\b */
 /* schéma trop fin sur téléphone : il garde une largeur lisible et défile dans ce cadre (textured.js, bloc schemas) ;

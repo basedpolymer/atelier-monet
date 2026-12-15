@@ -1675,3 +1675,30 @@
   addEventListener("resize", () => { clearTimeout(minuterie); minuterie = setTimeout(ajuster, 150); });
   document.addEventListener("toggle", e => { if (e.target.open && e.target.querySelector(".katex-display")) ajuster(); }, true);
 })();
+
+/*@ marque | class="marque\b */
+/* Titre-marque à côté d'une couverture qui flotte à droite (fenêtre moyenne) : trop large, le mot passait sous la
+   couverture et laissait un grand vide à sa gauche. Il se réduit (jusqu'à 45 %) pour tenir à côté d'elle. */
+(() => {
+  const marque = document.querySelector(".titre .marque"), couv = document.querySelector(".couverture");
+  if (!marque || !couv) return;
+  const mot = marque.querySelector(".mot"), bande = marque.querySelector(".bande");
+  function ajuster() {
+    marque.style.removeProperty("--ajuste");
+    const sc = getComputedStyle(couv);
+    if (sc.float === "none") return;
+    const c = couv.getBoundingClientRect(), m = marque.getBoundingClientRect();
+    const avant = marque.closest("h1").previousElementSibling;
+    if (avant && avant.getBoundingClientRect().bottom >= c.bottom + parseFloat(sc.marginBottom)) return;   // la couverture s'arrête avant
+    const place = c.left - parseFloat(sc.marginLeft) - m.left - 4;
+    const droite = Math.max(m.right, bande ? bande.getBoundingClientRect().right : 0);
+    const largeMot = mot.getBoundingClientRect().width, fixe = droite - m.left - largeMot;
+    if (droite - m.left <= place || !largeMot) return;
+    const k = (place - fixe) / largeMot;
+    if (k >= .45) marque.style.setProperty("--ajuste", k.toFixed(3));
+  }
+  ajuster();
+  if (document.fonts) document.fonts.ready.then(ajuster);
+  let minuterie = 0;
+  addEventListener("resize", () => { clearTimeout(minuterie); minuterie = setTimeout(ajuster, 150); });
+})();
