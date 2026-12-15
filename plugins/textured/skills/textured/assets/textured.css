@@ -575,9 +575,9 @@ main .src a.cite, main .src a.cite:hover { color: inherit; text-decoration: none
 .src a.cite:hover, .src a.cite:focus-visible { color: var(--encre); text-decoration: underline; text-decoration-color: var(--tirage); text-underline-offset: .15em; }
 /* infobulle de la référence : un vrai élément posé par le script (bloc JS cite), pour qu'on puisse en sélectionner le texte */
 .bulle-cite {
-  position: fixed; z-index: 28; width: max-content; max-width: min(27em, 78vw); padding: .5em .7em; border-radius: .3em;
+  position: absolute; z-index: 28; width: max-content; max-width: min(27em, 78vw); padding: .5em .7em; border-radius: .3em;
   background: var(--papier); box-shadow: 0 0 0 1px var(--trait), 0 .4em 1.2em rgb(0 0 0 / .18);
-  font: 400 1em/1.4 var(--sans); color: var(--encre); text-align: left; hyphens: none; user-select: text; -webkit-user-select: text; cursor: text;
+  font: 400 1em/1.4 var(--sans); color: var(--encre); text-align: left; hyphens: none; user-select: text; -webkit-user-select: text; cursor: auto;
 }
 .bulle-cite[hidden] { display: none; }
 @media print { .bulle-cite { display: none; } }

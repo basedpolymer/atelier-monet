@@ -1490,7 +1490,8 @@
   // infobulle d'une citation : la référence complète (data-ref) dans un vrai élément, pour qu'on puisse la sélectionner et
   // la copier. Elle s'ouvre au survol ou au focus de la citation et reste ouverte tant que le pointeur est sur la citation
   // ou sur elle (un court délai laisse traverser l'espace entre les deux) ; une sélection en cours dans la bulle la garde
-  // ouverte jusqu'à un clic ailleurs ou Échap. Placée sous la citation, décalée pour tenir entre les bords de <main>.
+  // ouverte jusqu'à un clic ailleurs ou Échap. Placée sous la citation, décalée pour tenir entre les bords de <main> ;
+  // posée dans la page (position absolute), elle défile avec elle, sans retard sur le défilement.
   if (!matchMedia("(hover: hover)").matches) return;
   const MARGE = 8, DELAI = 300;
   const bulle = document.createElement("div");
@@ -1507,7 +1508,9 @@
     const g = Math.max(m.left, 0) + MARGE, d = Math.min(m.right, document.documentElement.clientWidth) - MARGE;
     const l = bulle.offsetWidth;
     let x = r.left - .4 * fs; x = Math.max(Math.min(x, d - l), g);
-    bulle.style.left = x.toFixed(1) + "px"; bulle.style.top = (r.bottom + .45 * fs).toFixed(1) + "px";
+    // coordonnées de la fenêtre ramenées à celles du bloc qui contient la bulle (le document, ou un <body> positionné)
+    const p = (bulle.offsetParent || document.documentElement).getBoundingClientRect();
+    bulle.style.left = (x - p.left).toFixed(1) + "px"; bulle.style.top = (r.bottom + .45 * fs - p.top).toFixed(1) + "px";
   }
   function ouvrir(a) {
     clearTimeout(minuterie);
@@ -1539,7 +1542,8 @@
   document.addEventListener("focusin", e => { const a = cible(e.target); if (a) ouvrir(a); });
   document.addEventListener("focusout", e => { if (cible(e.target) === lien && !dedans(e.relatedTarget)) plusTard(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !bulle.hidden) fermer(); });
-  addEventListener("scroll", placer, { passive: true, capture: true });
+  // le défilement de la page emporte la bulle ; celui d'un bloc intérieur (tableau, schéma qui défile) la replace
+  addEventListener("scroll", e => { if (e.target !== document) placer(); }, { passive: true, capture: true });
   addEventListener("resize", placer);
 })();
 
