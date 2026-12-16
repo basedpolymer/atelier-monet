@@ -1,6 +1,5 @@
 ---
 titre: Gabarit TeXtured HTML
-soustitre: Tous les composants, dans l'ordre où un document les rencontre
 surtitre: Exemple de référence
 auteur: basedpolymer
 date: 2026-11-15
@@ -9,7 +8,7 @@ tirage: #0078bf
 ---
 
 ::: chapeau
-Ce paragraphe est un chapeau : il annonce le document en deux phrases. Il se place avant le premier titre.
+Cette page montre tous les composants, dans l'ordre où un document les rencontre. Ce paragraphe est un chapeau : il ==ouvre le document en trois phrases au plus==, avant le premier titre.
 :::
 
 ## Texte courant

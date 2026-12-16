@@ -40,7 +40,7 @@
   color-scheme: light dark;
   /* encre de la page (« tirage: #00a95c » dans l'en-tête de la source) : une teinte pastel sur la lettrine, les
      surlignages, la sélection, les numéros de section, le repère du plan et les losanges. Sans tirage : gris. */
-  --pastel: var(--numero); --pastel-fond: var(--hs-fond); --pastel-trait: var(--trait); --pastel-encre: currentColor;
+  --surligne: color-mix(in srgb, #888 30%, transparent); --pastel: var(--numero); --pastel-fond: var(--hs-fond); --pastel-trait: var(--trait); --pastel-encre: currentColor;
   --pastel-selection: rgb(255 127 100 / .25); --pastel-repere: var(--accent);
   --fond: light-dark(#f9fafb, #292929); --papier: light-dark(#fff, #303030); --encre: light-dark(#1b1616, #dbdbdb);
   --doux: light-dark(#595959, #a6a6a6); --trait: light-dark(#bfbfbf, #5c5c5c); --cadre: light-dark(#8c8c8c, #7a7a7a);
@@ -73,7 +73,7 @@
   --corps: .9375rem; --interligne: 1.55; --col: 41em; --large: 58em; --marge: 1.25rem; --h-tete: 2.4rem;
 }
 :root[data-tirage] {
-  --pastel: color-mix(in srgb, var(--tirage) 34%, var(--papier)); --pastel-fond: color-mix(in srgb, var(--tirage) 17%, var(--papier));
+  --surligne: color-mix(in srgb, var(--tirage) 30%, transparent); --pastel: color-mix(in srgb, var(--tirage) 34%, var(--papier)); --pastel-fond: color-mix(in srgb, var(--tirage) 17%, var(--papier));
   --pastel-trait: color-mix(in srgb, var(--tirage) 55%, var(--trait)); --pastel-encre: color-mix(in srgb, var(--tirage) 62%, var(--encre));
   --pastel-selection: color-mix(in srgb, var(--tirage) 28%, transparent); --pastel-repere: var(--tirage);
   /* jouets : titre et « Comment lire » à l'encre de la page ; l'encre en version lisible (marque, curseurs, cases) */
@@ -119,7 +119,11 @@ em em, em i, i em, :is(h1, h2, h3, h4, th, summary, .surtitre, .soustitre) :is(e
 small, .petit { font-size: .9em; }
 sup, sub { line-height: 0; }
 abbr[title] { text-decoration: underline dotted; text-underline-offset: .15em; cursor: help; }
-mark { background: var(--pastel-fond); color: inherit; padding: 0 .15em; border-radius: 2px; }
+/* surlignage de la phrase clé (==texte==) : un trait de feutre à l'encre de la page, au pied des lettres */
+mark {
+  color: inherit; background: linear-gradient(var(--surligne), var(--surligne)) 0 100% / 100% .38em no-repeat;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
 hr {
   position: relative; height: 1.2px; margin: 2.2em 8%; border: 0; overflow: visible;
   background: linear-gradient(to right, transparent, var(--trait) 18%, var(--trait) 82%, transparent);
@@ -145,7 +149,8 @@ h2 + h3 { margin-top: .9em; }
    CSS pour ne pas entrer dans le texte du titre */
 :is(h2, h3, h4) > a.ancre { margin-left: .4em; color: var(--doux); text-decoration: none; opacity: 0; font-weight: 400; transition: opacity .15s; }
 :is(h2, h3, h4) > a.ancre::before { content: "#"; }
-:is(h2, h3, h4) > a.ancre.copie::before { content: "\2713"; color: var(--pastel-encre); }
+:is(h2, h3, h4) > a.ancre.copie::before { content: "\2713"; display: inline-block; color: var(--pastel-encre); animation: tx-pose .3s ease-out; }
+@keyframes tx-pose { from { opacity: 0; scale: .5; } 60% { scale: 1.2; } }
 :is(h2, h3, h4):hover > a.ancre, a.ancre:focus-visible, a.ancre.copie { opacity: 1; }
 @media (hover: none) { :is(h2, h3, h4) > a.ancre { opacity: .45; } }
 @media print { a.ancre { display: none; } }
@@ -623,8 +628,10 @@ main a.carte:active { translate: 2px 2px; box-shadow: 2px 2px 0 var(--pastel); }
 main a.bouton, .bouton, button.bouton {
   display: inline-block; padding: .4em .95em; border: var(--filet) solid var(--encre); border-radius: 3px; background: var(--encre); color: var(--fond);
   font: 700 .95em/1.3 var(--sans); text-decoration: none; box-shadow: 3px 3px 0 var(--pastel-repere); cursor: pointer;
+  margin: .35em .5em .35em 0; /* de l'air entre deux boutons voisins (leur ombre comprise) et entre deux rangées */
   transition: translate .06s, box-shadow .06s;
 }
+:is(p, li):has(> .bouton) { text-align: left; }
 main a.bouton:hover, .bouton:hover { background: var(--encre); color: var(--fond); translate: -1px -1px; box-shadow: 4px 4px 0 var(--pastel-repere); }
 main a.bouton:active, .bouton:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--pastel-repere); }
 main a.bouton.second, .bouton.second { background: var(--papier); color: var(--encre); box-shadow: 3px 3px 0 var(--pastel); }
@@ -722,14 +729,24 @@ main .pied-nav a:hover { color: var(--doux); }
 .outils-image {
   position: absolute; z-index: 3; right: 0; top: calc(100% + .1em); display: inline-flex; align-items: center; padding: 1px; opacity: 0;
   border: 1px solid var(--trait); border-radius: 4px; background: var(--papier); color: var(--doux);
-  font: 400 .8rem/1.2 var(--sans); white-space: nowrap; transition: opacity .15s;
+  transition: opacity .15s;
 }
 .a-image:hover .outils-image, .outils-image:is(:focus-within, .actif) { opacity: 1; }
-.outils-image button { display: inline-flex; padding: .26em .36em; border: 0; border-radius: 3px; background: none; color: inherit; cursor: pointer; }
+.outils-image button { display: inline-flex; padding: .26em .36em; border: 0; border-radius: 3px; background: none; color: inherit; font-size: .8rem; cursor: pointer; transition: scale .1s, color .15s, background .15s; }
 .outils-image button:hover { color: var(--encre); background: var(--pastel-fond); }
 .outils-image button svg { display: block; width: 1.05rem; height: 1.05rem; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
-.outils-image .dit:not(:empty) { padding: 0 .3em 0 .5em; }
-.outils-image.occupe { cursor: progress; }
+/* retour sans texte : le bouton s'enfonce, l'icône bat pendant le travail, puis une coche se trace ; un échec secoue le bouton */
+.outils-image button:active { scale: .86; }
+.outils-image.occupe, .outils-image.occupe button { cursor: progress; }
+.outils-image button.travail svg { animation: tx-bat .7s ease-in-out infinite alternate; }
+.outils-image button.fait { color: var(--pastel-encre); background: var(--pastel-fond); }
+.outils-image button.fait svg { stroke-width: 1.8; animation: tx-pose .3s ease-out; }
+.outils-image .coche { stroke-dasharray: 1; animation: tx-trace .28s .05s ease-out backwards; }
+.outils-image button.rate { color: var(--rouge); animation: tx-secoue .3s; }
+.outils-image button.rate svg { stroke-width: 1.8; }
+@keyframes tx-bat { to { opacity: .35; } }
+@keyframes tx-trace { from { stroke-dashoffset: 1; } }
+@keyframes tx-secoue { 25% { translate: -2px; } 75% { translate: 2px; } }
 .jouet > .outils-image { top: auto; right: .9em; bottom: -.95rem; }
 .tableau > .outils-image { top: auto; bottom: 1px; }
 .tableau:not(:has(caption)) > .outils-image { top: 1px; bottom: auto; }

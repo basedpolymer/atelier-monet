@@ -22,7 +22,7 @@ seulement quand la demande les appelle : `cours.md` (cours complet, priorités),
 ```
 ---
 titre: Titre du document
-soustitre: Une phrase (facultatif)
+soustitre: Une phrase (facultatif ; pas avec un chapeau)
 surtitre: Rubrique en petites capitales (facultatif)
 auteur: Prénom Nom
 date: 2026-11-15
@@ -65,6 +65,7 @@ identifiant). Pas de `#` : le titre vient de l'en-tête.
 | Molécule | `::: molecule Légende. {#fig-id smiles="C=Cc1ccccc1"}` puis `:::` : formule développée numérotée comme une figure (au trait, couleur du texte) ; `surligne="C=C"` : un motif (SMARTS) surligné à l'encre de la page, plusieurs séparés par des espaces, chacun son encre ; dans une ligne ou un tableau : `` `C=CCl`{.smiles} ``. Le bilan donne la formule brute de chaque SMILES : la comparer à l'attendue (un SMILES juste peut dire une autre molécule) |
 | Réaction | `::: reaction Légende. {#fig-id smiles="CC(=O)O.OCC>>CC(=O)OCC.O"}` puis `:::` : réactifs, flèche, produits (SMILES de réaction, `réactifs>agents>produits` avec des agents). Pour suivre des atomes, les numéroter des deux côtés (`[CH3:1][C:2](=[O:3])[OH:4]…`) : chaque réactif garde sa couleur dans les produits. Le bilan dit si elle est équilibrée, sinon l'écart par élément. Ni conditions sur la flèche ni noms sous les molécules : les dire dans la légende, ou dessiner un schéma SVG |
 | Renvoi | `[](#id)` → « § 2.1 », « figure 3 », « tableau 1 » (jamais de numéro tapé) |
+| Phrase clé | `==texte==` : surlignée à l'encre de la page ; une par page ou par grande partie, quelques mots |
 | Source citée | `[Thermo 2026, p. 12]{.src}` ; apport extérieur : `[texte]{.hs}` |
 | Bibliographie | `biblio: refs.json` dans l'en-tête, `[Hay 2026 ; Bulik 2022, p. 4]{.src}` dans le texte (les clés du fichier), puis `::: bibliographie` et `:::` là où écrire la liste (repliée dans un volet qu'un clic sur une citation ouvre et que l'impression déplie ; `::: bibliographie {ouverte="oui"}` la laisse ouverte) : chaque citation devient un lien (référence complète au survol), chaque entrée renvoie aux passages qui la citent ; une clé absente du fichier donne un avis. Remplir le fichier par DOI : `python3 <skill>/biblio.py refs.json ajouter 10.1038/… --cle "Hay 2026"` (`--groupe`, `--note`, `--marque` ; `verifier` : entrées incomplètes). À poser d'office dès qu'une page cite plus d'une dizaine d'articles |
 | Note | `texte[^1]` puis `[^1]: La note.` |
@@ -75,7 +76,7 @@ identifiant). Pas de `#` : le titre vient de l'en-tête.
 | Code | bloc ouvert par ```` ```python ```` (`bash`, `javascript`, `html`, `css`, `json`, `latex`… : la langue après les trois accents) : coloré selon la langue, Catppuccin Latte en clair, Frappé en sombre ; sans langue, pas de couleur (sortie de terminal, arborescence) ; dans la ligne : `` `code` `` |
 | Bouton | `[Texte](url){.bouton}` (`.bouton .second`) ; `---` : filet à losange |
 
-**Image à partager** : posée d'office sur chaque figure, tableau et jouet ; au survol, trois boutons (lien, copier l'image, télécharger ; au doigt, feuille de partage du téléphone). Le PNG montre le bloc tel qu'il est (thème, réglages du jouet) et sa légende, rien d'autre : une légende doit donc se comprendre sans le texte autour.
+**Image à partager** : posée d'office sur chaque figure, tableau et jouet ; au survol, trois boutons (lien, copier l'image, télécharger ; au doigt, feuille de partage du téléphone). Le PNG montre le bloc (thème, réglages du jouet) et sa légende, composés comme sur un ordinateur même depuis un téléphone, rien d'autre (ni le « Comment lire » d'un jouet) : une légende doit donc se comprendre sans le texte autour.
 
 Blocs : `::: classe Titre facultatif {attributs}`, contenu, `:::` seul sur sa ligne ; ils s'emboîtent. `chapeau` ·
 `def`, `res`, `retenir`, `piege` (cartes) · `remarque`, `exemple`, `methode` (filet gauche) ; un titre qui ne dit que le
@@ -92,6 +93,10 @@ dans le HTML brut ; taper une espace ordinaire.
 
 ## Règles de fond
 
+- **Une seule ouverture.** Après le titre : un `chapeau` de trois phrases au plus (le sujet, la réponse, la phrase clé
+  surlignée), puis au plus un résumé (panneau `retenir` de six points, tableau de repères ou chiffres clés : un seul
+  des trois). Pas de sous-titre avec un chapeau, pas de paragraphe qui annonce le plan (le sommaire le fait) ; mode
+  de lecture, sources et repères secondaires dans un bloc `plus`, ou à la fin.
 - Prose rédigée, une idée par paragraphe ; encadrés rares. Toute figure a une légende et un texte de remplacement.
 - **Exercices, QCM, questions numériques : seulement sur demande** (alors lire `exercices.md`). Sans demande, la
   page explique, démontre et illustre.

@@ -482,10 +482,12 @@
       if (o.y2 && !this.o.y2 && !(o.marge && o.marge.d != null) && this.m.d === 16) this.m.d = 62;
       Object.assign(this.o, o); if (o.marge) Object.assign(this.m, o.marge); return this;
     }
-    estEtroit() { return (this.c.clientWidth || 600) < this.o.etroit; }
+    /* largeurs : celles des canevas sur ordinateur, le temps d'une image à partager */
+    _largeur() { return (Plot.largeurs && Plot.largeurs.get(this.c)) || this.c.clientWidth || this.c.parentNode.clientWidth || 600; }
+    estEtroit() { return this._largeur() < this.o.etroit; }
     _taille() {
       const dpr = Math.max(Plot.finesse || 0, window.devicePixelRatio || 1);   // finesse : le temps d'une image à partager
-      const w = Math.max(240, this.c.clientWidth || this.c.parentNode.clientWidth || 600);
+      const w = Math.max(240, this._largeur());
       const h = Math.round(w * (this.o.ratioEtroit && this.estEtroit() ? this.o.ratioEtroit : this.o.ratio));
       if (this.c.width !== Math.round(w * dpr) || this.c.height !== Math.round(h * dpr)) {
         this.c.width = Math.round(w * dpr); this.c.height = Math.round(h * dpr); this.c.style.height = h + "px";
@@ -754,6 +756,13 @@
   Plot._tous = new Set();
   function redessinerTout() { cache.clear(); Plot._tous.forEach(p => p._redessin && p._redessin()); }
 
+  /* un canevas dessiné sans Plot : dessin(largeur, finesse) est rappelé au changement de thème et pour l'image à partager,
+     avec la largeur en px CSS et le nombre de pixels par px à employer ; rend la fonction qui le redessine */
+  function toile(canvas, dessin) {
+    const p = { c: canvas, _redessin: () => dessin(Plot.prototype._largeur.call(p), Math.max(Plot.finesse || 0, window.devicePixelRatio || 1)) };
+    Plot._tous.add(p); return p._redessin;
+  }
+
   /* courbe de Catmull-Rom passant par [[x, y]…] : [X, Y], k sous-segments par intervalle */
   function lisse(pts, k = 12) {
     const X = [], Y = [];
@@ -817,7 +826,7 @@
     if (!c) return null;
     const p = new Plot(c, { ratio: 1, marge: { g: 0, d: 0, h: 0, b: 0 }, grille: false });
     p.auto(() => {
-      const W = c.clientWidth || c.parentNode.clientWidth || 600;
+      const W = p._largeur();
       const cols = Math.max(1, Math.min(o.max || n, Math.floor(W / (o.min || 150))));
       const rows = Math.ceil(n / cols), cw = W / cols, ch = cw * (o.h || 1);
       p.o.ratio = rows * ch / W; p._taille();
@@ -891,7 +900,7 @@
   addEventListener("afterprint", () => { if (themeAvant === null) return; if (themeAvant) racine.dataset.theme = themeAvant; else delete racine.dataset.theme; themeAvant = null; redessinerTout(); });
 
   window.Cours = { Plot, sliders, tex, renderMath, ecrireTexte, fmt, fmtS, fmtE, num, couleur, pret, store, redessiner: redessinerTout,
-    marque, ecrire: ecrirePx, mesurer: mesurerPx, trait, triangle, planche, lisse, POLICE_GRAPHE, demarre: false };
+    marque, ecrire: ecrirePx, mesurer: mesurerPx, trait, triangle, planche, toile, lisse, POLICE_GRAPHE, demarre: false };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer); else demarrer();
 })();
 
@@ -1105,23 +1114,26 @@
 
 /*@ image | <figure\b|<table\b|class="jouet\b */
 /* Partager une figure, un tableau ou un jouet : au survol (toujours visibles au doigt), trois boutons : lien, copier l'image,
-   télécharger (ou la feuille de partage du téléphone). L'image est une carte PNG : le bloc tel qu'on le voit (thème,
-   réglages du jouet) et sa légende.
+   télécharger (ou la feuille de partage du téléphone) ; l'icône se change en coche, sans texte. L'image est une carte PNG :
+   le bloc (thème affiché, réglages du jouet) et sa légende, composés comme sur un ordinateur même depuis un téléphone. Le
+   « Comment lire » d'un jouet n'y est pas, sauf data-image="lire" sur le jouet.
    Tout se fait dans la page : une copie du bloc et des styles, dans un SVG (foreignObject), peinte sur un canevas.
    TeXtured.image(élément) rend la promesse du PNG. */
 (() => {
   const racine = document.documentElement, BLOCS = "figure, .jouet, .tableau";
-  const EN = (racine.lang || "fr").slice(0, 2) === "en", MARGE = 26;
+  const EN = (racine.lang || "fr").slice(0, 2) === "en", MARGE = 26, ECRAN = 1280;
   const DIRE = EN
     ? { lien: "Copy the link", copier: "Copy as an image", telecharger: "Download the image", partager: "Share the image",
-        lienOk: "Link copied", copierOk: "Image copied", telechargerOk: "Image downloaded", repli: "Copy refused: image downloaded", rate: "Image failed" }
+        lienOk: "Link copied", partagerOk: "Image shared", copierOk: "Image copied", telechargerOk: "Image downloaded", repli: "Copy refused: image downloaded", rate: "Image failed" }
     : { lien: "Copier le lien", copier: "Copier l'image", telecharger: "Télécharger l'image", partager: "Partager l'image",
-        lienOk: "Lien copié", copierOk: "Image copiée", telechargerOk: "Image téléchargée", repli: "Copie refusée : image téléchargée", rate: "Échec de l'image" };
+        lienOk: "Lien copié", partagerOk: "Image partagée", copierOk: "Image copiée", telechargerOk: "Image téléchargée", repli: "Copie refusée : image téléchargée", rate: "Échec de l'image" };
   const ICONES = {
     lien: '<path d="M6.7 9.3a2.6 2.6 0 0 0 3.7 0l2.4-2.4a2.6 2.6 0 0 0-3.7-3.7L8 4.3M9.3 6.7a2.6 2.6 0 0 0-3.7 0L3.2 9.1a2.6 2.6 0 0 0 3.7 3.7L8 11.7"/>',
     copier: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M3.6 10.5h-.4a.8.8 0 0 1-.8-.8V3.2a.8.8 0 0 1 .8-.8h6.5a.8.8 0 0 1 .8.8v.4"/>',
     telecharger: '<path d="M8 2.2v7.6M4.8 6.8 8 10l3.2-3.2M2.6 13.4h10.8"/>',
     partager: '<path d="M8 10V2.4M5 5.2l3-3 3 3M4.4 7.6H3.2v6h9.6v-6h-1.2"/>',
+    fait: '<path class="coche" pathLength="1" d="m3 8.6 3.3 3.3L13 4.8"/>',
+    rate: '<path d="M8 3v6.2M8 12.4v.2"/>',
   };
   const echapper = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const enDonnees = blob => new Promise((ok, non) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = () => non(l.error); l.readAsDataURL(blob); });
@@ -1185,37 +1197,63 @@
     const l = vectoriel ? Math.max(l0, img.clientWidth * 3) : Math.min(l0, 2400);
     return peint(img.source, l, l * h0 / l0);
   }
-  /* canevas des jouets : redessinés au moins à 3 points par pixel, le temps de les copier */
-  function toiles(bloc) {
+  /* canevas des jouets : redessinés à leur largeur sur ordinateur et au moins à 3 points par pixel, le temps de les copier */
+  function toiles(bloc, largeurs) {
     const Plot = window.Cours && window.Cours.Plot, t = [...bloc.querySelectorAll("canvas")];
     const graphes = Plot ? [...Plot._tous].filter(p => p._redessin && bloc.contains(p.c)) : [];
-    if (graphes.length) { Plot.finesse = 3; graphes.forEach(p => p._redessin()); }
+    if (graphes.length) { Plot.finesse = 3; Plot.largeurs = new Map(t.map((c, i) => [c, largeurs[i]])); graphes.forEach(p => p._redessin()); }
     try { return t.map(c => c.width && c.height ? c.toDataURL("image/png") : ""); }
-    finally { if (graphes.length) { Plot.finesse = 0; graphes.forEach(p => p._redessin()); } }
+    finally { if (graphes.length) { Plot.finesse = 0; Plot.largeurs = null; graphes.forEach(p => p._redessin()); } }
   }
 
   const DESSIN = "svg:not(.katex svg, svg svg), img, canvas";
+  /* un écran d'ordinateur : un cadre caché de 1 280 px, aux styles de la page, où le bloc se compose comme sur un PC */
+  async function ecran() {
+    const f = document.createElement("iframe"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
+    f.style.cssText = "position:fixed;left:-20000px;top:0;width:" + ECRAN + "px;height:900px;border:0;visibility:hidden";
+    document.body.append(f);
+    const d = f.contentDocument, r = d.documentElement;
+    for (const a of racine.attributes) r.setAttribute(a.name, a.value);
+    for (const a of document.body.attributes) d.body.setAttribute(a.name, a.value);
+    await Promise.all([...document.querySelectorAll('style, link[rel~="stylesheet"]')].filter(s => !s.disabled && !s.closest("svg")).map(s => {
+      const c = d.importNode(s, true), pret = c.matches("link") && new Promise(ok => { c.onload = c.onerror = ok; setTimeout(ok, 4000); });
+      if (pret) c.href = s.href;   // l'adresse complète : le cadre n'a pas la sienne
+      d.head.append(c); return pret;
+    }));
+    return f;
+  }
+  /* la copie à sa place (colonne, bloc large, grille de figures) : ses ancêtres vides, et ses voisins quand ils comptent */
+  function situer(d, bloc, copie) {
+    let e = copie;
+    for (let p = bloc.parentElement, enfant = bloc; p && !p.matches("main"); enfant = p, p = p.parentElement) {
+      const c = p.cloneNode(false), rangee = /grid|flex/.test(getComputedStyle(p).display);
+      if (p.matches("details")) c.open = true;
+      for (const v of p.children) {
+        if (v === enfant) c.append(e);
+        else if (rangee) c.append(v.cloneNode(false));
+        else { const i = document.createElement("i"); i.hidden = true; c.append(i); }
+      }
+      e = c;
+    }
+    const page = d.createElement("div"), m = d.createElement("main"); page.className = "page"; m.append(e); page.append(m); d.body.append(page);
+    return page;
+  }
+  const polices = async d => { d.body.getBoundingClientRect(); await d.fonts.ready.catch(() => {}); };
   function largeur(bloc) {
     const l = bloc.getBoundingClientRect().width;
     if (bloc.matches(".jouet")) return l;
     if (bloc.matches(".tableau")) return Math.max(420, Math.ceil(bloc.querySelector("table").getBoundingClientRect().width) + 1);
-    if ([...bloc.children].some(e => !e.matches("svg, img, picture, a, canvas, p, figcaption, .schema-defile, .outils-image"))) return l;
-    const dessins = [...bloc.querySelectorAll(DESSIN)].filter(d => !d.closest(".outils-image"));
-    if (innerWidth < 760 && dessins.some(d => d.matches("svg:not([width])"))) return 640;
-    return Math.max(420, ...dessins.map(d => Math.ceil(d.getBoundingClientRect().width)));
+    if ([...bloc.children].some(e => !e.matches("svg, img, picture, a, canvas, p, figcaption, .schema-defile"))) return l;
+    return Math.max(420, ...[...bloc.querySelectorAll(DESSIN)].map(x => Math.ceil(x.getBoundingClientRect().width)));
   }
 
   /* la carte : copie du bloc sans ses commandes (réglages écrits en toutes lettres) */
-  async function carte(bloc) {
-    const images = [...bloc.querySelectorAll("img")], donnees = await Promise.all(images.map(photo)), dessins = toiles(bloc);
+  async function carte(bloc, d) {
+    const images = [...bloc.querySelectorAll("img")], donnees = await Promise.all(images.map(photo));
     const copie = bloc.cloneNode(true), champs = [...bloc.querySelectorAll("input, select, textarea")];
     copie.querySelectorAll("img").forEach((c, i) => {
       c.parentElement.matches("picture") && c.parentElement.querySelectorAll("source").forEach(s => s.remove());
       c.removeAttribute("srcset"); c.removeAttribute("sizes"); c.removeAttribute("loading"); c.src = donnees[i];
-    });
-    copie.querySelectorAll("canvas").forEach((c, i) => {
-      if (!dessins[i]) return c.remove();
-      const im = document.createElement("img"); im.src = dessins[i]; im.className = "toile"; im.alt = ""; c.replaceWith(im);
     });
     copie.querySelectorAll("input, select, textarea").forEach((c, i) => {
       const o = champs[i], s = document.createElement("b");
@@ -1225,12 +1263,24 @@
       s.textContent = o.tagName === "SELECT" ? (o.selectedOptions[0] || { textContent: "" }).textContent : o.value; c.replaceWith(s);
     });
     copie.querySelectorAll("script, style, button, .outils-image, .ancre, .katex-mathml").forEach(e => e.remove());
+    if (!/\blire\b/.test(bloc.dataset.image || "")) copie.querySelectorAll(".lire").forEach(e => e.remove());
     copie.querySelectorAll(".commandes").forEach(c => { if (!c.textContent.trim()) c.remove(); });
-    copie.querySelectorAll(".schema-defile").forEach(c => { c.className = ""; const s = c.querySelector("svg"); if (s) s.style.width = ""; });
+    // ce que la page a ajusté à un écran étroit : schéma qui défile, formule réduite
+    copie.querySelectorAll(".schema-defile").forEach(c => { const s = c.querySelector("svg"); if (s) s.style.width = ""; c.replaceWith(...c.childNodes); });
+    copie.querySelectorAll(".katex-display > .katex").forEach(k => { k.style.fontSize = ""; });
     // hors de la page, « Figure 3 / » ne dit plus rien
     const num = copie.querySelector(":is(figcaption, caption) > b:first-child"); if (num && /\/\s*$/.test(num.textContent)) num.remove();
-    const m = document.createElement("main"); m.className = "carte-image"; m.setAttribute("aria-hidden", "true"); m.inert = true;
-    m.append(copie);
+    // composée à sa place dans l'écran d'ordinateur, la copie donne la largeur de la carte et celle des canevas
+    const page = situer(d, bloc, copie);
+    await polices(d); await Promise.all([...copie.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
+    const l = Math.ceil(largeur(copie)) + 2 * MARGE, vides = [...copie.querySelectorAll("canvas")];
+    const dessins = toiles(bloc, vides.map(c => c.clientWidth));
+    vides.forEach((c, i) => {
+      if (!dessins[i]) return c.remove();
+      const im = d.createElement("img"); im.src = dessins[i]; im.className = "toile"; im.alt = ""; c.replaceWith(im);
+    });
+    const m = d.createElement("main"); m.className = "carte-image"; m.setAttribute("aria-hidden", "true"); m.style.width = l + "px";
+    m.append(copie); page.remove();
     // dégradés, flèches et symboles définis ailleurs dans la page
     const ids = new Set([...copie.outerHTML.matchAll(/url\((?:&quot;|["'])?#([^"'&)]+)|<use\b[^>]*href="#([^"]+)"/g)].map(x => x[1] || x[2]));
     const ailleurs = [...ids].filter(id => !copie.querySelector("#" + CSS.escape(id))).map(id => document.getElementById(id)).filter(Boolean);
@@ -1238,24 +1288,23 @@
       const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.style.cssText = "position:absolute;width:0;height:0";
       s.append(...ailleurs.map(e => e.cloneNode(true))); m.append(s);
     }
-    return m;
+    d.body.append(m);
+    await polices(d); await Promise.all([...m.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
+    const h = Math.ceil(m.getBoundingClientRect().height);
+    m.classList.add("posee");
+    return { l, h, xml: new XMLSerializer().serializeToString(m), corps: d.defaultView.getComputedStyle(d.documentElement).fontSize };
   }
 
   async function image(bloc) {
-    const l = Math.ceil(largeur(bloc)) + 2 * MARGE, m = await carte(bloc);
-    m.style.width = l + "px"; document.body.append(m);
-    let h, xml;
-    try {
-      await Promise.all([document.fonts.load('400 13px "TX Sans"'), document.fonts.load('700 13px "TX Sans"')]).catch(() => {});
-      await Promise.all([...m.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
-      h = Math.ceil(m.getBoundingClientRect().height);
-      m.classList.add("posee"); xml = new XMLSerializer().serializeToString(m);
-    } finally { m.remove(); }
+    await Promise.all([document.fonts.load('400 13px "TX Sans"'), document.fonts.load('700 13px "TX Sans"')]).catch(() => {});
+    const cadre = await ecran(); let c0;
+    try { c0 = await carte(bloc, cadre.contentDocument); } finally { cadre.remove(); }
+    const { l, h, xml } = c0;
     const theme = window.txTheme ? window.txTheme.theme : racine.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     const attributs = [...racine.attributes].filter(a => /^(data-(tirage|densite)|lang|class)$/.test(a.name)).map(a => a.name + '="' + echapper(a.value) + '"').join(" ");
-    const style = (racine.getAttribute("style") || "") + ";color-scheme:" + theme + ";font-size:" + getComputedStyle(racine).fontSize;
-    // le SVG garde la largeur de la fenêtre, pour que les @media et les vw y valent autant que dans la page ; le canevas coupe
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + Math.max(l, innerWidth) + '" height="' + h + '" ' + attributs + ' data-theme="' + theme + '" style="' + echapper(style) + '"><style>'
+    const style = (racine.getAttribute("style") || "") + ";color-scheme:" + theme + ";font-size:" + c0.corps;
+    // le SVG a la largeur de l'écran d'ordinateur, pour que les @media et les vw y valent autant que dans le cadre ; le canevas coupe
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + Math.max(l, ECRAN) + '" height="' + h + '" ' + attributs + ' data-theme="' + theme + '" style="' + echapper(style) + '"><style>'
       + echapper(await styles(theme)).replace(/&quot;/g, '"') + '</style><foreignObject x="0" y="0" width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml">' + xml + "</body></foreignObject></svg>";
     const im = new Image();
     await new Promise((ok, non) => { im.onload = ok; im.onerror = () => non(new Error("SVG refusé")); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
@@ -1290,7 +1339,7 @@
     async telecharger(b) { telecharger(await image(b), nomFichier(b)); return DIRE.telechargerOk; },
     async partager(b) {
       const blob = await image(b);
-      try { await navigator.share({ files: [new File([blob], nomFichier(b), { type: "image/png" })] }); return ""; }
+      try { await navigator.share({ files: [new File([blob], nomFichier(b), { type: "image/png" })] }); return DIRE.partagerOk; }
       catch (e) { if (e.name === "AbortError") return ""; telecharger(blob, nomFichier(b)); return DIRE.telechargerOk; }
     },
   };
@@ -1299,17 +1348,22 @@
     if (b.parentElement.closest(BLOCS + ", .couverture, [aria-hidden='true']")) return;
     if (!b.matches(".jouet") && !b.querySelector(b.matches(".tableau") ? "table" : DESSIN)) return;
     const o = document.createElement("span"); o.className = "outils-image"; o.setAttribute("role", "group"); o.setAttribute("aria-label", EN ? "Share" : "Partager");
-    const dit = document.createElement("span"); dit.className = "dit"; dit.setAttribute("role", "status"); o.append(dit);
-    let delai = 0;
+    const dit = document.createElement("span"); dit.className = "sr"; dit.setAttribute("role", "status"); o.append(dit);   // pour les lecteurs d'écran seulement
     for (const nom of [ident(b) && /^http/.test(location.protocol) && "lien", "copier", partage ? "partager" : "telecharger"]) {
       if (!nom) continue;
       const a = document.createElement("button"); a.type = "button"; a.className = "discret"; a.title = DIRE[nom]; a.setAttribute("aria-label", DIRE[nom]);
-      a.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' + ICONES[nom] + "</svg>";
+      const icone = n => { a.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' + ICONES[n] + "</svg>"; };
+      icone(nom); let delai = 0;
       a.addEventListener("click", async () => {
         if (o.classList.contains("occupe")) return;
-        clearTimeout(delai); o.classList.add("occupe", "actif"); dit.textContent = "…";
-        try { dit.textContent = await ACTIONS[nom](b); } catch (e) { console.error(e); dit.textContent = DIRE.rate; }
-        o.classList.remove("occupe"); delai = setTimeout(() => { o.classList.remove("actif"); dit.textContent = ""; }, 1800);
+        clearTimeout(delai); a.classList.remove("fait", "rate"); icone(nom);
+        o.classList.add("occupe", "actif"); a.classList.add("travail"); dit.textContent = "";
+        let fin = "fait";
+        try { dit.textContent = await ACTIONS[nom](b); if (!dit.textContent) fin = ""; }   // partage annulé : rien à confirmer
+        catch (e) { console.error(e); dit.textContent = DIRE.rate; fin = "rate"; }
+        o.classList.remove("occupe"); a.classList.remove("travail");
+        if (fin) { a.classList.add(fin); icone(fin); }
+        delai = setTimeout(() => { o.classList.remove("actif"); a.classList.remove("fait", "rate"); icone(nom); dit.textContent = ""; }, fin ? 1500 : 0);
       });
       o.append(a);
     }

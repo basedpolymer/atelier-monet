@@ -46,7 +46,10 @@ Règles :
   Des boutons dans les commandes : `<div class="ligne-boutons"><button type="button">Nouveau tirage</button></div>`.
 - Un jouet est large d'office (`<div class="jouet large">`, ou dans `::: large`) ; `<div class="jouet">` seul le garde dans la colonne.
 - L'image à partager d'un jouet écrit ses réglages en toutes lettres (« m 100 ») et redessine les `Cours.Plot` en haute
-  définition ; un canevas dessiné autrement est copié à la définition de l'écran : y tenir compte de `devicePixelRatio`.
+  définition ; un canevas dessiné autrement passe
+  par `const maj = Cours.toile(canvas, (l, d) => …)` (l : largeur en px CSS, d : pixels par px ; y poser `canvas.width`,
+  `canvas.height`, `canvas.style.height`, puis dessiner ; `maj()` redessine), sinon il est copié tel qu'à l'écran.
+- « Comment lire » n'est pas dans l'image à partager ; `<div class="jouet" data-image="lire">` l'y garde.
 - Le titre s'écrit `<h4>` : `textured.py` lui donne le niveau de sa place (h3 sous une section `##`), et décale
   d'autant les titres écrits dans le jouet. Un libellé fait d'une formule (`\(k\)`) donne aussi son nom au curseur
   (`aria-label`, posé à la construction) ; un titre créé par le script du jouet prend le niveau du titre plus un.

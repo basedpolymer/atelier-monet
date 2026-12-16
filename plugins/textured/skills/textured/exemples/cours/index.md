@@ -1,6 +1,5 @@
 ---
 titre: Polymères et procédés
-soustitre: Un cours d'exemple en deux chapitres, pour montrer le mode cours de TeXtured
 cours: Polymères et procédés
 auteur: basedpolymer
 date: 2026-11-19
@@ -12,7 +11,7 @@ avertissement: **Cours d'exemple.** Il montre le gabarit, pas un programme : les
 ---
 
 ::: chapeau
-Deux chapitres courts : la thermodynamique d'un mélange de polymères, puis la régulation de la température du
+Un cours d'exemple en deux chapitres courts : la thermodynamique d'un mélange de polymères, puis la régulation de la température du
 réacteur qui les fabrique. Chacun a ses jouets et ses priorités de révision, reprises dans la liste
 ci-dessous.
 :::

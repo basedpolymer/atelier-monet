@@ -227,8 +227,12 @@ def markdown(texte):
                 titre_attr = f' titre="{titre}"' if titre else ""
                 ligne = f"{m.group(1)} {{.{m.group(2)}{titre_attr}{attrs}}}"
         lignes.append(ligne)
-    commande = ["pandoc", "-f", "markdown+fenced_divs+bracketed_spans+smart+tex_math_single_backslash", "-t", "html5", "--mathjax", "--wrap=none"]
-    r = subprocess.run(commande, input="\n".join(lignes), capture_output=True, text=True)
+    # mark : ==texte== (pandoc 3) ; un pandoc plus ancien s'en passe, <mark>texte</mark> y reste possible
+    for mark in ("+mark", ""):
+        commande = ["pandoc", "-f", "markdown+fenced_divs+bracketed_spans+smart+tex_math_single_backslash" + mark, "-t", "html5", "--mathjax", "--wrap=none"]
+        r = subprocess.run(commande, input="\n".join(lignes), capture_output=True, text=True)
+        if r.returncode == 0 or "mark" not in r.stderr:
+            break
     if r.returncode != 0:
         sys.exit("textured : pandoc a échoué : " + r.stderr.strip())
     return coloration(r.stdout)

@@ -5,7 +5,7 @@ propres (« OK », aucune ligne « erreur : » ni « avis : »), avec une couver
 chaque place et chaque teinte, sur plusieurs tirages ; contrôle favicons et titres d'onglet (le même favicon sur tout le
 cours, l'icône d'écran d'accueil d'une page publiée, les clés icone: et onglet:, les dessins sur mesure) ; si un
 navigateur Chromium est là, ouvre chaque page à jouets sans interface et exige que leur code ait tourné sans erreur, et
-fabrique l'image à partager de chaque figure, tableau et jouet ;
+fabrique l'image à partager de chaque figure, tableau et jouet, la même à la largeur d'un téléphone ;
 avec --pdf, produit aussi le PDF de exemple.md et celui d'une page à couverture.
 
     python3 tests/verifier.py [--pdf]
@@ -593,6 +593,13 @@ def jouets(page, nav, tmp):
 
 
 def images(page, nav, tmp):
+    """Images à partager dans une fenêtre d'ordinateur puis dans une fenêtre étroite : toutes faites, et aux mêmes tailles."""
+    pc, tel = (images_a(page, nav, tmp, l) for l in (1400, 500))
+    if pc and tel and pc != tel:
+        echecs.append(f"{page.name} : images à partager différentes sur écran étroit : {pc} et {tel}")
+
+
+def images_a(page, nav, tmp, largeur):
     """Fabrique l'image à partager de chaque figure, tableau et jouet de la page : un PNG assez grand pour tous. La page
     annonce son résultat à un serveur local (--dump-dom rendrait la main avant la fin du travail)."""
     recu, fini = [], threading.Event()
@@ -614,12 +621,12 @@ def images(page, nav, tmp):
     source = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', "", page.read_text(encoding="utf-8"), count=1)
     avant, _, apres = source.rpartition("</body>")   # le dernier : le script de la page en contient un dans une chaîne
     essai.write_text(avant + """<script>addEventListener("load", async () => {
-  const blocs = [...document.querySelectorAll(".a-image")]; let bons = 0;
-  for (const b of blocs) { try { const i = await createImageBitmap(await TeXtured.image(b)); if (i.width > 800 && i.height > 100) bons++; } catch (e) { console.error(e); } }
-  new Image().src = "http://127.0.0.1:PORT/images?" + bons + "/" + blocs.length;
+  const blocs = [...document.querySelectorAll(".a-image")]; let bons = 0; const tailles = [];
+  for (const b of blocs) { try { const i = await createImageBitmap(await TeXtured.image(b)); tailles.push(i.width + 'x' + i.height); if (i.width > 800 && i.height > 100) bons++; } catch (e) { console.error(e); } }
+  new Image().src = "http://127.0.0.1:PORT/images?" + bons + "/" + blocs.length + "/" + tailles;
 });</script></body>""".replace("PORT", str(serveur.server_port)) + apres, encoding="utf-8")
-    p = subprocess.Popen([nav, "--headless", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0",
-                          f"--user-data-dir={tmp / ('profil-images-' + page.stem)}", essai.resolve().as_uri()],
+    p = subprocess.Popen([nav, "--headless", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0", f"--window-size={largeur},900",
+                          f"--user-data-dir={tmp / f'profil-images-{page.stem}-{largeur}'}", essai.resolve().as_uri()],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     fini.wait(60)
     p.terminate()
@@ -628,10 +635,11 @@ def images(page, nav, tmp):
     except subprocess.TimeoutExpired:
         p.kill()
     serveur.shutdown()
-    bons, _, total = (recu[0] if recu else "").partition("/")
+    bons, total, tailles = (recu[0].split("/") if recu else ("", "0", ""))
     if not recu or bons != total or total == "0":
         echecs.append(f"{page.name} : images à partager {recu[0] if recu else 'sans réponse'}")
-    print(f"  images à partager de {page.name} : {recu[0] if recu else 'erreur'}")
+    print(f"  images à partager de {page.name}, fenêtre de {largeur} px : {bons + '/' + total if recu else 'erreur'}")
+    return tailles
 
 
 def main():
