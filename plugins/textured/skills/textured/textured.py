@@ -1197,8 +1197,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     if lettrine.lower() in ("non", "no", "false") or marque:
         lettrine = ""
     elif not lettrine:
-        premier = next((c for c in unicodedata.normalize("NFD", titre_nu) if c.isalnum() and c.isascii()), "")
-        lettrine = premier.upper()
+        lettrine = couverture.premiere_lettre(titre_nu, lang)
     tete = ['<header class="titre">']
     if fond:
         tete.append(f'<div class="fond" aria-hidden="true">{fond.group(0)}</div>')

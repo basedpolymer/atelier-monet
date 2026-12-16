@@ -20,6 +20,7 @@ import math
 import random
 import re
 import sys
+import unicodedata
 from collections import Counter
 
 from motifs import ALIAS, CATALOGUE, DOMAINE, MOTIFS, n, sans_accents, scores
@@ -573,6 +574,20 @@ def lignes(valeur):
             for x in re.split(r"\s+\|\s+", valeur or "") if x.strip()]
 
 
+
+# articles de tête sautés par la lettrine : « l' » et « d' » seulement devant une apostrophe, les autres devant une espace
+ARTICLES = {"fr": r"(?:les|le|la|un|une|des|du|de\s+la)\s+|[ld]['’]", "en": r"(?:the|an|a)\s+"}
+
+
+def premiere_lettre(titre, lang="fr"):
+    """Lettrine d'un titre : la première lettre du premier mot, l'article de tête sauté (« La boulimie » → B,
+    « L'acide » → A, « The bulimia » → B). Un titre fait du seul article garde sa première lettre."""
+    lettre = lambda t: next((c for c in unicodedata.normalize("NFD", t) if c.isalnum() and c.isascii()), "").upper()
+    motif = ARTICLES["fr"] + ("|" + ARTICLES["en"] if lang == "en" else "")
+    reste = re.sub(rf"^\s*(?:{motif})(?=\w)", "", titre, count=1, flags=re.I)
+    return lettre(reste) or lettre(titre)
+
+
 def page_de_garde(meta, lang, tirage):
     """Page de garde d'un rapport LaTeX (« couverture: garde ») : sur papier blanc, établissement en haut sur un filet
     (« etablissement: a | b », sinon le surtitre), grande lettrine pâle derrière le titre, sous-titre gris, accroche en
@@ -583,7 +598,7 @@ def page_de_garde(meta, lang, tirage):
     if lettre.lower() in ("non", "no", "false"):
         lettre = ""
     elif not lettre or len(lettre) > 2:
-        lettre = next((c for c in titre if c.isalnum()), "").upper()
+        lettre = premiere_lettre(titre, lang)
     haut = lignes(meta.get("etablissement") or meta.get("surtitre", ""))
     bas = lignes(meta.get("mentions", ""))
     m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", meta.get("date", "").strip())

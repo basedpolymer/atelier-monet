@@ -48,9 +48,9 @@ lettrine: R
 
 `etablissement:` (lignes séparées par « | », sinon le surtitre) en haut sur un filet ; `titre:` et `soustitre:` ;
 `accroche:` en italique sur un filet de l'encre ; en bas `auteur:`, puis `mentions:` (« | » entre les lignes, `*…*` en
-italique) et la date. `lettrine:` : la lettre pâle derrière le titre (par défaut, la première du titre ; elle sert aussi
-au titre de la page). Avec `plan: pdf` et `entete: oui`, le PDF suit le rapport LaTeX : garde, sommaire, pages à titre
-courant.
+italique) et la date. `lettrine:` : la lettre pâle derrière le titre (par défaut, la première du premier mot du titre,
+article sauté ; elle sert aussi au titre de la page). Avec `plan: pdf` et `entete: oui`, le PDF suit le rapport
+LaTeX : garde, sommaire, pages à titre courant.
 
 ## Catalogue
 
