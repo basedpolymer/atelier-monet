@@ -352,7 +352,7 @@ def titres(corps, meta):
             numero, dedans = nu(deja.group(1)), dedans[deja.end():]
         prefixe = f'<span class="num">{numero}</span>' if numero else ""
         plan.append((niveau, ident, prefixe + dedans.strip()))
-        etiquettes[ident] = f"§ {numero}" if numero else nu(dedans)
+        etiquettes[ident] = f"§\u00a0{numero}" if numero else nu(dedans)
         return f"<h{niveau}{attrs}>{prefixe}{dedans}</h{niveau}>"
 
     corps = hors(PROTEGE, corps, lambda t: re.sub(r"<h([1-6])\b([^>]*)>(.*?)</h\1\s*>", un, t, flags=re.S))
