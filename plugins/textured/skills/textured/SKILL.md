@@ -76,7 +76,7 @@ identifiant). Pas de `#` : le titre vient de l'en-tête.
 | Code | bloc ouvert par ```` ```python ```` (`bash`, `javascript`, `html`, `css`, `json`, `latex`… : la langue après les trois accents) : coloré selon la langue, Catppuccin Latte en clair, Frappé en sombre ; sans langue, pas de couleur (sortie de terminal, arborescence) ; dans la ligne : `` `code` `` |
 | Bouton | `[Texte](url){.bouton}` (`.bouton .second`) ; `---` : filet à losange |
 
-**Image à partager** : posée d'office sur chaque figure, tableau et jouet ; au survol, trois boutons (lien, copier l'image, télécharger ; au doigt, feuille de partage du téléphone). Le PNG montre le bloc (thème, réglages du jouet) et sa légende, composés comme sur un ordinateur même depuis un téléphone, rien d'autre (ni le « Comment lire » d'un jouet) : une légende doit donc se comprendre sans le texte autour.
+**Image à partager** : posée d'office sur chaque figure, tableau et jouet ; au survol, trois boutons (lien, copier l'image, télécharger ; au doigt, feuille de partage du téléphone). Le PNG montre le bloc (thème, réglages du jouet) et sa légende, composés comme sur un ordinateur même depuis un téléphone, rien d'autre (ni le « Comment lire » d'un jouet) : une légende doit donc se comprendre sans le texte autour. Une `<figure>` faite de HTML seul (ni image, ni SVG) : `data-image` sur elle.
 
 Blocs : `::: classe Titre facultatif {attributs}`, contenu, `:::` seul sur sa ligne ; ils s'emboîtent. `chapeau` ·
 `def`, `res`, `retenir`, `piege` (cartes) · `remarque`, `exemple`, `methode` (filet gauche) ; un titre qui ne dit que le

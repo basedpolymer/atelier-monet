@@ -453,7 +453,10 @@ def figures_tableaux(corps, T, etiquettes):
             return table
         return f'<div class="tableau" role="region" tabindex="0"{nom}>{table}</div>'
 
-    corps = hors(PROTEGE, corps, lambda t: re.sub(r"<figure\b([^>]*)>(.*?)</figure>", figure, t, flags=re.S))
+    # une figure montrée dans un <pre> ou un script reste telle quelle ; une figure qui contient un <pre> est numérotée
+    proteges = [m.span() for m in PROTEGE.finditer(corps)]
+    corps = re.sub(r"<figure\b([^>]*)>(.*?)</figure>",
+                   lambda m: m.group(0) if any(d <= m.start() < f for d, f in proteges) else figure(m), corps, flags=re.S)
     corps = re.sub(r"<table\b([^>]*)>(.*?)</table>", tableau, corps, flags=re.S)
     return corps
 
@@ -822,6 +825,7 @@ class Controle(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.pile, self.ids, self.cibles, self.classes = [], {}, [], set()
         self.niveau, self.polices, self.scripts_externes, self._classes = 2, set(), False, []
+        self.site = False   # mode --assets : la page est servie par un site
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -835,7 +839,7 @@ class Controle(HTMLParser):
             self.cibles.append(a["href"][1:])
         if any(k.startswith("on") for k in a):
             avis.append(f"attribut d'événement en ligne sur <{tag}> (ligne {ligne}) : bloqué par la politique de sécurité, passer par addEventListener")
-        if tag == "script" and a.get("src"):
+        if tag == "script" and a.get("src") and not (self.site and re.match(r"/[^/]", a["src"])):   # un script du site même : permis par 'self'
             self.scripts_externes = True
         if tag == "svg" and "figure" in self.pile and "aria-hidden" not in a and not ("role" in a and ("aria-label" in a or "aria-labelledby" in a)):
             if "katex" not in " ".join(self._classes):
@@ -1286,6 +1290,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     page = noms_commandes(page)
 
     controle = Controle()
+    controle.site = bool(assets)
     controle.feed(page)
     controle.bilan()
 

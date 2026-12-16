@@ -756,7 +756,7 @@
   Plot._tous = new Set();
   function redessinerTout() { cache.clear(); Plot._tous.forEach(p => p._redessin && p._redessin()); }
 
-  /* un canevas dessiné sans Plot : dessin(largeur, finesse) est rappelé au changement de thème et pour l'image à partager,
+  /* un canevas (ou un <svg> rempli par un script) dessiné sans Plot : dessin(largeur, finesse) est rappelé au changement de thème et pour l'image à partager,
      avec la largeur en px CSS et le nombre de pixels par px à employer ; rend la fonction qui le redessine */
   function toile(canvas, dessin) {
     const p = { c: canvas, _redessin: () => dessin(Plot.prototype._largeur.call(p), Math.max(Plot.finesse || 0, window.devicePixelRatio || 1)) };
@@ -1249,6 +1249,9 @@
 
   /* la carte : copie du bloc sans ses commandes (réglages écrits en toutes lettres) */
   async function carte(bloc, d) {
+    // schémas SVG remplis par un script (Cours.toile) : repérés pour être redessinés à la largeur de la carte
+    const Plot = window.Cours && window.Cours.Plot, vifs = Plot ? [...Plot._tous].filter(p => p._redessin && bloc.contains(p.c) && p.c.matches("svg")) : [];
+    vifs.forEach((p, i) => { p.c.dataset.vif = i; });
     const images = [...bloc.querySelectorAll("img")], donnees = await Promise.all(images.map(photo));
     const copie = bloc.cloneNode(true), champs = [...bloc.querySelectorAll("input, select, textarea")];
     copie.querySelectorAll("img").forEach((c, i) => {
@@ -1262,7 +1265,7 @@
       if (o.type === "range" && sortie) return c.remove();
       s.textContent = o.tagName === "SELECT" ? (o.selectedOptions[0] || { textContent: "" }).textContent : o.value; c.replaceWith(s);
     });
-    copie.querySelectorAll("script, style, button, .outils-image, .ancre, .katex-mathml").forEach(e => e.remove());
+    copie.querySelectorAll("script, style, noscript, button:not([data-image]), .outils-image, .ancre, .katex-mathml").forEach(e => e.remove());
     if (!/\blire\b/.test(bloc.dataset.image || "")) copie.querySelectorAll(".lire").forEach(e => e.remove());
     copie.querySelectorAll(".commandes").forEach(c => { if (!c.textContent.trim()) c.remove(); });
     // ce que la page a ajusté à un écran étroit : schéma qui défile, formule réduite
@@ -1275,6 +1278,12 @@
     await polices(d); await Promise.all([...copie.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
     const l = Math.ceil(largeur(copie)) + 2 * MARGE, vides = [...copie.querySelectorAll("canvas")];
     const dessins = toiles(bloc, vides.map(c => c.clientWidth));
+    if (vifs.length) {
+      const places = vifs.map((_, i) => copie.querySelector('svg[data-vif="' + i + '"]'));
+      Plot.largeurs = new Map(vifs.map((p, i) => [p.c, places[i] && places[i].getBoundingClientRect().width]));
+      try { vifs.forEach((p, i) => { p._redessin(); if (places[i]) places[i].replaceWith(d.importNode(p.c, true)); }); }
+      finally { Plot.largeurs = null; vifs.forEach(p => { p._redessin(); delete p.c.dataset.vif; }); }
+    }
     vides.forEach((c, i) => {
       if (!dessins[i]) return c.remove();
       const im = d.createElement("img"); im.src = dessins[i]; im.className = "toile"; im.alt = ""; c.replaceWith(im);
@@ -1346,7 +1355,7 @@
 
   document.querySelectorAll("main :is(" + BLOCS + ")").forEach(b => {
     if (b.parentElement.closest(BLOCS + ", .couverture, [aria-hidden='true']")) return;
-    if (!b.matches(".jouet") && !b.querySelector(b.matches(".tableau") ? "table" : DESSIN)) return;
+    if (!b.matches(".jouet, [data-image]") && !b.querySelector(b.matches(".tableau") ? "table" : DESSIN)) return;
     const o = document.createElement("span"); o.className = "outils-image"; o.setAttribute("role", "group"); o.setAttribute("aria-label", EN ? "Share" : "Partager");
     const dit = document.createElement("span"); dit.className = "sr"; dit.setAttribute("role", "status"); o.append(dit);   // pour les lecteurs d'écran seulement
     for (const nom of [ident(b) && /^http/.test(location.protocol) && "lien", "copier", partage ? "partager" : "telecharger"]) {
@@ -1659,7 +1668,7 @@
    un schéma aurait un texte trop fin s'élargit (.elargi). Refait au redimensionnement et à l'ouverture d'un repli. */
 (() => {
   const TROP_FIN = 8.5, LISIBLE = 10;
-  const candidat = s => !(s.closest(".katex") || s.parentElement.closest("svg") || !s.viewBox || !s.viewBox.baseVal || s.viewBox.baseVal.width < 200);
+  const candidat = s => !(s.closest(".katex") || s.parentElement.closest("svg") || !s.viewBox || !s.viewBox.baseVal || s.viewBox.baseVal.width < 200 || s.closest("[data-entier]"));   // data-entier : un dessin qui se lit petit, jamais défilant
   const plusPetit = s => { let fs = Infinity; s.querySelectorAll("text").forEach(t => { const f = parseFloat(getComputedStyle(t).fontSize); if (f > 0) fs = Math.min(fs, f); }); return fs; };
   function bords(c) {
     if (!c.classList.contains("actif")) return;

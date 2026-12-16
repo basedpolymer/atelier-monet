@@ -48,8 +48,10 @@ Règles :
 - L'image à partager d'un jouet écrit ses réglages en toutes lettres (« m 100 ») et redessine les `Cours.Plot` en haute
   définition ; un canevas dessiné autrement passe
   par `const maj = Cours.toile(canvas, (l, d) => …)` (l : largeur en px CSS, d : pixels par px ; y poser `canvas.width`,
-  `canvas.height`, `canvas.style.height`, puis dessiner ; `maj()` redessine), sinon il est copié tel qu'à l'écran.
-- « Comment lire » n'est pas dans l'image à partager ; `<div class="jouet" data-image="lire">` l'y garde.
+  `canvas.height`, `canvas.style.height`, puis dessiner ; `maj()` redessine), sinon il est copié tel qu'à l'écran. De même
+  pour un `<svg>` que le script remplit. Sur téléphone, un grand schéma défile dans son cadre ; `data-entier` sur le `<svg>` le garde entier.
+- « Comment lire » n'est pas dans l'image à partager ; `<div class="jouet" data-image="lire">` l'y garde. Les boutons n'y sont pas non plus,
+  sauf `<button data-image>` (un bouton qui sert aussi d'étiquette).
 - Le titre s'écrit `<h4>` : `textured.py` lui donne le niveau de sa place (h3 sous une section `##`), et décale
   d'autant les titres écrits dans le jouet. Un libellé fait d'une formule (`\(k\)`) donne aussi son nom au curseur
   (`aria-label`, posé à la construction) ; un titre créé par le script du jouet prend le niveau du titre plus un.
