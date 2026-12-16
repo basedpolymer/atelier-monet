@@ -571,6 +571,8 @@ def lancer(args):
     sortie = r.stdout + r.stderr
     print(sortie.rstrip())
     for ligne in sortie.splitlines():
+        if ligne.startswith("textured : téléchargement de "):   # machine neuve : RDKit.js arrive, ce n'est pas un échec
+            continue
         if ligne.startswith(("ERREURS ", "textured :")) or ligne.strip().startswith(("erreur :", "avis :")):
             echecs.append(ligne.strip())
     if r.returncode not in (0,):
