@@ -59,7 +59,7 @@ Règles :
   ou reprendre. Un jouet qui a déjà son bouton de lecture : `data-boucle="non"` si une animation CSS y tourne aussi.
 - L'image à partager montre l'instant du clic, ou l'instant gelé. Une boucle qui se vide ou se remplit : `data-image="14s"` sur
   la `<figure>` ou le jouet donne l'instant où elle est complète.
-- L'explication n'est pas dans l'image à partager ; `<div class="jouet" data-image="lire">` l'y garde. Les boutons n'y sont pas non plus,
+- L'image à partager contient le titre, les réglages, le résultat, le dessin, la légende et l'explication ; pas les boutons,
   sauf `<button data-image>` (un bouton qui sert aussi d'étiquette).
 - Le titre s'écrit `<h4>` : `textured.py` lui donne le niveau de sa place (h3 sous une section `##`), et décale
   d'autant les titres écrits dans le jouet. Un libellé fait d'une formule (`\(k\)`) donne aussi son nom au curseur

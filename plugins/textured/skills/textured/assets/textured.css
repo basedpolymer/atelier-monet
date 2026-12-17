@@ -295,6 +295,15 @@ footer.pied p { margin: .2em 0; }
 }
 @page paysage { size: A4 landscape; margin: 16mm 18mm 18mm !important; }
 
+/*@ sommaire-ligne | class="sommaire-ligne\b */
+/* « plan: ligne » : les sections d'une page courte, en une ligne de liens sous le titre */
+.sommaire-ligne { margin: .8em 0 0; font: 400 .88em/1.5 var(--sans); }
+.sommaire-ligne ul { display: flex; flex-wrap: wrap; gap: .1rem 1.05rem; margin: 0; padding: 0; list-style: none; }
+.sommaire-ligne li { margin: 0; }
+.sommaire-ligne a { display: inline-flex; align-items: center; min-height: 24px; color: var(--encre); text-decoration: underline; text-decoration-color: var(--pastel-trait); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+.sommaire-ligne a:hover { text-decoration-color: var(--tirage); text-decoration-thickness: 2px; }
+@media print { .sommaire-ligne { display: none; } }
+
 /*@ plan | class="plan\b */
 nav.plan { margin: 0 0 2em; font: 400 .9em/1.35 var(--sans); }
 nav.plan .plan-titre { margin: 0 0 .4em; font-weight: 700; font-size: 1em; }
@@ -698,7 +707,7 @@ main .pied-nav a:hover { color: var(--doux); }
 .resultat { margin: .7em 0 .6em; font: 400 .9em/1.45 var(--sans); font-variant-numeric: tabular-nums; text-align: left; text-indent: 0; hyphens: manual; }
 .resultat b { color: var(--jouet-bord); }
 .resultat:empty { display: none; }
-.explication { margin: .6em 0 0; font-size: .9em; line-height: 1.38; color: var(--doux); text-align: left; text-indent: 0; text-wrap: pretty; }
+.jouet .explication { margin: .6em 0 0; font-size: .9em; line-height: 1.38; color: var(--doux); text-align: left; text-indent: 0; text-wrap: pretty; }
 /* anciens noms (« Comment lire », résultat encadré), gardés pour les pages déjà écrites */
 .lire { margin: .6em 0 0; font-size: .94em; color: var(--doux); }
 .lire::before { content: "Comment lire. "; font: 700 .93em var(--sans); color: var(--jouet-bord); }

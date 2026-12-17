@@ -1116,7 +1116,7 @@
 /* Partager une figure, un tableau ou un jouet : au survol (toujours visibles au doigt), trois boutons : lien, copier l'image,
    télécharger (ou la feuille de partage du téléphone) ; l'icône se change en coche, sans texte. L'image est une carte PNG :
    le bloc (thème affiché, réglages du jouet) et sa légende, composés comme sur un ordinateur même depuis un téléphone. Le
-   texte d'explication d'un jouet n'y est pas, sauf data-image="lire" sur le jouet.
+   texte d'explication d'un jouet y est ; l'ancien « Comment lire » (.lire), non, sauf data-image="lire" sur le jouet.
    Une figure animée en boucle a un bouton de plus, pause ou lecture. L'image montre l'instant du clic, ou l'instant gelé ;
    data-image="14s" choisit un autre instant quand la figure tourne. Une animation jouée une fois y est à son état final.
    Tout se fait dans la page : une copie du bloc et des styles, dans un SVG (foreignObject), peinte sur un canevas.
@@ -1340,7 +1340,7 @@
       s.textContent = o.tagName === "SELECT" ? (o.selectedOptions[0] || { textContent: "" }).textContent : o.value; c.replaceWith(s);
     });
     copie.querySelectorAll("script, style, noscript, button:not([data-image]), .outils-image, .ancre, .katex-mathml").forEach(e => e.remove());
-    if (!/\blire\b/.test(bloc.dataset.image || "")) copie.querySelectorAll(".explication, .lire").forEach(e => e.remove());
+    if (!/\blire\b/.test(bloc.dataset.image || "")) copie.querySelectorAll(".lire").forEach(e => e.remove());
     if (regles) { const s = document.createElement("style"); s.textContent = regles; copie.append(s); }
     copie.querySelectorAll(".commandes").forEach(c => { if (!c.textContent.trim()) c.remove(); });
     // ce que la page a ajusté à un écran étroit : schéma qui défile, formule réduite

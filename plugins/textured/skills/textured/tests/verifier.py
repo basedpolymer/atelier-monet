@@ -655,6 +655,7 @@ def images_a(page, nav, tmp, largeur):
 
 ANIME_MD = """---
 titre: Essai des animations
+plan: ligne
 description: Page d'essai.
 ---
 
@@ -684,6 +685,8 @@ def animations(nav, tmp):
     src = tmp / "anime.md"
     src.write_text(ANIME_MD, encoding="utf-8")
     lancer([str(src), "-o", str(tmp / "anime.html")])
+    if '<nav class="sommaire-ligne"' not in (page := (tmp / "anime.html").read_text(encoding="utf-8")) or 'href="#figures">Figures</a>' not in page or 'id="plan"' in page:
+        echecs.append("plan: ligne : sommaire sous le titre absent, ou panneau latéral en trop")
     rep = dans_page(tmp / "anime.html", nav, tmp, 1400, """
   for (let k = 0; k < 3; k++) await new Promise(requestAnimationFrame);   // l'horloge des SVG part à la première image
   const f = n => document.getElementById("fig-" + n), vert = async n => {

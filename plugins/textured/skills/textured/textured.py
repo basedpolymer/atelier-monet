@@ -1181,8 +1181,16 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     voulu = meta.get("plan", "auto").strip().lower()
     # « plan: pdf » : comme « oui », et le sommaire s'imprime aussi (sinon il est masqué sur papier)
     papier = voulu in ("pdf", "papier", "imprime", "imprimé", "print")
-    nav = ""
-    if voulu in ("oui", "yes") or papier or (voulu not in ("non", "no") and len(plan) >= 2):
+    # « plan: ligne » : pages courtes ; les sections en une ligne de liens sous le titre, à la place du sommaire latéral
+    nav = nav_ligne = ""
+    if voulu in ("ligne", "line"):
+        sections = [(i, re.sub(r'<span class="num">.*?</span>|<sup\b.*?</sup>|</?a\b[^>]*>', "", x, flags=re.S).strip()) for n, i, x in plan if n == 2]
+        if sections:
+            nav_ligne = (f'<nav class="sommaire-ligne" aria-label="{T["plan"]}"><ul>'
+                         + "".join(f'<li><a href="#{i}">{x}</a></li>' for i, x in sections) + "</ul></nav>")
+        if len(sections) > 9:
+            avis.append(f"« plan: ligne » avec {len(sections)} sections : au-delà de neuf, le sommaire latéral (sans « plan: ») se lit mieux")
+    elif voulu in ("oui", "yes") or papier or (voulu not in ("non", "no") and len(plan) >= 2):
         lignes, ouvert = [], False
         for niveau, ident, texte in plan:
             texte = re.sub(r"<a\b[^>]*>(.*?)</a>", r"\1", texte, flags=re.S)
@@ -1232,6 +1240,8 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
         ligne.append(date_lisible(meta["date"], lang))
     if ligne:
         tete.append(f'<p class="meta">{" · ".join(ligne)}</p>')
+    if nav_ligne:
+        tete.append(nav_ligne)
     tete.append("</header>")
     pied = f'<footer class="pied"><p>{e(meta["pied"])}</p></footer>\n' if meta.get("pied") else ""
 
@@ -1439,7 +1449,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
         f'<!doctype html>\n<html lang="{e(meta.get("lang", "fr"))}"{densite}>\n<head>\n'
         + "\n".join(t for t in tetiere if t) + f"\n<script>{amorce}</script>\n{bloc_styles}</head>\n<body>\n{page}\n{bloc_script}\n</body>\n</html>\n"
     )
-    bilan = {"sections": sum(1 for p in plan if p[0] == 2), "formules": n_formules, "plan": bool(nav),
+    bilan = {"sections": sum(1 for p in plan if p[0] == 2), "formules": n_formules, "plan": "en ligne" if nav_ligne else "oui" if nav else "non",
              "polices": "liées" if assets else mode, "encre": (tirage or "aucune") + (" (auto)" if encre_auto else ""),
              "jouets": len(re.findall(r'class="jouet\b', motifs)), "cours": cours, "couverture": couv["resume"] if couv else "",
              "icone": fav.get("resume", ""), "onglet": onglet, "molecules": mols}
@@ -1677,7 +1687,7 @@ def page(src, cible, o):
     if bilan["cours"]:
         extra += f" · cours « {bilan['cours']['nom']} » ({len(bilan['cours']['chapitres'])} chapitres)"
     print(f"{etat} {cible} · {poids:.0f} Ko · {bilan['sections']} sections · {bilan['formules']} formules · "
-          f"plan {'oui' if bilan['plan'] else 'non'} · polices {bilan['polices']} · encre {bilan['encre']}{extra}")
+          f"plan {bilan['plan']} · polices {bilan['polices']} · encre {bilan['encre']}{extra}")
     if bilan["couverture"]:
         print(f"  couverture : {bilan['couverture']}")
     print(f"  onglet : « {bilan['onglet']} » · favicon : {bilan['icone']}")
