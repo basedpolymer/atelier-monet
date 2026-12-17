@@ -1,8 +1,0 @@
-{
-  "name": "textured",
-  "version": "1.11.3",
-  "description": "Documents et cours HTML au style LaTeX (TeXtured) : formules, PDF A4, thème clair et sombre.",
-  "author": { "name": "basedpolymer" },
-  "license": "MIT",
-  "keywords": ["latex", "html", "pdf", "cours", "rapport", "katex"]
-}

@@ -8,15 +8,15 @@ if [ -n "${REX_BIN_DIR:-}" ] && [ -x "$REX_BIN_DIR/rex" ]; then
   rex_bin=$REX_BIN_DIR/rex
 fi
 
-# le skill textured (même marketplace) : installé à la main, sinon par le plugin textured ; du cache, la version la plus récente (l'ancienne y reste quelques jours après une mise à jour)
-textured=
-if [ -f "$HOME/.claude/skills/textured/textured.py" ]; then
-  textured=$HOME/.claude/skills/textured/textured.py
+# le skill cassetin (même marketplace) : installé à la main, sinon par le plugin cassetin ; du cache, la version la plus récente (l'ancienne y reste quelques jours après une mise à jour)
+cassetin=
+if [ -f "$HOME/.claude/skills/cassetin/cassetin.py" ]; then
+  cassetin=$HOME/.claude/skills/cassetin/cassetin.py
 else
   # shellcheck disable=SC2012  # tri par date : find ne le fait pas sous macOS ; les noms du cache sont sans retour à la ligne
-  textured=$(ls -td "$HOME"/.claude/plugins/cache/*/textured/*/ 2>/dev/null |
+  cassetin=$(ls -td "$HOME"/.claude/plugins/cache/*/cassetin/*/ 2>/dev/null |
     while IFS= read -r d; do
-      if [ -f "${d}skills/textured/textured.py" ]; then printf '%s' "${d}skills/textured/textured.py"; break; fi
+      if [ -f "${d}skills/page/cassetin.py" ]; then printf '%s' "${d}skills/page/cassetin.py"; break; fi
     done)
 fi
 
@@ -27,8 +27,8 @@ if command -v terminal-browser >/dev/null 2>&1 && { [ -n "${REX_BLOCK:-}" ] || [
 `vitrine <fichier.html | url | port>` affiche une page dans un panneau à droite de cette conversation (toujours le même ; une page déjà ouverte y est rechargée).
 - S'en servir sans attendre la demande quand la réponse se lit mieux en page : formules, équations chimiques, molécules, schémas, grands tableaux, graphiques, page web, site local. Pas pour une réponse courte.
 FIN
-  if [ -n "$textured" ]; then
-    printf '%s\n' "- Page à écrire (explication, cours, note) : skill textured, pas de HTML à la main ; \`python3 \"$textured\" page.md --ouvrir\` la construit et l'affiche dans le panneau."
+  if [ -n "$cassetin" ]; then
+    printf '%s\n' "- Page à écrire (explication, cours, note) : skill cassetin, pas de HTML à la main ; \`python3 \"$cassetin\" page.md --ouvrir\` la construit et l'affiche dans le panneau."
   fi
   cat <<'FIN'
 - Page affichée : dans le terminal, trois à cinq lignes et un renvoi au panneau, sans recopier la page. La lire ou la manipuler : skill terminal-browser. `vitrine --fermer` ferme le panneau.

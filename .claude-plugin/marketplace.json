@@ -8,9 +8,9 @@
   },
   "plugins": [
     {
-      "name": "textured",
-      "source": "./plugins/textured",
-      "description": "Documents et cours HTML au style LaTeX (TeXtured) : formules, PDF A4, thème clair et sombre."
+      "name": "cassetin",
+      "source": "./plugins/cassetin",
+      "description": "Documents et cours HTML au style LaTeX : formules, figures interactives, PDF A4, thème clair et sombre."
     },
     {
       "name": "atelier-vitrail",
@@ -20,7 +20,7 @@
     {
       "name": "atelier-vitrine",
       "source": "./plugins/atelier-vitrine",
-      "description": "Un panneau à côté de l'agent dans le terminal (terminal-browser) : vitrine y affiche cours TeXtured, schémas, molécules, sites locaux et pages web, et l'agent sait quand s'en servir."
+      "description": "Un panneau à côté de l'agent dans le terminal (terminal-browser) : vitrine y affiche cours Cassetin, schémas, molécules, sites locaux et pages web, et l'agent sait quand s'en servir."
     },
     {
       "name": "bun",

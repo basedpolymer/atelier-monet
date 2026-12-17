@@ -1,5 +1,5 @@
 @echo off
-rem vitrine sous Windows, hors de Git Bash (textured.py --ouvrir, cmd, PowerShell) : pas de terminal-browser ici.
+rem vitrine sous Windows, hors de Git Bash (cassetin.py --ouvrir, cmd, PowerShell) : pas de terminal-browser ici.
 rem Dans un volet Rex, rex open ouvre la page dans le navigateur de l'ordinateur ou tourne l'app Rex ;
 rem sinon, le navigateur de ce PC. Messages sans accents : la console cmd ne lit pas l'UTF-8.
 setlocal

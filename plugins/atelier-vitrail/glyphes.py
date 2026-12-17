@@ -3,8 +3,8 @@ sélectionner, à copier, à traduire ni à lire à voix haute, et la même lett
 
     python3 plugins/atelier-vitrail/glyphes.py        (réécrit le bloc GLYPHES de hooks/scene.ts)
 
-Police : Latin Modern Mono 10 (GUST Font License, libre de redistribution), celle du skill TeXtured
-(plugins/textured/skills/textured/assets/polices/lmmono10-regular.woff2). À 16 px, son chasse est 8,4 px : la grille
+Police : Latin Modern Mono 10 (GUST Font License, libre de redistribution), celle du skill Cassetin
+(plugins/cassetin/skills/page/assets/polices/lmmono10-regular.woff2). À 16 px, son chasse est 8,4 px : la grille
 de la scène (CHAR = 8.4). Chaque contour est en pixels, origine au début de la ligne de base, y vers le bas.
 """
 import re
@@ -17,7 +17,7 @@ from fontTools.ttLib import TTFont
 
 sys.dont_write_bytecode = True
 ICI = Path(__file__).resolve().parent
-POLICE = ICI.parent / "textured/skills/textured/assets/polices/lmmono10-regular.woff2"
+POLICE = ICI.parent / "cassetin/skills/page/assets/polices/lmmono10-regular.woff2"
 SCENE = ICI / "hooks/scene.ts"
 TAILLE = 16
 

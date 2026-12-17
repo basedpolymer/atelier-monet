@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""/tokens : la consommation de Claude Code en page TeXtured, dans le panneau de vitrine.
+"""/tokens : la consommation de Claude Code en page Cassetin, dans le panneau de vitrine.
 
     python3 tokens.py [JOURS] [--sans-ouvrir]
 
 Lit ccusage (bunx, sinon npx) en JSON : par jour et par modèle sur JOURS jours (14 par défaut), par session, le mois
 en cours et le bloc de 5 h actif. Écrit tokens.md dans le cache (~/.cache/atelier-vitrine/tokens, ou
-$XDG_CACHE_HOME), puis le construit avec textured.py et l'ouvre (vitrine s'il est là, sinon le navigateur).
+$XDG_CACHE_HOME), puis le construit avec cassetin.py et l'ouvre (vitrine s'il est là, sinon le navigateur).
 Montants : ceux de ccusage, au tarif de l'API. La télémétrie de ccusage est coupée (CCUSAGE_TELEMETRY_DISABLED).
 """
 import datetime as dt
@@ -23,7 +23,7 @@ FAMILLES = [("opus", "var(--bleu)"), ("fable", "var(--violet)"), ("sonnet", "var
             ("haiku", "var(--vert)")]
 AUTRES = "var(--gris)"
 
-# couverture sur mesure (TeXtured, bloc ::: couverture) : VITRINE_TOKENS_COUVERTURE=jetons|cache|fenetre|flux|non
+# couverture sur mesure (Cassetin, bloc ::: couverture) : VITRINE_TOKENS_COUVERTURE=jetons|cache|fenetre|flux|non
 # jetons : une colonne de jetons par jour, le jour le plus cher à l'encre ; cache : beaucoup de cache lu, peu
 # d'écrit, une sortie courte ; fenetre : le bloc de 5 h en cinq arcs, l'heure en cours ; flux : les entrées
 # convergent vers une sortie.
@@ -132,12 +132,12 @@ def fusionner(local, distants):
             "machines": parts if distants else {}}
 
 
-def textured_py():
+def cassetin_py():
     ici = Path(__file__).resolve()
-    candidats = [os.environ.get("TEXTURED_PY", ""),
-                 str(Path.home() / ".claude/skills/textured/textured.py"),
-                 str(ici.parents[3] / "textured/skills/textured/textured.py")]   # même dépôt (--plugin-dir)
-    cache = sorted(glob.glob(str(Path.home() / ".claude/plugins/cache/*/textured/*/skills/textured/textured.py")),
+    candidats = [os.environ.get("CASSETIN_PY", ""),
+                 str(Path.home() / ".claude/skills/cassetin/cassetin.py"),
+                 str(ici.parents[3] / "cassetin/skills/page/cassetin.py")]   # même dépôt (--plugin-dir)
+    cache = sorted(glob.glob(str(Path.home() / ".claude/plugins/cache/*/cassetin/*/skills/page/cassetin.py")),
                    key=os.path.getmtime, reverse=True)
     for c in candidats + cache:
         if c and Path(c).is_file():
@@ -482,9 +482,9 @@ def main():
     md = dossier / "tokens.md"
     md.write_text(source, encoding="utf-8")
 
-    tx = textured_py()
+    tx = cassetin_py()
     if not tx:
-        erreur(f"textured.py introuvable (skill textured) ; source écrite : {md}")
+        erreur(f"cassetin.py introuvable (skill cassetin) ; source écrite : {md}")
     cmd = [sys.executable, tx, str(md)] + (["--ouvrir"] if ouvrir else [])
     r = subprocess.run(cmd, capture_output=True, text=True)
     print((r.stdout + r.stderr).strip())

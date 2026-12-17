@@ -21,6 +21,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 This license covers the code and documentation written for this skill
-(textured.py, assets/textured.css, assets/textured.js, assets/rendu-math.cjs,
+(cassetin.py, assets/cassetin.css, assets/cassetin.js, assets/rendu-math.cjs,
 tests/, *.md). Bundled third-party files keep their own licenses: see
 LICENCES-TIERCES.md.
