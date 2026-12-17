@@ -1,10 +1,10 @@
 # atelier-vitrine
 
 Un panneau à côté de l'agent, dans le terminal. L'agent y affiche ce qui se lit mal en texte : une page de cours
-Cassetin avec ses formules et ses molécules, un schéma, un grand tableau, l'aperçu d'un site local, une page web. Il
+cassetin avec ses formules et ses molécules, un schéma, un grand tableau, l'aperçu d'un site local, une page web. Il
 le fait de lui-même, quand la réponse s'y prête, et garde dans le terminal une réponse courte qui renvoie au panneau.
 
-![Dans Rex : à gauche, l'agent répond en quelques lignes ; à droite, le panneau montre la page Cassetin qu'il a écrite de lui-même, avec ses équations et la molécule de styrène](docs/panneau.webp)
+![Dans Rex : à gauche, l'agent répond en quelques lignes ; à droite, le panneau montre la page cassetin qu'il a écrite de lui-même, avec ses équations et la molécule de styrène](docs/panneau.webp)
 
 *On demande à l'agent d'expliquer la polymérisation anionique du styrène, sans parler de page ni de panneau : il écrit
 la page avec cassetin et l'ouvre à côté de lui.*
@@ -25,7 +25,7 @@ terminal (Rex, Ghostty, kitty, WezTerm, iTerm2, tmux…).
   hors d'un terminal (app de bureau), où il n'y a pas de panneau. Le texte revient après une compaction.
 - **Avec [cassetin](../cassetin/skills/page)** : quand il est installé, le hook le recommande pour toute page à écrire
   (explication, cours, note), et `cassetin.py page.md --ouvrir` ouvre la page dans le panneau.
-- **`/tokens [jours]`** (ou `/atelier-vitrine:tokens`) : la consommation de Claude Code en page Cassetin dans le
+- **`/tokens [jours]`** (ou `/atelier-vitrine:tokens`) : la consommation de Claude Code en page cassetin dans le
   panneau, d'après [ccusage](https://ccusage.com) (`bunx ccusage claude daily|session|monthly|blocks --json`) :
   coût par jour sur 14 jours (graphique par famille de modèles et tableau), par modèle (cache lu, cache écrit, entrée,
   sortie), par projet, les dix sessions les plus coûteuses (avec l'identifiant pour `claude --resume`) et le bloc de

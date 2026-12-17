@@ -1,4 +1,4 @@
-# Cassetin
+# cassetin
 
 *English: [README.en.md](README.en.md) · Exemple en ligne : [basedpolymer.eu/cassetin](https://basedpolymer.eu/cassetin)*
 
@@ -7,7 +7,7 @@ Modern, filets à losanges, tableaux booktabs, encadrés en cartes de papier pos
 complet : chapitres reliés, jouets interactifs, priorités de révision. Une option en tire un PDF A4, une autre l'image
 de partage ; une couverture se dessine sur demande.
 
-![Une page Cassetin en clair, avec sa couverture](../../../../docs/cassetin/document.jpg)
+![Une page cassetin en clair, avec sa couverture](../../../../docs/cassetin/document.jpg)
 
 ![La même page en sombre](../../../../docs/cassetin/sombre.jpg)
 
@@ -51,7 +51,7 @@ ln -s "$PWD/atelier-monet/plugins/cassetin/skills/page" ~/.claude/skills/casseti
 ```
 
 Sous Windows, copier le dossier `plugins/cassetin/skills/page` dans `%USERPROFILE%\.claude\skills\cassetin`.
-Ensuite, demander à Claude « un rapport en Cassetin sur … », « un cours complet en Cassetin sur … », ou `/cassetin:page`.
+Ensuite, demander à Claude « un rapport en cassetin sur … », « un cours complet en cassetin sur … », ou `/cassetin:page`.
 
 ## Utiliser à la main
 
@@ -73,7 +73,7 @@ les composants), `exemples/cours/` (un cours de deux chapitres et deux jouets).
 Au survol d'une figure, d'un tableau ou d'un jouet (toujours visibles sur un écran tactile) : copier le lien, copier
 l'image, la télécharger ou l'envoyer par la feuille de partage du téléphone. Le PNG (environ 1 600 px de large) se fabrique
 dans la page, sans serveur ni bibliothèque : le bloc dans le thème affiché et sa légende, composés comme sur un ordinateur,
-même depuis un téléphone. Une figure animée en boucle a aussi un bouton pause ; son image montre l'instant affiché. L'icône du bouton se change en coche quand c'est fait. Par script : `await Cassetin.image(élément)` rend le PNG.
+même depuis un téléphone. Une figure animée en boucle a aussi un bouton pause ; son image montre l'instant affiché. L'icône du bouton se change en coche quand c'est fait. Par script : `await cassetin.image(élément)` rend le PNG.
 
 ## Personnaliser
 

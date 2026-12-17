@@ -1,4 +1,4 @@
-"""Cassetin — couverture de document, sur demande (« couverture: » dans l'en-tête, ou --couverture).
+"""cassetin — couverture de document, sur demande (« couverture: » dans l'en-tête, ou --couverture).
 
 Un portrait 2:3 : aplat tiré de l'encre de la page (« tirage: »), titre en Latin Modern Sans gras capitales, ligne en
 italique, illustration générative liée au document, fiche de laboratoire remplie par le document, pied

@@ -1,4 +1,4 @@
-/* Cassetin — moteur minimal. La page est complète sans lui (plan statique, thème du système) :
+/* cassetin — moteur minimal. La page est complète sans lui (plan statique, thème du système) :
    il ajoute le bouton de thème, le titre courant, le repère du plan, l'ouverture des replis à l'impression.
    Blocs « @ nom | motif » : cassetin.py ne garde que ceux dont le motif apparaît dans le document. */
 
@@ -1121,7 +1121,7 @@
    Une figure animée en boucle a un bouton de plus, pause ou lecture. L'image montre l'instant du clic, ou l'instant gelé ;
    data-image="14s" choisit un autre instant quand la figure tourne. Une animation jouée une fois y est à son état final.
    Tout se fait dans la page : une copie du bloc et des styles, dans un SVG (foreignObject), peinte sur un canevas.
-   Cassetin.image(élément) rend la promesse du PNG. */
+   cassetin.image(élément) rend la promesse du PNG. */
 (() => {
   const racine = document.documentElement, BLOCS = "figure, .jouet, .tableau";
   const EN = (racine.lang || "fr").slice(0, 2) === "en", MARGE = 26, ECRAN = 1280;
@@ -1471,7 +1471,7 @@
     peindre(); o.querySelector(".sr").after(a);
   }
   document.addEventListener("animationstart", e => { const b = e.target.closest && e.target.closest(".a-image"); if (b && !e.target.closest(".outils-image")) animer(b); });
-  window.Cassetin = Object.assign(window.Cassetin || {}, { image, geler });
+  window.cassetin = Object.assign(window.cassetin || {}, { image, geler });
 })();
 
 /*@ actions | data-action="(deplier|reinit)" */

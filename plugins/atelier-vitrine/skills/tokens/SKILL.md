@@ -1,6 +1,6 @@
 ---
 name: tokens
-description: Montre la consommation de Claude Code (ccusage) en page Cassetin dans le panneau de vitrine — coût par jour, par modèle, par projet, sessions les plus coûteuses, bloc de 5 h en cours. Seulement sur « /tokens ».
+description: Montre la consommation de Claude Code (ccusage) en page cassetin dans le panneau de vitrine — coût par jour, par modèle, par projet, sessions les plus coûteuses, bloc de 5 h en cours. Seulement sur « /tokens ».
 disable-model-invocation: true
 argument-hint: "[jours, 14 par défaut]"
 allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/tokens.py"*)

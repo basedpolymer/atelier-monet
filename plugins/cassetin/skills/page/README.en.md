@@ -1,4 +1,4 @@
-# Cassetin
+# cassetin
 
 *Français : [README.md](README.md) · Live example: [basedpolymer.eu/cassetin](https://basedpolymer.eu/cassetin/en)*
 
@@ -7,7 +7,7 @@ A Claude Code skill: a short Markdown source becomes a self-contained HTML page 
 linked chapters, interactive figures ("toys"), revision priorities. One option prints an A4 PDF, another makes the
 social preview image; a cover is drawn on request.
 
-![A Cassetin page in light mode, with its cover](../../../../docs/cassetin/document.jpg)
+![A cassetin page in light mode, with its cover](../../../../docs/cassetin/document.jpg)
 
 ![The same page in dark mode](../../../../docs/cassetin/sombre.jpg)
 
@@ -52,7 +52,7 @@ ln -s "$PWD/atelier-monet/plugins/cassetin/skills/page" ~/.claude/skills/casseti
 ```
 
 On Windows, copy `plugins/cassetin/skills/page` to `%USERPROFILE%\.claude\skills\cassetin`. Then ask Claude for
-"a Cassetin report on …", "a full Cassetin course on …", or type `/cassetin:page`.
+"a cassetin report on …", "a full cassetin course on …", or type `/cassetin:page`.
 
 ## Use it by hand
 

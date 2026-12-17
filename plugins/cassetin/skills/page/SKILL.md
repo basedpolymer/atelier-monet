@@ -1,9 +1,9 @@
 ---
 name: page
-description: Produit un document, un rapport, une note ou un cours complet en HTML au style LaTeX (gabarit Cassetin) à partir d'une source Markdown, avec formules, molécules, figures interactives et PDF A4. Utiliser quand l'utilisateur demande « en Cassetin », « /cassetin », « avec mon template », ou un rapport ou un cours HTML dans ce style.
+description: Produit un document, un rapport, une note ou un cours complet en HTML au style LaTeX (gabarit cassetin) à partir d'une source Markdown, avec formules, molécules, figures interactives et PDF A4. Utiliser quand l'utilisateur demande « en cassetin », « /cassetin », « avec mon template », ou un rapport ou un cours HTML dans ce style.
 ---
 
-# Cassetin
+# cassetin
 
 Tu écris une **source courte** (Markdown) ; `cassetin.py` en fait une page HTML complète et autonome. N'écris jamais le
 `<head>`, les styles ni les scripts. Ne lis ni `assets/` ni la page produite : le bilan dit tout.

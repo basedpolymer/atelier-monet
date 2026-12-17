@@ -1,4 +1,4 @@
-"""Cassetin — motifs de couverture : un motif est une fonction (r, d) → éléments SVG dans le carré 0 0 200 200.
+"""cassetin — motifs de couverture : un motif est une fonction (r, d) → éléments SVG dans le carré 0 0 200 200.
 
 r est un random.Random dont la graine vient du titre (même document, même dessin ; un nombre dans « couverture: » en
 tire un autre), d les mesures du document (mots, sections, paragraphes, figures, formules, exercices, mots fréquents,

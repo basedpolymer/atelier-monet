@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bibliographie de Cassetin : un fichier JSON de références (champs de CSL-JSON, ceux que rend Crossref), des citations
+"""Bibliographie de cassetin : un fichier JSON de références (champs de CSL-JSON, ceux que rend Crossref), des citations
 « [Clé 2026]{.src} » qui deviennent des liens vers la liste, et le bloc « ::: bibliographie » qui écrit cette liste.
 
 En-tête de la page :  biblio: refs.json
@@ -214,7 +214,8 @@ def poser(corps, meta, dossier, lang, avis):
     corps, appels = citer(corps, refs, lang, avis)
     bloc = re.search(r'<div class="bibliographie"([^>]*)>(.*?)</div>', corps, re.S)
     if not bloc:
-        avis.append("biblio : aucun bloc « ::: bibliographie » où écrire la liste des références")
+        if appels or not meta.get("cours"):   # l'accueil d'un cours la donne à ses chapitres, sans forcément citer
+            avis.append("biblio : aucun bloc « ::: bibliographie » où écrire la liste des références")
         return corps
     citees = 'data-citees="oui"' in bloc.group(1) or 'citees="oui"' in bloc.group(1)
     ouverte = 'ouverte="oui"' in bloc.group(1)
@@ -272,7 +273,7 @@ def cle_auto(r, lang="fr"):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Bibliographie d'une page Cassetin (fichier JSON de références).")
+    p = argparse.ArgumentParser(description="Bibliographie d'une page cassetin (fichier JSON de références).")
     p.add_argument("fichier")
     p.add_argument("action", choices=("ajouter", "completer", "verifier"))
     p.add_argument("doi", nargs="*")

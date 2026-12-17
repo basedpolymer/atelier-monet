@@ -1,4 +1,4 @@
-"""Cassetin — favicon de page : une marque géométrique lisible à 16 px, sur une tuile aux couleurs de la page.
+"""cassetin — favicon de page : une marque géométrique lisible à 16 px, sur une tuile aux couleurs de la page.
 
 Une marque, c'est deux ou trois formes simples en une ou deux couleurs (pas de mini-illustration), décrites en
 primitives sur une grille de 32 × 32 (traits de 2,8 unités au moins, soit 1,4 px à 16 px) : ("t", points, épaisseur)

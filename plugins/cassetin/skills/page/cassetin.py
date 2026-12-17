@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cassetin : assemble une page complète à partir d'une source courte (Markdown ou fragment HTML).
+"""cassetin : assemble une page complète à partir d'une source courte (Markdown ou fragment HTML).
 
     cassetin.py doc.md [-o doc.html] [--ouvrir] [--pdf] [--apercu] [--couverture [MOTIF]] [--planche [CHOIX]] [--icones] [--polices embarquees|locales] [--assets URL] [--images liees]
     cassetin.py --motifs ["sujet"]       # motifs de couverture par domaine, ou ceux qui conviennent au sujet
@@ -58,7 +58,7 @@ TEXTES = {
 ENCRES = ["#0078bf", "#00a95c", "#ff48b0", "#ff6c2f", "#00838a", "#765ba7", "#f15060", "#3255a4", "#bb8b41", "#62a8e5",
           "#a75154", "#4a9d7f"]
 # ce qu'un chapitre reprend de l'en-tête de l'accueil de son cours, s'il ne le dit pas lui-même
-HERITES = ("tirage", "densite", "auteur", "lang", "pied", "prive", "icone", "polices", "numeros", "epreuve", "avertissement")
+HERITES = ("tirage", "densite", "auteur", "lang", "pied", "prive", "icone", "polices", "numeros", "epreuve", "avertissement", "biblio")
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 REPLIS = ("demo", "corr", "indice", "plus")
@@ -1118,6 +1118,8 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
         titre_html = "Sans titre"
         avis.append("pas de titre : ajouter « titre: … » dans l'en-tête de la source")
     titre_nu = nu(titre_html)
+    if lang == "fr" and meta.get("titre"):   # « Nom : suite » : le deux-points ne commence jamais une ligne
+        titre_html = espaces_fines(titre_html)
     corps, bloc_icone = couverture.extraire_bloc(corps, "icone")
     # fond animé (bloc « ::: fond », sur demande) : un SVG au trait, posé derrière le titre à l'encre de la page
     corps, bloc_fond = couverture.extraire_bloc(corps, "fond")
@@ -1447,7 +1449,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
         f'<meta name="description" content="{e(description)}">' if description else "",
         f'<meta name="author" content="{e(meta["auteur"])}">' if meta.get("auteur") else "",
         '<meta name="robots" content="noindex, nofollow">' if meta.get("prive", "non") == "oui" else "",
-        '<meta name="generator" content="Cassetin">',
+        '<meta name="generator" content="cassetin">',
     ]
     if meta.get("url"):
         tetiere += [f'<link rel="canonical" href="{e(meta["url"])}">', '<meta property="og:type" content="article">',
@@ -1670,6 +1672,9 @@ def page(src, cible, o):
         for k in HERITES:
             if k not in meta and k in cours["index"]:
                 meta[k] = cours["index"][k]
+        # adresse d'un chapitre : celle du cours, suivie du nom du fichier
+        if meta.get("chapitre") and not meta.get("url") and cours["index"].get("url"):
+            meta["url"] = cours["index"]["url"].rstrip("/") + "/" + nom_sortie(src).stem
     else:
         cours = None
     # image de partage : preview.jpg à côté d'un index.html (comme les autres pages du site), nom.preview.jpg sinon
@@ -1748,7 +1753,7 @@ def page(src, cible, o):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Assemble une page Cassetin à partir d'une source Markdown ou HTML.")
+    p = argparse.ArgumentParser(description="Assemble une page cassetin à partir d'une source Markdown ou HTML.")
     p.add_argument("source", nargs="?", help="fichier .md ou .tx.html (« - » : entrée standard, Markdown), ou un dossier "
                                              "(toutes ses sources : un cours entier)")
     p.add_argument("-o", "--sortie", help="fichier produit (défaut : même nom, en .html) ; pour un dossier, dossier de sortie")

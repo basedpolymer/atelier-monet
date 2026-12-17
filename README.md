@@ -4,7 +4,7 @@
 source into one self-contained HTML file: pre-rendered formulas and molecules, interactive figures, light and dark
 themes, A4 PDF, generative covers. Four smaller Claude Code plugins come with it.
 
-[![A Cassetin page with its cover](docs/cassetin/document.jpg)](https://basedpolymer.eu/cassetin/en)
+[![A cassetin page with its cover](docs/cassetin/document.jpg)](https://basedpolymer.eu/cassetin/en)
 
 **[Live example](https://basedpolymer.eu/cassetin/en)** · install in a Claude Code session:
 
@@ -13,7 +13,7 @@ themes, A4 PDF, generative covers. Four smaller Claude Code plugins come with it
 /plugin install cassetin@monet
 ```
 
-Then ask for "a report in Cassetin on …". The tools' instructions and interfaces are in French; Claude follows them
+Then ask for "a report in cassetin on …". The tools' instructions and interfaces are in French; Claude follows them
 whatever language you write in.
 
 ## The plugins

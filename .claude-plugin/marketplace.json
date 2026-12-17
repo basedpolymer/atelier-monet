@@ -20,7 +20,7 @@
     {
       "name": "atelier-vitrine",
       "source": "./plugins/atelier-vitrine",
-      "description": "Un panneau à côté de l'agent dans le terminal (terminal-browser) : vitrine y affiche cours Cassetin, schémas, molécules, sites locaux et pages web, et l'agent sait quand s'en servir."
+      "description": "Un panneau à côté de l'agent dans le terminal (terminal-browser) : vitrine y affiche cours cassetin, schémas, molécules, sites locaux et pages web, et l'agent sait quand s'en servir."
     },
     {
       "name": "bun",

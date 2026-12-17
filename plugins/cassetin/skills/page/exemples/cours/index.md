@@ -3,7 +3,7 @@ titre: Polymères et procédés
 cours: Polymères et procédés
 auteur: basedpolymer
 date: 2026-11-19
-description: Exemple de cours fait avec Cassetin : accueil, chapitres reliés, jouets interactifs, priorités de révision.
+description: Exemple de cours fait avec cassetin : accueil, chapitres reliés, jouets interactifs, priorités de révision.
 tirage: #00838a
 densite: compacte
 epreuve: l'examen de fin de semestre

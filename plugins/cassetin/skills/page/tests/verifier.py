@@ -566,6 +566,20 @@ def decentre(tmp):
         echecs.append("mesure des figures : un dessin décentré passe sans avis")
 
 
+def verifier_heritage(tmp):
+    """Un chapitre reçoit du cours sa bibliographie et son adresse ; l'accueil qui ne cite rien ne donne pas d'avis."""
+    d = tmp / "heritage"
+    d.mkdir()
+    (d / "refs.json").write_text('{"Essai 2026": {"title": "Un essai", "issued": {"date-parts": [[2026]]}}}', encoding="utf-8")
+    (d / "index.md").write_text("---\ntitre: Essai\ncours: Essai\nauteur: A\ndescription: E.\nurl: https://exemple.fr/essai\nbiblio: refs.json\n---\n\n::: chapitres\n:::\n", encoding="utf-8")
+    (d / "01-un.md").write_text("---\ntitre: Un : deux\nchapitre: 1\ndescription: E.\n---\n\n## T {#t}\n\nTexte [Essai 2026]{.src}.\n\n::: bibliographie\n:::\n", encoding="utf-8")
+    lancer([str(d)])
+    page = (d / "01-un.html").read_text(encoding="utf-8")
+    for morceau, nom in (('href="https://exemple.fr/essai/01-un"', "adresse du chapitre"), ('id="ref-essai-2026"', "bibliographie du cours"), ("Un\u202f: deux</h1>", "espace fine du titre")):
+        if morceau not in page:
+            echecs.append(f"cours : {nom} absente")
+
+
 def verifier_nouveautes(tmp):
     """Surtitre absent par défaut, sous-sections repliées sans emboîtement, cadre, chiffres, tampon, tableau triable."""
     src = tmp / "nouveautes.md"
@@ -682,7 +696,7 @@ def images_a(page, nav, tmp, largeur):
     """Fabrique l'image à partager de chaque figure, tableau et jouet de la page : un PNG assez grand pour tous."""
     rep = dans_page(page, nav, tmp, largeur, """
   const blocs = [...document.querySelectorAll(".a-image")]; let bons = 0; const tailles = [];
-  for (const b of blocs) { try { const i = await createImageBitmap(await Cassetin.image(b)); tailles.push(i.width + 'x' + i.height); if (i.width > 800 && i.height > 100) bons++; } catch (e) { console.error(e); } }
+  for (const b of blocs) { try { const i = await createImageBitmap(await cassetin.image(b)); tailles.push(i.width + 'x' + i.height); if (i.width > 800 && i.height > 100) bons++; } catch (e) { console.error(e); } }
   return bons + "/" + blocs.length + "/" + tailles;""")
     recu = [rep] if rep and rep.count("/") == 2 else []
     bons, total, tailles = (recu[0].split("/") if recu else ("", "0", ""))
@@ -729,7 +743,7 @@ def animations(nav, tmp):
     rep = dans_page(tmp / "anime.html", nav, tmp, 1400, """
   for (let k = 0; k < 3; k++) await new Promise(requestAnimationFrame);   // l'horloge des SVG part à la première image
   const f = n => document.getElementById("fig-" + n), vert = async n => {
-    const i = await createImageBitmap(await Cassetin.image(f(n))), c = new OffscreenCanvas(i.width, i.height), g = c.getContext("2d");
+    const i = await createImageBitmap(await cassetin.image(f(n))), c = new OffscreenCanvas(i.width, i.height), g = c.getContext("2d");
     g.drawImage(i, 0, 0); const d = g.getImageData(0, Math.round(i.height * .3), i.width, 1).data; let v = 0;
     for (let k = 0; k < d.length; k += 4) if (d[k] < 40 && d[k + 1] > 200 && d[k + 2] < 40) v++;
     return Math.round(10 * v / i.width); };
@@ -757,6 +771,7 @@ def main():
         if o.pdf and not (tmp / "exemple.pdf").is_file():
             echecs.append("exemple.pdf absent")
         lancer([str(RACINE / "exemples" / "cours"), "-o", str(tmp / "cours")])
+        verifier_heritage(tmp)
         chimie(tmp)
         bibliographie(tmp)
         fond_anime(tmp)

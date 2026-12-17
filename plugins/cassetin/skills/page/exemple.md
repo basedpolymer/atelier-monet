@@ -1,8 +1,8 @@
 ---
-titre: Gabarit Cassetin
+titre: Gabarit cassetin
 auteur: basedpolymer
 date: 2026-11-15
-description: Page d'exemple du gabarit Cassetin, avec chaque composant et la source qui le produit.
+description: Page d'exemple du gabarit cassetin, avec chaque composant et la source qui le produit.
 tirage: #0078bf
 ---
 

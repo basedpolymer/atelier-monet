@@ -1,4 +1,4 @@
-/* Cassetin — couverture de document (couverture.py). Mêmes règles que cassetin.css, dont elle prolonge la
+/* cassetin — couverture de document (couverture.py). Mêmes règles que cassetin.css, dont elle prolonge la
    liste de blocs « @ nom | motif » : cassetin.py lit les deux fichiers à la suite, --exporter les réunit. */
 
 /*@ couverture | class="couverture\b */

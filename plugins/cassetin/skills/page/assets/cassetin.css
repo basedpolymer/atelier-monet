@@ -1,4 +1,4 @@
-/* Cassetin — feuille de style mère. D'après TeXtured de Jonáš Dujava (CC0) et LaTeX.css de Vincent Dörig (MIT).
+/* cassetin — feuille de style mère. D'après TeXtured de Jonáš Dujava (CC0) et LaTeX.css de Vincent Dörig (MIT).
    Les classes et la boîte à outils des jouets viennent des cours de l'auteur (basedpolymer.eu).
    Découpée en blocs « @ nom | motif » : cassetin.py ne garde que les blocs dont le motif apparaît dans le document.
    Toutes les tailles sont en em ou rem : rien ne fixe la taille de la racine (zoom et taille de texte du système respectés). */
@@ -279,7 +279,7 @@ footer.pied p { margin: .2em 0; }
   main a.bib-lien[href]::after { content: none; }   /* le DOI affiché est déjà l'adresse */
   p, li, dd { orphans: 3; widows: 3; }
   h2, h3, h4, .bloc-titre { break-after: avoid; }
-  figure, table, pre, img, .def, .res, .piege, .retenir, .exo, .qcm, .qnum, .carte { break-inside: avoid; }
+  figure, table, pre, img, .def, .res, .piege, .retenir, .exo, .qcm, .qnum, .carte, .jouet { break-inside: avoid; }
   :is(.large, .exo.elargi):not(.paysage) { margin-inline: calc((100% - 174mm) / 2); }
   /* bloc en paysage (« ::: paysage ») : ses propres pages A4 en paysage, sur toute leur largeur (297 − 2 × 18 = 261 mm,
      marges de @page paysage) ; la colonne garde sa largeur de portrait, le bloc s'en échappe, centré sur la page ; une
@@ -521,7 +521,8 @@ main :is(td, th, p, li) .katex .base:has(.mfrac) { padding: .2em 0; }
 /* écran étroit : le dessin ne peut pas sortir du corps, il passe sous le titre ; plus haut et plus pâle pour le laisser lire */
 @media (max-width: 46em) { .titre .fond { opacity: .36; top: -15em; } }
 @media (prefers-reduced-motion: reduce) { .titre .fond * { animation: none; } }
-@media print { .titre .fond { opacity: .3; } .titre .fond .liens-curseur { display: none; } }
+/* papier : le fond reste dans la largeur du corps ; ce qui déborde ferait réduire toutes les pages par Chrome */
+@media print { .titre .fond { opacity: .3; left: auto; right: 0; width: 60%; } .titre .fond svg { overflow: hidden; } .titre .fond .liens-curseur { display: none; } }
 
 /*@ replis | <details\b */
 details { margin: .9em 0; }

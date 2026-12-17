@@ -1,7 +1,7 @@
 {
   "name": "cassetin",
-  "version": "2.0.1",
-  "description": "Documents et cours HTML au style LaTeX (Cassetin) : formules, PDF A4, thème clair et sombre.",
+  "version": "2.1.0",
+  "description": "Documents et cours HTML au style LaTeX (cassetin) : formules, PDF A4, thème clair et sombre.",
   "author": { "name": "basedpolymer" },
   "license": "MIT",
   "keywords": ["latex", "html", "pdf", "cours", "rapport", "katex"]

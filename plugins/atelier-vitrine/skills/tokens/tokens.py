@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""/tokens : la consommation de Claude Code en page Cassetin, dans le panneau de vitrine.
+"""/tokens : la consommation de Claude Code en page cassetin, dans le panneau de vitrine.
 
     python3 tokens.py [JOURS] [--sans-ouvrir]
 
@@ -23,7 +23,7 @@ FAMILLES = [("opus", "var(--bleu)"), ("fable", "var(--violet)"), ("sonnet", "var
             ("haiku", "var(--vert)")]
 AUTRES = "var(--gris)"
 
-# couverture sur mesure (Cassetin, bloc ::: couverture) : VITRINE_TOKENS_COUVERTURE=jetons|cache|fenetre|flux|non
+# couverture sur mesure (cassetin, bloc ::: couverture) : VITRINE_TOKENS_COUVERTURE=jetons|cache|fenetre|flux|non
 # jetons : une colonne de jetons par jour, le jour le plus cher à l'encre ; cache : beaucoup de cache lu, peu
 # d'écrit, une sortie courte ; fenetre : le bloc de 5 h en cinq arcs, l'heure en cours ; flux : les entrées
 # convergent vers une sortie.

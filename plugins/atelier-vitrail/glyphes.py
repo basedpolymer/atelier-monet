@@ -3,7 +3,7 @@ sélectionner, à copier, à traduire ni à lire à voix haute, et la même lett
 
     python3 plugins/atelier-vitrail/glyphes.py        (réécrit le bloc GLYPHES de hooks/scene.ts)
 
-Police : Latin Modern Mono 10 (GUST Font License, libre de redistribution), celle du skill Cassetin
+Police : Latin Modern Mono 10 (GUST Font License, libre de redistribution), celle du skill cassetin
 (plugins/cassetin/skills/page/assets/polices/lmmono10-regular.woff2). À 16 px, son chasse est 8,4 px : la grille
 de la scène (CHAR = 8.4). Chaque contour est en pixels, origine au début de la ligne de base, y vers le bas.
 """

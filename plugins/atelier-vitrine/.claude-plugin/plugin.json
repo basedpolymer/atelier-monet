@@ -1,7 +1,7 @@
 {
   "name": "atelier-vitrine",
-  "version": "0.1.6",
-  "description": "Un panneau à côté de l'agent dans le terminal : vitrine y affiche une page (cours Cassetin, schéma, molécule, site local, page web), et l'agent sait de lui-même quand s'en servir ; /tokens y montre la consommation de Claude Code (ccusage).",
+  "version": "0.1.7",
+  "description": "Un panneau à côté de l'agent dans le terminal : vitrine y affiche une page (cours cassetin, schéma, molécule, site local, page web), et l'agent sait de lui-même quand s'en servir ; /tokens y montre la consommation de Claude Code (ccusage).",
   "author": {
     "name": "basedpolymer"
   }
