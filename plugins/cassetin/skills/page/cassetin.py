@@ -1641,6 +1641,7 @@ MESURE_JS = r"""(() => {
     s.querySelectorAll("text").forEach(t => {
       const n = t.textContent.replace(/\s+/g, " ").trim(), st = getComputedStyle(t); if (!n || st.display === "none" || st.visibility === "hidden" || +st.opacity < .05) return;
       const c = t.getBBox(), h = c.height, q = [[c.x, c.y + h * .22], [c.x + c.width, c.y + h * .22], [c.x, c.y + h * .82], [c.x + c.width, c.y + h * .82]].map(([x, y]) => vers(t, x, y)), X = q.map(p => p.x), Y = q.map(p => p.y);
+      if (Math.abs(q[1].y - q[0].y) > 2) return;   // texte incliné : son cadre droit ne dit rien
       boites.push({ n, g: Math.min(...X), d: Math.max(...X), h: Math.min(...Y), b: Math.max(...Y) });
     });
     const dit = (x, quoi) => out.push("étiquette " + quoi + " (" + nom + ") : " + x);
@@ -1651,7 +1652,7 @@ MESURE_JS = r"""(() => {
     const vus = new Set(), sonde = document.createElement("i"); document.body.append(sonde);
     const pales = ["--trait", "--grille"].map(v => { sonde.style.color = "var(" + v + ")"; return getComputedStyle(sonde).color; }); sonde.remove();   // quadrillage : permis
     s.querySelectorAll("path, line, polyline").forEach(e => {
-      const st = getComputedStyle(e); if (st.stroke === "none" || pales.includes(st.stroke) || +st.opacity < .3 || e.closest("defs, marker, clipPath, mask, pattern") || e.querySelector("animate, animateTransform, animateMotion") || (e.parentElement.querySelector(":scope > animateTransform"))) return;
+      const st = getComputedStyle(e); if (st.stroke === "none" || pales.includes(st.stroke) || +st.opacity < .3 || e.closest("defs, marker, clipPath, mask, pattern") || e.querySelector("animate, animateTransform, animateMotion") || e.closest("g:has(> animate)") || (e.parentElement.querySelector(":scope > animateTransform"))) return;
       let L = 0; try { L = e.getTotalLength(); } catch (x) { return; }
       const N = Math.min(600, Math.max(2, Math.ceil(L / 1.5)));
       for (let i = 0; i <= N; i++) {

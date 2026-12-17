@@ -399,6 +399,7 @@ tfoot td, tfoot th { border-top: .9px solid var(--encre); }
 td > p, th > p { margin: 0; text-align: left; }
 caption { caption-side: bottom; padding-top: .55em; font-size: .96em; color: var(--doux); text-align: center; text-wrap: pretty; }
 /* tableau plus large que l'écran : il défile, estompé du côté où il continue ; sa légende reste entière et ne bouge pas (script « defile ») */
+.tableau.defile { display: grid; grid-template-columns: min-content; }   /* la piste a la largeur du tableau : légende et boutons y restent collés à gauche */
 .tableau.defile caption > .fixe { position: sticky; left: 0; display: block; width: var(--vue); box-sizing: border-box; padding-inline: 1.6rem; }
 .tableau.defile.suite-d { mask-image: linear-gradient(to right, #000 calc(100% - 2.2rem), transparent); }
 .tableau.defile.suite-g { mask-image: linear-gradient(to left, #000 calc(100% - 2.2rem), transparent); }
@@ -830,6 +831,8 @@ main .pied-nav a:hover { color: var(--doux); }
 @keyframes tx-bat { to { opacity: .35; } }
 @keyframes tx-trace { from { stroke-dashoffset: 1; } }
 @keyframes tx-secoue { 25% { translate: -2px; } 75% { translate: 2px; } }
+/* tableau qui défile : les boutons ne suivent pas le doigt */
+.tableau.defile > .outils-image { position: sticky; inset: auto; left: 0; display: flex; justify-content: center; width: var(--vue); box-sizing: border-box; margin: .5em 0 0; border-color: transparent; background: none; }
 /* figure gelée par son bouton pause : il reste visible */
 .gele *, .gele *::before, .gele *::after { animation-play-state: paused !important; }
 .gele .outils-image *, .gele .outils-image *::before { animation-play-state: running !important; }
