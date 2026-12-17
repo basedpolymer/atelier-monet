@@ -84,7 +84,7 @@ même depuis un téléphone. Une figure animée en boucle a aussi un bouton paus
 
 - `cassetin.py` : assemblage et contrôle ; `biblio.py` : bibliographie (fichier JSON de références aux champs de CSL, rempli par DOI
   auprès de Crossref ; citations liées, liste des références) ; `couverture.py` : couvertures (palette, mise en page, planche) ;
-  `motifs.py` : motifs et catalogue par domaine ; `icone.py` : marques des favicons ; `polices.py` (fontTools) : coupe
+  `motifs.py` : motifs et catalogue par domaine ; `graphique.py` : tableau → graphique SVG (`::: graphique`) ; `icone.py` : marques des favicons ; `polices.py` (fontTools) : coupe
   chaque police Latin Modern en une base (latin-1, ponctuation du français) et un complément chargé à la demande
   (`unicode-range`), et réécrit le bloc `polices` de `cassetin.css`.
 - `assets/cassetin.css`, `assets/couverture.css`, `assets/cassetin.js` : découpés en blocs `/*@ nom | motif */` ; un bloc

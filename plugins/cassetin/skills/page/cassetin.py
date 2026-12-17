@@ -32,6 +32,7 @@ from urllib.parse import urljoin, urlparse
 
 import biblio
 import couverture
+import graphique
 import icone
 
 ICI = Path(__file__).resolve().parent
@@ -66,10 +67,11 @@ TITRE_H4 = ("exo", "jouet", "carte")
 # les blocs « ::: nom » de la documentation ; un autre nom passe sans style et sans erreur de pandoc, d'où un avis quand
 # ni les feuilles du gabarit ni un <style> de la source ne le mettent en forme (un nom de LaTeX, « definition », par ex.)
 BLOCS = ("chapeau", "def", "res", "retenir", "piege", "remarque", "exemple", "methode", "demo", "plus", "cartes", "carte",
-         "figures", "large", "paysage", "molecule", "reaction", "exo", "indice", "corr", "chapitres", "couverture", "icone", "bibliographie", "fond", "chiffres")
+         "figures", "large", "paysage", "molecule", "reaction", "graphique", "exo", "indice", "corr", "chapitres", "couverture", "icone", "bibliographie", "fond", "chiffres")
 BLOCS_VOISINS = {"definition": "def", "theoreme": "res", "resultat": "res", "propriete": "res", "proposition": "res",
                  "lemme": "res", "attention": "piege", "preuve": "demo", "demonstration": "demo", "exercice": "exo",
-                 "correction": "corr", "solution": "corr", "tuiles": "chiffres", "note": "remarque", "important": "retenir", "resume": "retenir"}
+                 "correction": "corr", "solution": "corr", "tuiles": "chiffres", "note": "remarque", "important": "retenir", "resume": "retenir",
+                 "graphe": "graphique", "diagramme": "graphique", "barres": "graphique", "courbe": "graphique", "chart": "graphique"}
 # un titre de ces encadrés qui ne dit que le genre du bloc (« À retenir », « Piège ») devient une étiquette (data-etiq),
 # et son titre en gras ne s'affiche plus (.bloc-titre.generique) ; un vrai titre, ou pas de titre : pas d'étiquette
 ETIQUETES = ("retenir", "piege", "remarque", "exemple", "methode")
@@ -1198,6 +1200,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
         tirage, tirage_sombre = deux.groups()
 
     corps, mols = molecules(corps)
+    corps = graphique.poser(corps, lang, tirage, avis, erreurs, fin_balise, attributs)
     corps = blocs_titres(corps, T)
     if lang == "fr":
         corps = espaces_fines(corps)

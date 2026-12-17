@@ -26,6 +26,7 @@ RACINE = ICI.parent
 sys.path.insert(0, str(RACINE))
 import cassetin  # noqa: E402
 import couverture  # noqa: E402
+import graphique  # noqa: E402
 import icone  # noqa: E402
 import motifs  # noqa: E402
 
@@ -556,6 +557,61 @@ description: Un dessin qui n'occupe que la gauche de son viewBox.
 """
 
 
+GRAPHIQUE_MD = """---
+titre: Graphiques
+auteur: A. Auteur
+date: 2026-12-17
+description: Un tableau devient un graphique.
+tirage: #f15060
+---
+
+## Essai
+
+Voir la [](#fig-b).
+
+::: graphique {unite="%" repere="1 : témoin"}
+| Cas | F | H |
+|---|--:|--:|
+| Un | 1 234,5 | −20 |
+| L'autre & co | × 5,86 | n. d. |
+
+: Des *barres*. {#fig-b}
+:::
+
+::: graphique {type="courbes"}
+| Année | A | B |
+|---|--:|--:|
+| 2015 | 1 | 2 |
+| 2016 | 2 |  |
+| 2017 | 3 | 4 |
+
+: Des courbes. {#fig-c}
+:::
+"""
+
+
+def graphiques(tmp):
+    """Bloc « ::: graphique » : figure numérotée, chiffres lus, séries loin de l'encre de la page ; fautes signalées."""
+    src = tmp / "graphique.md"
+    src.write_text(GRAPHIQUE_MD, encoding="utf-8")
+    lancer([str(src), "-o", str(tmp / "graphique.html")])
+    page = (tmp / "graphique.html").read_text(encoding="utf-8") if (tmp / "graphique.html").is_file() else ""
+    if page.count('class="graphique"><svg') + page.count('class="graphique">\n<svg') != 2 or '<figure id="fig-b"' not in page or "figure 1</a>" not in page:
+        echecs.append("graphique : figures absentes ou non numérotées")
+    if 'fill="var(--orange)"' in page or 'fill="var(--bleu)"' not in page:
+        echecs.append("graphique : seconde série trop proche de l'encre de la page")
+    for t, lang, v in (("1 234,5", "fr", 1234.5), ("−20", "fr", -20), ("× 5,86", "fr", 5.86), ("1,234.5", "en", 1234.5), ("1,4 %", "fr", 1.4), ("n. d.", "fr", None)):
+        if graphique.lire(t, lang) != (v, False):
+            echecs.append(f"graphique : « {t} » lu {graphique.lire(t, lang)}")
+    for avant, apres, dit in (("× 5,86", "abc", "n'est pas un nombre"), ("× 5,86", "10–20", "plusieurs nombres"), ('unite="%"', 'couleurs="rose vert"', "couleur inconnue"),
+                              ('type="courbes"', 'type="camembert"', "inconnu : barres"), ('repere="1 : témoin"', 'repere="témoin"', "illisible")):
+        faux = tmp / "graphique-faux.md"
+        faux.write_text(GRAPHIQUE_MD.replace(avant, apres), encoding="utf-8")
+        r = subprocess.run([sys.executable, str(RACINE / "cassetin.py"), str(faux), "-o", str(tmp / "graphique-faux.html")], capture_output=True, text=True)
+        if dit not in r.stdout:
+            echecs.append(f"graphique : « {apres} » passe sans être signalé")
+
+
 def decentre(tmp):
     """Avec --pdf, un dessin qui n'occupe que la gauche de son viewBox donne un avis « dessin décentré »."""
     src = tmp / "decentre.md"
@@ -813,6 +869,7 @@ def main():
         chimie(tmp)
         bibliographie(tmp)
         fond_anime(tmp)
+        graphiques(tmp)
         motifs_et_glyphes()
         choix_par_sujet()
         sujets()

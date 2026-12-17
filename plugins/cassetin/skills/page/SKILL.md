@@ -52,6 +52,7 @@ pas de `#`. `### Titre {.repli}` : sous-section repliée sous son titre (méthod
 | Phrase clé | `==texte==` : une par page ou par grande partie, quelques mots |
 | Source citée | `[Thermo 2026, p. 12]{.src}` ; apport extérieur : `[texte]{.hs}` ; note : `texte[^1]` puis `[^1]: La note.` |
 | Tableau | tableau Markdown, puis `: Légende. {#tab-id}` ; `.triable` dès une dizaine de lignes comparables |
+| Graphique | `::: graphique {unite="milliers"}`, un tableau Markdown (noms, puis une colonne par série), `: Légende. {#fig-id}`, `:::` → barres ; `type="courbes"` ; facultatifs : `repere="1 : population générale"`, `couleurs="orange bleu"` (par série, ou par ligne s'il n'y en a qu'une). Jamais de barres en SVG à la main |
 | Image | `![Légende](fichier.png){#fig-id}` seule dans son paragraphe ; une **photo** : `{#fig-id .cadre}` |
 | Schéma | `<figure id="fig-id"><svg viewBox="…" role="img" aria-label="…">…</svg><figcaption>Légende.</figcaption></figure>`, viewBox serrée sur le dessin |
 | Bloc large | `::: large` … `:::` autour d'un schéma détaillé, d'un jouet à graphique, d'un tableau d'au moins quatre colonnes |

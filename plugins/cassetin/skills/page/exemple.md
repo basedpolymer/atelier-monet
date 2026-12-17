@@ -107,6 +107,33 @@ Un verdict court se pose en tampon : [OUI]{.tampon .oui}, [À MOITIÉ]{.tampon .
 <figcaption>La source courte devient une page complète.</figcaption>
 </figure>
 
+### Graphiques
+
+Un tableau entouré de `::: graphique` devient des barres ([](#fig-barres)) ou des courbes ([](#fig-courbes)) ; les
+chiffres se corrigent dans le tableau.
+
+::: graphique {unite="masse, en kg" repere="50 : objectif"}
+| Atelier | 2025 | 2026 |
+|---|--:|--:|
+| Filage | 42,5 | 61 |
+| Tissage | 38 | 47,5 |
+| Teinture | n. d. | 12 |
+
+: Production par atelier, données inventées. {#fig-barres}
+:::
+
+::: graphique {type="courbes" unite="température, en °C"}
+| Durée (min) | Cuve A | Cuve B |
+|---|--:|--:|
+| 0 | 20 | 20 |
+| 5 | 41 | 33 |
+| 10 | 55 | 44 |
+| 20 | 68 | 59 |
+| 40 | 74 | 71 |
+
+: Chauffe de deux cuves, données inventées. {#fig-courbes}
+:::
+
 ## Chimie
 
 Une équation s'écrit avec mhchem : \(\ce{CH3COOH + C2H5OH <=> CH3COOC2H5 + H2O}\). Une molécule se dessine d'après
