@@ -38,7 +38,7 @@ La page en tire ses pastels (lettrine, numéros, surlignages, losanges, jouets).
 
 Facultatif : `lang: en` · `plan: non` (pas de sommaire ;
 `plan: pdf` : imprimé aussi, seul sur sa page ; `plan: ligne` : les sections en une ligne de liens sous le titre, sans panneau
-latéral, à mettre d'office sur une page courte de trois à neuf sections aux titres brefs) · `entete: oui` (titre courant et numéro en haut des pages imprimées) · `numeros: non` ·
+latéral, à mettre d'office sur une page courte de trois à neuf sections ; `## Titre long {court="Titre"}` y raccourcit un nom, un ou deux mots de préférence) · `entete: oui` (titre courant et numéro en haut des pages imprimées) · `numeros: non` ·
 `densite: compacte` · `lettrine: 3|non` · `court:` (titre courant et onglet) · `pied:` · `prive: oui` (noindex) ·
 `avertissement: **Gras.** Texte` (bandeau en haut jusqu'à « J'ai compris ») · `langues: fr=URL, en=URL` ·
 `url:`, `image:` (page publiée) · `csp: non`.

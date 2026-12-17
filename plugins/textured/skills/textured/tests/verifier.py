@@ -659,7 +659,7 @@ plan: ligne
 description: Page d'essai.
 ---
 
-## Figures
+## Figures animées {#figures court="Figures"}
 
 <figure id="fig-smil" data-image="8s"><svg viewBox="0 0 600 200" width="600" role="img" aria-label="Rectangle vert"><rect width="600" height="200" fill="#00ff00" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.3;0.4;0.9;1" dur="10s" repeatCount="indefinite"/></rect></svg><figcaption>Boucle SVG.</figcaption></figure>
 

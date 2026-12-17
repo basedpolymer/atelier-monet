@@ -1185,6 +1185,9 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     nav = nav_ligne = ""
     if voulu in ("ligne", "line"):
         sections = [(i, re.sub(r'<span class="num">.*?</span>|<sup\b.*?</sup>|</?a\b[^>]*>', "", x, flags=re.S).strip()) for n, i, x in plan if n == 2]
+        # « ## Titre long {court="Titre"} » : le nom court, dans la ligne seulement
+        courts = {i: m.group(1) for i, _ in sections if (m := re.search(rf'<h2\b(?=[^>]*\bid="{re.escape(i)}")[^>]*\bdata-court="([^"]*)"', corps))}
+        sections = [(i, courts.get(i, x)) for i, x in sections]
         if sections:
             nav_ligne = (f'<nav class="sommaire-ligne" aria-label="{T["plan"]}"><ul>'
                          + "".join(f'<li><a href="#{i}">{x}</a></li>' for i, x in sections) + "</ul></nav>")
@@ -1225,7 +1228,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
         tete.append(f'<p class="surtitre">{e(meta["surtitre"])}</p>')
     if marque:
         # titre-marque : le mot imprimé deux fois (l'encre, puis le tirage décalé), la bande inclinée, la suite du titre
-        mot, sep, suite = titre_html.partition(" : ")
+        mot, sep, suite = (re.split(r"(\s:\s|:\s)", titre_html, maxsplit=1) + ["", ""])[:3]   # « Nom : suite », ou « Name: rest » en anglais
         bande = "" if marque.lower() in ("oui", "yes", "true") else f'<span class="bande" aria-hidden="true">{e(marque)}</span>'
         h1 = (f'<span class="marque"><span class="mot" data-mot="{e(nu(mot).lower())}"><span>{mot}</span></span>{bande}</span>'
               + (f'<span class="sr"> : </span><span class="suite">{suite[:1].upper() + suite[1:]}</span>' if sep else ""))
