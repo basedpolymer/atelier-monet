@@ -425,14 +425,16 @@ def figures_tableaux(corps, T, etiquettes):
             n = compte["tab"]
             ident = attributs(attrs).get("id")
             # pandoc d'avant 3.2 laisse « {#tab-id} » dans le texte de la légende : on le reprend comme identifiant
-            reste = re.search(r"\s*\{#([\w:.-]+)\}\s*((?:</p>)?)\s*$", leg.group(2))
+            reste = re.search(r"\s*\{#([\w:.-]+)((?:\s+\.[\w-]+)*)\}\s*((?:</p>)?)\s*$", leg.group(2))
             if reste:
-                texte_leg = leg.group(2)[:reste.start()] + reste.group(2)
+                texte_leg = leg.group(2)[:reste.start()] + reste.group(3)
                 dedans = dedans[:leg.start(2)] + texte_leg + dedans[leg.end(2):]
                 leg = re.search(r"<caption\b([^>]*)>(.*?)</caption>", dedans, re.S)
                 if not ident:
                     ident = reste.group(1)
                     attrs += f' id="{ident}"'
+                if reste.group(2).strip():      # « {#tab-id .triable} »
+                    attrs += f' class="{" ".join(c.strip(".") for c in reste.group(2).split())}"'
             if not ident:
                 ident = f"tab-{n}"
                 attrs += f' id="{ident}"'
