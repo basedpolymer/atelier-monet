@@ -1116,7 +1116,9 @@
 /* Partager une figure, un tableau ou un jouet : au survol (toujours visibles au doigt), trois boutons : lien, copier l'image,
    télécharger (ou la feuille de partage du téléphone) ; l'icône se change en coche, sans texte. L'image est une carte PNG :
    le bloc (thème affiché, réglages du jouet) et sa légende, composés comme sur un ordinateur même depuis un téléphone. Le
-   « Comment lire » d'un jouet n'y est pas, sauf data-image="lire" sur le jouet.
+   texte d'explication d'un jouet n'y est pas, sauf data-image="lire" sur le jouet.
+   Une figure animée en boucle a un bouton de plus, pause ou lecture. L'image montre l'instant du clic, ou l'instant gelé ;
+   data-image="14s" choisit un autre instant quand la figure tourne. Une animation jouée une fois y est à son état final.
    Tout se fait dans la page : une copie du bloc et des styles, dans un SVG (foreignObject), peinte sur un canevas.
    TeXtured.image(élément) rend la promesse du PNG. */
 (() => {
@@ -1127,7 +1129,10 @@
         lienOk: "Link copied", partagerOk: "Image shared", copierOk: "Image copied", telechargerOk: "Image downloaded", repli: "Copy refused: image downloaded", rate: "Image failed" }
     : { lien: "Copier le lien", copier: "Copier l'image", telecharger: "Télécharger l'image", partager: "Partager l'image",
         lienOk: "Lien copié", partagerOk: "Image partagée", copierOk: "Image copiée", telechargerOk: "Image téléchargée", repli: "Copie refusée : image téléchargée", rate: "Échec de l'image" };
+  const GESTE = EN ? ["Freeze the animation", "Resume the animation"] : ["Geler l'animation", "Relancer l'animation"];
   const ICONES = {
+    pause: '<path d="M5.4 3.2v9.6M10.6 3.2v9.6"/>',
+    lecture: '<path d="M4.8 3v10l8-5z"/>',
     lien: '<path d="M6.7 9.3a2.6 2.6 0 0 0 3.7 0l2.4-2.4a2.6 2.6 0 0 0-3.7-3.7L8 4.3M9.3 6.7a2.6 2.6 0 0 0-3.7 0L3.2 9.1a2.6 2.6 0 0 0 3.7 3.7L8 11.7"/>',
     copier: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M3.6 10.5h-.4a.8.8 0 0 1-.8-.8V3.2a.8.8 0 0 1 .8-.8h6.5a.8.8 0 0 1 .8.8v.4"/>',
     telecharger: '<path d="M8 2.2v7.6M4.8 6.8 8 10l3.2-3.2M2.6 13.4h10.8"/>',
@@ -1137,6 +1142,75 @@
   };
   const echapper = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const enDonnees = blob => new Promise((ok, non) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = () => non(l.error); l.readAsDataURL(blob); });
+
+  /* animations d'un bloc : SVG (<animate>…) et CSS. Les boucles écrites en JavaScript se déclarent par data-boucle sur le
+     bloc, et écoutent son événement « tx:pause » (detail.gele) ; data-boucle="non" : jamais de bouton */
+  const SMIL = "animate, animateTransform, animateMotion, set";
+  const svgAnimes = b => [...b.querySelectorAll("svg")].filter(s => !s.parentElement.closest("svg") && s.querySelector(SMIL));
+  const svgSansFin = s => [...s.querySelectorAll(SMIL)].some(a => a.getAttribute("repeatCount") === "indefinite" || a.getAttribute("repeatDur") === "indefinite");
+  const animationsCss = b => !b.getAnimations ? [] : b.getAnimations({ subtree: true }).filter(a => a.animationName && a.effect && a.effect.target && !a.effect.target.closest(".outils-image"));
+  const cssSansFin = a => a.effect.getComputedTiming().iterations === Infinity;
+  const enBoucle = b => !b.closest('[data-boucle="non"]') && (b.hasAttribute("data-boucle") || svgAnimes(b).some(svgSansFin) || animationsCss(b).some(cssSansFin));
+  function geler(b, gele) {
+    b.classList.toggle("gele", gele);   // la feuille de style arrête les animations CSS
+    svgAnimes(b).forEach(s => gele ? s.pauseAnimations() : s.unpauseAnimations());
+    b.dispatchEvent(new CustomEvent("tx:pause", { detail: { gele } }));
+  }
+  /* ce que les animations montrent à cet instant : élément → styles, attributs, styles de ses pseudo-éléments. La copie du
+     bloc, où rien ne bouge, les reçoit. Tout se lit d'une traite : la page ne change pas à l'écran. */
+  function relever(bloc) {
+    const gele = bloc.classList.contains("gele"), m = /(\d+(?:\.\d+)?)s\b/.exec(bloc.dataset.image || ""), voulu = !gele && m ? +m[1] : null;
+    const poses = new Map(), retablir = [];
+    const pose = e => { if (!poses.has(e)) poses.set(e, { style: {}, attributs: {}, pseudo: {} }); return poses.get(e); };
+    try {
+      for (const s of svgAnimes(bloc)) {
+        const cible = gele ? null : voulu !== null ? voulu : svgSansFin(s) ? null : 1e5;
+        if (cible !== null) { const t = s.getCurrentTime(); s.setCurrentTime(cible); retablir.push(() => s.setCurrentTime(t)); }
+        for (const a of s.querySelectorAll(SMIL)) {
+          const e = a.targetElement || a.parentElement, nom = a.getAttribute("attributeName");
+          if (!e) continue;
+          if (a.matches("animateTransform, animateMotion")) {
+            const p = e.parentNode.getScreenCTM && e.parentNode.getScreenCTM(), c = e.getScreenCTM && e.getScreenCTM();
+            if (p && c) { const k = p.inverse().multiply(c); pose(e).attributs.transform = "matrix(" + [k.a, k.b, k.c, k.d, k.e, k.f] + ")"; }
+            continue;
+          }
+          const v = getComputedStyle(e).getPropertyValue(nom), anime = e[nom] && e[nom].animVal;
+          if (v) pose(e).style[nom] = v;
+          else if (nom === "points" && e.animatedPoints) pose(e).attributs.points = [...e.animatedPoints].map(q => q.x + "," + q.y).join(" ");
+          else if (anime && typeof anime.value === "number") pose(e).attributs[nom] = anime.value;
+          else if (typeof anime === "number" || typeof anime === "string") pose(e).attributs[nom] = anime;
+        }
+      }
+      const css = animationsCss(bloc);
+      if (!gele) for (const a of css) {
+        const t = a.currentTime, cible = voulu !== null ? voulu * 1000 : cssSansFin(a) ? null : a.effect.getComputedTiming().endTime;
+        if (cible !== null && typeof t === "number") { a.currentTime = cible; retablir.push(() => { a.currentTime = t; }); }
+      }
+      for (const a of css) {
+        const e = a.effect.target, quoi = a.effect.pseudoElement || null, s = getComputedStyle(e, quoi);
+        const ou = quoi ? (pose(e).pseudo[quoi] = pose(e).pseudo[quoi] || {}) : pose(e).style;
+        for (const cle of new Set(a.effect.getKeyframes().flatMap(k => Object.keys(k)))) {
+          if (/^(offset|computedOffset|easing|composite)$/.test(cle)) continue;
+          const nom = cle.startsWith("--") ? cle : cle.replace(/[A-Z]/g, c => "-" + c.toLowerCase());
+          ou[nom] = s.getPropertyValue(nom);
+        }
+      }
+    } finally { retablir.forEach(f => f()); }
+    return poses;
+  }
+  function poser(poses, bloc, copie) {
+    const avant = [bloc, ...bloc.querySelectorAll("*")], apres = [copie, ...copie.querySelectorAll("*")], regles = [];
+    avant.forEach((e, i) => {
+      const p = poses.get(e), c = apres[i]; if (!p || !c) return;
+      for (const [n, v] of Object.entries(p.style)) c.style.setProperty(n, v, "important");
+      for (const [n, v] of Object.entries(p.attributs)) c.setAttribute(n, v);
+      for (const [q, st] of Object.entries(p.pseudo)) {
+        c.dataset.pose = i; regles.push('[data-pose="' + i + '"]' + q + "{" + Object.entries(st).map(([n, v]) => n + ":" + v + "!important").join(";") + "}");
+      }
+    });
+    copie.querySelectorAll(SMIL).forEach(a => a.remove());   // elles repartiraient de zéro dans l'image
+    return regles.join("");
+  }
 
   /* styles de la page, polices embarquées : seules celles que la page a déjà chargées */
   const fichiers = new Map();
@@ -1248,12 +1322,12 @@
   }
 
   /* la carte : copie du bloc sans ses commandes (réglages écrits en toutes lettres) */
-  async function carte(bloc, d) {
+  async function carte(bloc, d, poses) {
     // schémas SVG remplis par un script (Cours.toile) : repérés pour être redessinés à la largeur de la carte
     const Plot = window.Cours && window.Cours.Plot, vifs = Plot ? [...Plot._tous].filter(p => p._redessin && bloc.contains(p.c) && p.c.matches("svg")) : [];
     vifs.forEach((p, i) => { p.c.dataset.vif = i; });
     const images = [...bloc.querySelectorAll("img")], donnees = await Promise.all(images.map(photo));
-    const copie = bloc.cloneNode(true), champs = [...bloc.querySelectorAll("input, select, textarea")];
+    const copie = bloc.cloneNode(true), champs = [...bloc.querySelectorAll("input, select, textarea")], regles = poser(poses, bloc, copie);
     copie.querySelectorAll("img").forEach((c, i) => {
       c.parentElement.matches("picture") && c.parentElement.querySelectorAll("source").forEach(s => s.remove());
       c.removeAttribute("srcset"); c.removeAttribute("sizes"); c.removeAttribute("loading"); c.src = donnees[i];
@@ -1266,7 +1340,8 @@
       s.textContent = o.tagName === "SELECT" ? (o.selectedOptions[0] || { textContent: "" }).textContent : o.value; c.replaceWith(s);
     });
     copie.querySelectorAll("script, style, noscript, button:not([data-image]), .outils-image, .ancre, .katex-mathml").forEach(e => e.remove());
-    if (!/\blire\b/.test(bloc.dataset.image || "")) copie.querySelectorAll(".lire").forEach(e => e.remove());
+    if (!/\blire\b/.test(bloc.dataset.image || "")) copie.querySelectorAll(".explication, .lire").forEach(e => e.remove());
+    if (regles) { const s = document.createElement("style"); s.textContent = regles; copie.append(s); }
     copie.querySelectorAll(".commandes").forEach(c => { if (!c.textContent.trim()) c.remove(); });
     // ce que la page a ajusté à un écran étroit : schéma qui défile, formule réduite
     copie.querySelectorAll(".schema-defile").forEach(c => { const s = c.querySelector("svg"); if (s) s.style.width = ""; c.replaceWith(...c.childNodes); });
@@ -1305,9 +1380,10 @@
   }
 
   async function image(bloc) {
+    const poses = relever(bloc);   // d'abord : l'instant du clic
     await Promise.all([document.fonts.load('400 13px "TX Sans"'), document.fonts.load('700 13px "TX Sans"')]).catch(() => {});
     const cadre = await ecran(); let c0;
-    try { c0 = await carte(bloc, cadre.contentDocument); } finally { cadre.remove(); }
+    try { c0 = await carte(bloc, cadre.contentDocument, poses); } finally { cadre.remove(); }
     const { l, h, xml } = c0;
     const theme = window.txTheme ? window.txTheme.theme : racine.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     const attributs = [...racine.attributes].filter(a => /^(data-(tirage|densite)|lang|class)$/.test(a.name)).map(a => a.name + '="' + echapper(a.value) + '"').join(" ");
@@ -1377,9 +1453,24 @@
       o.append(a);
     }
     const legende = b.matches("figure") && b.querySelector(":scope > figcaption");
-    (legende || b).append(o); b.classList.add("a-image");
+    (legende || b).append(o); b.classList.add("a-image"); animer(b);
   });
-  window.TeXtured = Object.assign(window.TeXtured || {}, { image });
+  /* bouton pause, en tête des autres, dès que le bloc a une boucle (certaines ne commencent qu'après un geste) */
+  function animer(b) {
+    const o = b.querySelector(".outils-image");
+    if (!o || o.querySelector(".pause") || !enBoucle(b)) return;
+    const a = document.createElement("button"); a.type = "button"; a.className = "discret pause";
+    const peindre = () => {
+      const gele = b.classList.contains("gele");
+      a.title = GESTE[+gele]; a.setAttribute("aria-label", a.title);
+      a.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' + ICONES[gele ? "lecture" : "pause"] + "</svg>";
+    };
+    a.addEventListener("click", () => geler(b, !b.classList.contains("gele")));
+    b.addEventListener("tx:pause", peindre);
+    peindre(); o.querySelector(".sr").after(a);
+  }
+  document.addEventListener("animationstart", e => { const b = e.target.closest && e.target.closest(".a-image"); if (b && !e.target.closest(".outils-image")) animer(b); });
+  window.TeXtured = Object.assign(window.TeXtured || {}, { image, geler });
 })();
 
 /*@ actions | data-action="(deplier|reinit)" */

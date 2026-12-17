@@ -27,18 +27,18 @@ ranger les chaînes ; le terme d'interaction compte les contacts entre les deux 
 <label>\(\chi_{12}\) <input type="range" data-k="chi" min="0.010" max="0.030" step="0.0005" value="0.022" data-fmt="4"><output></output></label>
 <label>\(m_1 = m_2 = m\) <input type="range" data-k="m" min="1" max="3" step="0.01" value="2" data-log data-fmt="s3"><output></output></label>
 </div>
+<p class="resultat"></p>
 <canvas></canvas>
 <div class="legende"><span>\(\Delta g_m V_{ref}/RT\)</span><span class="tirets" style="--c:var(--rouge)">points d'inflexion (spinodale)</span></div>
-<p class="lire">la courbe est l'enthalpie libre de mélange ; deux minima séparés par une bosse signifient que le mélange
+<p class="explication">La courbe est l'enthalpie libre de mélange ; deux minima séparés par une bosse signifient que le mélange
 se sépare en deux phases. Les tirets marquent les points d'inflexion, bornes de la zone instable.</p>
-<p class="verdict"></p>
 </div>
 
 <script>
 Cours.pret(() => {
   const j = document.getElementById("jouet-dgm");
   const p = new Cours.Plot(j.querySelector("canvas"), { x: [0, 1], xlabel: "φ₂", ylabel: "Δg_m V_{ref}/RT", ratio: 0.55 });
-  const verdict = j.querySelector(".verdict");
+  const resultat = j.querySelector(".resultat");
   Cours.sliders(j, s => {
     const g = f => (f / s.m) * Math.log(f) + ((1 - f) / s.m) * Math.log(1 - f) + s.chi * f * (1 - f);
     const d2 = f => 1 / (s.m * f) + 1 / (s.m * (1 - f)) - 2 * s.chi;
@@ -47,7 +47,7 @@ Cours.pret(() => {
     p.set({ y: [ymin * 1.15 - 1e-5, -ymin * 0.4 + 1e-5] });
     p.auto(() => { p.clear(); p.fn(g, { dom: [1e-4, 1 - 1e-4] }); infl.forEach(x => p.vline(x, { c: "rouge" })); });
     const chic = 2 / s.m;
-    verdict.textContent = s.chi > chic
+    resultat.textContent = s.chi > chic
       ? `χ₁₂ = ${Cours.fmt(s.chi, 4)} dépasse χc = ${Cours.fmt(chic, 4)} : la courbe a deux minima, le mélange se sépare.`
       : `χ₁₂ = ${Cours.fmt(s.chi, 4)} reste sous χc = ${Cours.fmt(chic, 4)} : la courbe est convexe, le mélange est homogène.`;
   });

@@ -46,18 +46,18 @@ La boucle est schématisée par la [](#fig-boucle).
 <label>\(K_i\) <input type="range" data-k="ki" min="0" max="0.15" step="0.002" value="0.06" data-fmt="3" data-unite="s⁻¹"><output></output></label>
 <label>retard \(\tau\) <input type="range" data-k="tau" min="0" max="6" step="0.5" value="2" data-fmt="1" data-unite="s"><output></output></label>
 </div>
+<p class="resultat"></p>
 <canvas></canvas>
 <div class="legende"><span>température mesurée (PV)</span><span class="tirets" style="--c:var(--doux)">consigne (SP)</span></div>
-<p class="lire">procédé \(G = 5\), \(\theta = 10\ \text{s}\), simulé pas à pas. Un \(K_p\) fort accélère la montée mais
+<p class="explication">Procédé \(G = 5\), \(\theta = 10\ \text{s}\), simulé pas à pas. Un \(K_p\) fort accélère la montée mais
 fait dépasser la consigne ; le retard rend la boucle plus nerveuse, jusqu'à l'instabilité.</p>
-<p class="verdict"></p>
 </div>
 
 <script>
 Cours.pret(() => {
   const j = document.getElementById("jouet-pi");
   const p = new Cours.Plot(j.querySelector("canvas"), { x: [0, 120], y: [15, 80], xlabel: "t (s)", ylabel: "T (°C)", ratio: 0.5 });
-  const verdict = j.querySelector(".verdict");
+  const resultat = j.querySelector(".resultat");
   Cours.sliders(j, s => {
     const r = Cours.boucle({ G: 5, theta: 10, tau: s.tau, Kp: s.kp, Ki: s.ki, h: 0.1, tFin: 120, base: 20, spAvant: 20, spApres: 60, tSaut: 5 });
     const c = Cours.criteres(r, { bande: 0.05 });
@@ -65,7 +65,7 @@ Cours.pret(() => {
     p.set({ y: [15, haut] });
     p.auto(() => { p.clear(); p.line(r.t, r.sp, { c: "doux", w: 1.2, dash: [5, 4] }); p.line(r.t, r.pv); });
     const instable = Math.max(...r.pv) > 150 || c.tEtab == null || c.tEtab > 110;
-    verdict.textContent = instable
+    resultat.textContent = instable
       ? "La température oscille sans se stabiliser dans la fenêtre : réduire Kp ou Ki."
       : `Dépassement de ${Cours.fmt(100 * c.depassementRel, 0)} % ; température établie à ± 5 % en ${Cours.fmt(c.tEtab - 5, 0)} s après l'échelon.`;
   });

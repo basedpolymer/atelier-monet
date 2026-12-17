@@ -14,21 +14,21 @@ ne l'embarque que dans une page dont un script appelle `Cours.`.
 <label>Modèle <select data-k="mod"><option value="a">premier</option><option value="b">second</option></select></label>
 <label><input type="checkbox" data-k="grille" checked> grille</label>
 </div>
+<p class="resultat"></p>
 <canvas></canvas>
 <div class="legende"><span>courbe à l'encre de la page</span><span class="tirets" style="--c:var(--rouge)">tirets rouges</span></div>
-<p class="lire">ce que montre la figure, en une ou deux phrases (« Comment lire. » est ajouté).</p>
-<p class="verdict"></p>
+<p class="explication">Ce que la légende ne dit pas : hypothèses, modèle, origine des données.</p>
 </div>
 
 <script>
 Cours.pret(() => {
   const j = document.getElementById("jouet-dgm");
   const p = new Cours.Plot(j.querySelector("canvas"), { x: [0, 1], y: [-0.004, 0.004], xlabel: "φ₂", ylabel: "Δg_m V_{ref}/RT", ratio: 0.55 });
-  const verdict = j.querySelector(".verdict");
+  const resultat = j.querySelector(".resultat");
   Cours.sliders(j, s => {                       // s.chi, s.m (10^valeur : data-log), s.mod, s.grille
     const g = f => (f / s.m) * Math.log(f) + ((1 - f) / s.m) * Math.log(1 - f) + s.chi * f * (1 - f);
     p.auto(() => { p.clear(); p.fn(g, { dom: [1e-4, 1 - 1e-4] }); p.vline(0.5, { c: "rouge" }); });
-    verdict.textContent = `χ₁₂ = ${Cours.fmt(s.chi, 4)}`;
+    resultat.innerHTML = `<b>χ₁₂ = ${Cours.fmt(s.chi, 4)}</b> · deux phases`;
   });
 });
 </script>
@@ -37,7 +37,7 @@ Cours.pret(() => {
 Règles :
 
 - Le bloc `<div class="jouet">` est écrit en HTML, tel quel dans la source Markdown : `textured.py` le passe à pandoc
-  sans le transformer. Les formules `\(…\)` du titre, des libellés et de « Comment lire » sont rendues à la construction.
+  sans le transformer. Les formules `\(…\)` du titre, des libellés et de l'explication sont rendues à la construction.
 - Tout le code d'un jouet va dans `Cours.pret(() => { … })` : il s'exécute une fois la page prête et les polices des
   canevas chargées. Pas d'attribut `onclick` (la politique de sécurité les bloque) : `addEventListener`.
 - Le bouton « ↺ Réinitialiser » est ajouté tout seul ; il remet les commandes à leur valeur de départ. Un jouet qui
@@ -50,7 +50,16 @@ Règles :
   par `const maj = Cours.toile(canvas, (l, d) => …)` (l : largeur en px CSS, d : pixels par px ; y poser `canvas.width`,
   `canvas.height`, `canvas.style.height`, puis dessiner ; `maj()` redessine), sinon il est copié tel qu'à l'écran. De même
   pour un `<svg>` que le script remplit. Sur téléphone, un grand schéma défile dans son cadre ; `data-entier` sur le `<svg>` le garde entier.
-- « Comment lire » n'est pas dans l'image à partager ; `<div class="jouet" data-image="lire">` l'y garde. Les boutons n'y sont pas non plus,
+- `.resultat` : ce que donnent les réglages, sur une ligne, entre les commandes et le dessin ; des valeurs séparées par « · »,
+  la principale en `<b>`, pas de phrase qui répète les curseurs. `.explication` : une légende de deux ou trois phrases, sans
+  étiquette ni « Comment lire », qui ne redit ni le titre, ni la légende des couleurs, ni les axes ; l'omettre si tout est clair.
+  (`.verdict` et `.lire`, encadré et « Comment lire. », sont les anciens noms : ne plus les employer.)
+- Animation en boucle : un bouton pause s'ajoute de lui-même aux boutons de la figure si la boucle est en SVG (`<animate>`) ou
+  en CSS. En JavaScript : `data-boucle` sur le bloc, et `j.addEventListener("tx:pause", e => …)` (`e.detail.gele`) pour arrêter
+  ou reprendre. Un jouet qui a déjà son bouton de lecture : `data-boucle="non"` si une animation CSS y tourne aussi.
+- L'image à partager montre l'instant du clic, ou l'instant gelé. Une boucle qui se vide ou se remplit : `data-image="14s"` sur
+  la `<figure>` ou le jouet donne l'instant où elle est complète.
+- L'explication n'est pas dans l'image à partager ; `<div class="jouet" data-image="lire">` l'y garde. Les boutons n'y sont pas non plus,
   sauf `<button data-image>` (un bouton qui sert aussi d'étiquette).
 - Le titre s'écrit `<h4>` : `textured.py` lui donne le niveau de sa place (h3 sous une section `##`), et décale
   d'autant les titres écrits dans le jouet. Un libellé fait d'une formule (`\(k\)`) donne aussi son nom au curseur
@@ -113,7 +122,7 @@ Au pixel, sur un contexte 2D : `Cours.ecrire(g, x, y, texte, o)`, `Cours.mesurer
 - `Cours.store.get / set / del(clé)` : stockage local propre au cours (ou à la page).
 - Formules à l'exécution : `Cours.tex(el, "\\frac{a}{b}")`, `Cours.ecrireTexte(el, "texte §\\chi_{12}§ texte")` (morceaux
   entre § en KaTeX), `Cours.renderMath(el)`. Elles font embarquer KaTeX dans la page (≈ 280 Ko) : à réserver aux
-  verdicts qui en ont vraiment besoin ; sinon, caractères Unicode (`χ₁₂`).
+  résultats qui en ont vraiment besoin ; sinon, caractères Unicode (`χ₁₂`).
 
 ## Simulation d'une boucle de régulation : `Cours.boucle(o)`
 

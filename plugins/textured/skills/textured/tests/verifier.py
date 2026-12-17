@@ -5,7 +5,7 @@ propres (« OK », aucune ligne « erreur : » ni « avis : »), avec une couver
 chaque place et chaque teinte, sur plusieurs tirages ; contrôle favicons et titres d'onglet (le même favicon sur tout le
 cours, l'icône d'écran d'accueil d'une page publiée, les clés icone: et onglet:, les dessins sur mesure) ; si un
 navigateur Chromium est là, ouvre chaque page à jouets sans interface et exige que leur code ait tourné sans erreur, et
-fabrique l'image à partager de chaque figure, tableau et jouet, la même à la largeur d'un téléphone ;
+fabrique l'image à partager de chaque figure, tableau et jouet, la même à la largeur d'un téléphone et fidèle aux animations ;
 avec --pdf, produit aussi le PDF de exemple.md et celui d'une page à couverture.
 
     python3 tests/verifier.py [--pdf]
@@ -601,9 +601,9 @@ def images(page, nav, tmp):
         echecs.append(f"{page.name} : images à partager différentes sur écran étroit : {pc} et {tel}")
 
 
-def images_a(page, nav, tmp, largeur):
-    """Fabrique l'image à partager de chaque figure, tableau et jouet de la page : un PNG assez grand pour tous. La page
-    annonce son résultat à un serveur local (--dump-dom rendrait la main avant la fin du travail)."""
+def dans_page(page, nav, tmp, largeur, script):
+    """Ouvre la page et y exécute un script (async), dont la réponse (une chaîne) part à un serveur local : --dump-dom
+    rendrait la main avant la fin du travail. Rend None sans réponse."""
     recu, fini = [], threading.Event()
 
     class Ecoute(http.server.BaseHTTPRequestHandler):
@@ -623,10 +623,9 @@ def images_a(page, nav, tmp, largeur):
     source = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', "", page.read_text(encoding="utf-8"), count=1)
     avant, _, apres = source.rpartition("</body>")   # le dernier : le script de la page en contient un dans une chaîne
     essai.write_text(avant + """<script>addEventListener("load", async () => {
-  const blocs = [...document.querySelectorAll(".a-image")]; let bons = 0; const tailles = [];
-  for (const b of blocs) { try { const i = await createImageBitmap(await TeXtured.image(b)); tailles.push(i.width + 'x' + i.height); if (i.width > 800 && i.height > 100) bons++; } catch (e) { console.error(e); } }
-  new Image().src = "http://127.0.0.1:PORT/images?" + bons + "/" + blocs.length + "/" + tailles;
-});</script></body>""".replace("PORT", str(serveur.server_port)) + apres, encoding="utf-8")
+  let rep; try { rep = await (async () => { SCRIPT })(); } catch (e) { rep = "erreur " + e; }
+  new Image().src = "http://127.0.0.1:PORT/images?" + rep;
+});</script></body>""".replace("PORT", str(serveur.server_port)).replace("SCRIPT", script) + apres, encoding="utf-8")
     p = subprocess.Popen([nav, "--headless", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0", f"--window-size={largeur},900",
                           f"--user-data-dir={tmp / f'profil-images-{page.stem}-{largeur}'}", essai.resolve().as_uri()],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -637,11 +636,73 @@ def images_a(page, nav, tmp, largeur):
     except subprocess.TimeoutExpired:
         p.kill()
     serveur.shutdown()
+    return recu[0] if recu else None
+
+
+def images_a(page, nav, tmp, largeur):
+    """Fabrique l'image à partager de chaque figure, tableau et jouet de la page : un PNG assez grand pour tous."""
+    rep = dans_page(page, nav, tmp, largeur, """
+  const blocs = [...document.querySelectorAll(".a-image")]; let bons = 0; const tailles = [];
+  for (const b of blocs) { try { const i = await createImageBitmap(await TeXtured.image(b)); tailles.push(i.width + 'x' + i.height); if (i.width > 800 && i.height > 100) bons++; } catch (e) { console.error(e); } }
+  return bons + "/" + blocs.length + "/" + tailles;""")
+    recu = [rep] if rep and rep.count("/") == 2 else []
     bons, total, tailles = (recu[0].split("/") if recu else ("", "0", ""))
     if not recu or bons != total or total == "0":
         echecs.append(f"{page.name} : images à partager {recu[0] if recu else 'sans réponse'}")
     print(f"  images à partager de {page.name}, fenêtre de {largeur} px : {bons + '/' + total if recu else 'erreur'}")
     return tailles
+
+
+ANIME_MD = """---
+titre: Essai des animations
+description: Page d'essai.
+---
+
+## Figures
+
+<figure id="fig-smil" data-image="8s"><svg viewBox="0 0 600 200" width="600" role="img" aria-label="Rectangle vert"><rect width="600" height="200" fill="#00ff00" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.3;0.4;0.9;1" dur="10s" repeatCount="indefinite"/></rect></svg><figcaption>Boucle SVG.</figcaption></figure>
+
+<figure id="fig-depl"><svg viewBox="0 0 600 200" width="600" role="img" aria-label="Rectangle vert"><rect width="600" height="200" fill="#00ff00"><animateMotion path="M0 0H600" dur="10s" repeatCount="indefinite"/></rect></svg><figcaption>Déplacement, gelé à mi-course.</figcaption></figure>
+
+<figure id="fig-css"><svg viewBox="0 0 600 200" width="600" role="img" aria-label="Rectangle vert"><rect class="essai-css" width="600" height="200" fill="#00ff00"/></svg><figcaption>Boucle CSS, gelée.</figcaption></figure>
+
+<figure id="fig-fin"><svg viewBox="0 0 600 200" width="600" role="img" aria-label="Rectangle vert"><rect class="essai-fin" width="600" height="200" fill="#00ff00"/></svg><figcaption>Animation jouée une fois.</figcaption></figure>
+
+<figure id="fig-fixe"><svg viewBox="0 0 600 200" width="600" role="img" aria-label="Rectangle vert"><rect width="600" height="200" fill="#00ff00"/></svg><figcaption>Sans animation.</figcaption></figure>
+
+<style>
+.essai-css { opacity: 0; animation: essai 10s -5s linear infinite; }
+@keyframes essai { 0%, 40% { opacity: 0; } 45%, 100% { opacity: 1; } }
+.essai-fin { opacity: 0; animation: essai-fin 60s linear forwards; }
+@keyframes essai-fin { to { opacity: 1; } }
+</style>
+"""
+
+
+def animations(nav, tmp):
+    """Bouton pause sur les seules figures en boucle ; image à partager fidèle : instant choisi, gelé, ou état final."""
+    src = tmp / "anime.md"
+    src.write_text(ANIME_MD, encoding="utf-8")
+    lancer([str(src), "-o", str(tmp / "anime.html")])
+    rep = dans_page(tmp / "anime.html", nav, tmp, 1400, """
+  for (let k = 0; k < 3; k++) await new Promise(requestAnimationFrame);   // l'horloge des SVG part à la première image
+  const f = n => document.getElementById("fig-" + n), vert = async n => {
+    const i = await createImageBitmap(await TeXtured.image(f(n))), c = new OffscreenCanvas(i.width, i.height), g = c.getContext("2d");
+    g.drawImage(i, 0, 0); const d = g.getImageData(0, Math.round(i.height * .3), i.width, 1).data; let v = 0;
+    for (let k = 0; k < d.length; k += 4) if (d[k] < 40 && d[k + 1] > 200 && d[k + 2] < 40) v++;
+    return Math.round(10 * v / i.width); };
+  const boutons = ["smil", "depl", "css", "fin", "fixe"].map(n => f(n).querySelector(".pause") ? 1 : 0).join("");
+  const s = f("depl").querySelector("svg"); f("depl").querySelector(".pause").click(); s.setCurrentTime(5);
+  f("css").querySelector(".pause").click();
+  const t = s.getCurrentTime(), r = [await vert("smil"), await vert("depl"), await vert("css"), await vert("fin"), await vert("fixe")];
+  const gele = s.animationsPaused() && s.getCurrentTime() === t; f("depl").querySelector(".pause").click();
+  return boutons + "/" + r.join(",") + "/" + (gele && !s.animationsPaused());""")
+    boutons, verts, gele = (rep or "//").split("/") if (rep or "//").count("/") == 2 else (rep, "", "")
+    v = [int(x) for x in verts.split(",")] if verts else [0] * 5
+    ok = boutons == "11100" and gele == "true" and v[4] >= 8 and v[0] == v[2] == v[3] == v[4] and 3 <= v[1] <= 6
+    if not ok:
+        echecs.append(f"animations : bouton pause ou image à partager ({rep})")
+    print(f"  animations, pause et image : {'ok' if ok else 'erreur'} ({rep})")
 
 
 def main():
@@ -681,6 +742,7 @@ def main():
                     jouets(page, nav, tmp)
                     images(page, nav, tmp)
             images(tmp / "exemple.html", nav, tmp)
+            animations(nav, tmp)
             if o.pdf:
                 decentre(tmp)
         else:

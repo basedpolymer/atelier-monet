@@ -678,7 +678,7 @@ main .pied-nav a:hover { color: var(--doux); }
 .qnum .saisie .voir:hover { color: var(--encre); border-color: var(--trait); }
 @media print { .reinit, .qnum .saisie button { display: none !important; } }
 
-/*@ jouets | class="(jouet|commandes|legende|verdict|lire)\b */
+/*@ jouets | class="(jouet|commandes|legende|resultat|explication|verdict|lire)\b */
 /* figure interactive : cadre, curseurs, légende, lecture ; le script de la figure est fourni par la page */
 .jouet {
   margin-block: 1.5em; padding: 1em 1.15em 1.1em; background: var(--papier); border: var(--filet) solid var(--encre); border-radius: var(--coin);
@@ -694,6 +694,12 @@ main .pied-nav a:hover { color: var(--doux); }
 .commandes input[type="range"] { width: 100%; }
 :is(.jouet, .commandes) input:is([type="range"], [type="checkbox"], [type="radio"]) { accent-color: var(--tirage-texte, var(--encre)); }
 .commandes select { font: inherit; max-width: 100%; }
+/* le résultat des réglages, entre les commandes et le dessin ; sous le dessin, l'explication, composée comme une légende */
+.resultat { margin: .7em 0 .6em; font: 400 .9em/1.45 var(--sans); font-variant-numeric: tabular-nums; text-align: left; text-indent: 0; hyphens: manual; }
+.resultat b { color: var(--jouet-bord); }
+.resultat:empty { display: none; }
+.explication { margin: .6em 0 0; font-size: .9em; line-height: 1.38; color: var(--doux); text-align: left; text-indent: 0; text-wrap: pretty; }
+/* anciens noms (« Comment lire », résultat encadré), gardés pour les pages déjà écrites */
 .lire { margin: .6em 0 0; font-size: .94em; color: var(--doux); }
 .lire::before { content: "Comment lire. "; font: 700 .93em var(--sans); color: var(--jouet-bord); }
 .verdict { margin: .6em 0 0; padding: .45em .75em; border: var(--filet) dashed var(--encre); border-radius: 3px; background: var(--fond); font-size: .96em; }
@@ -723,7 +729,7 @@ main .pied-nav a:hover { color: var(--doux); }
 @media print { .jouet .commandes { display: none; } .jouet { box-shadow: none; } }
 
 /*@ image | <figure\b|<table\b|class="jouet\b */
-/* boutons « lien, copier l'image, télécharger » d'une figure, d'un tableau ou d'un jouet (posés par textured.js) : sous son
+/* boutons « (pause), lien, copier l'image, télécharger » d'une figure, d'un tableau ou d'un jouet (posés par textured.js) : sous son
    coin bas droit, au survol ou au clavier ; au doigt, toujours là, sous le bloc */
 .a-image, .a-image > figcaption { position: relative; }
 .outils-image {
@@ -747,6 +753,10 @@ main .pied-nav a:hover { color: var(--doux); }
 @keyframes tx-bat { to { opacity: .35; } }
 @keyframes tx-trace { from { stroke-dashoffset: 1; } }
 @keyframes tx-secoue { 25% { translate: -2px; } 75% { translate: 2px; } }
+/* figure gelée par son bouton pause : il reste visible */
+.gele *, .gele *::before, .gele *::after { animation-play-state: paused !important; }
+.gele .outils-image *, .gele .outils-image *::before { animation-play-state: running !important; }
+.gele .outils-image { opacity: 1; }
 .jouet > .outils-image { top: auto; right: .9em; bottom: -.95rem; }
 .tableau > .outils-image { top: auto; bottom: 1px; }
 .tableau:not(:has(caption)) > .outils-image { top: 1px; bottom: auto; }

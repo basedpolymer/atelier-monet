@@ -73,7 +73,7 @@ les composants), `exemples/cours/` (un cours de deux chapitres et deux jouets).
 Au survol d'une figure, d'un tableau ou d'un jouet (toujours visibles sur un écran tactile) : copier le lien, copier
 l'image, la télécharger ou l'envoyer par la feuille de partage du téléphone. Le PNG (environ 1 600 px de large) se fabrique
 dans la page, sans serveur ni bibliothèque : le bloc dans le thème affiché et sa légende, composés comme sur un ordinateur,
-même depuis un téléphone. L'icône du bouton se change en coche quand c'est fait. Par script : `await TeXtured.image(élément)` rend le PNG.
+même depuis un téléphone. Une figure animée en boucle a aussi un bouton pause ; son image montre l'instant affiché. L'icône du bouton se change en coche quand c'est fait. Par script : `await TeXtured.image(élément)` rend le PNG.
 
 ## Personnaliser
 
