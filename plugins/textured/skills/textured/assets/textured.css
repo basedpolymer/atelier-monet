@@ -299,8 +299,10 @@ footer.pied p { margin: .2em 0; }
 /* « plan: ligne » : les sections d'une page courte, en une ligne de liens sous le titre, au bleu des liens */
 .sommaire-ligne { margin: .8em 0 0; font: 400 .88em/1.5 var(--sans); }
 .sommaire-ligne ul { display: flex; flex-wrap: wrap; gap: .1rem 1.05rem; margin: 0; padding: 0; list-style: none; }
-.sommaire-ligne li { margin: 0; }
-.sommaire-ligne a { display: inline-flex; align-items: center; min-height: 24px; color: var(--lien); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+.sommaire-ligne li { display: inline-flex; align-items: center; min-height: 24px; margin: 0; }
+.sommaire-ligne a { border-radius: .15em; color: var(--lien); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+/* au survol, rien que le léger cadre des renvois */
+.sommaire-ligne a:hover { box-shadow: inset 0 0 0 .6px var(--ref-cadre); }
 @media print { .sommaire-ligne { display: none; } }
 
 /*@ plan | class="plan\b */
