@@ -977,6 +977,103 @@
   Object.assign(window.Cours, { boucle, criteres, expm });
 })();
 
+/*@ fft | Cours\.fft\b */
+/* Transformée de Fourier rapide : const tf = Cours.fft(64) ; tf(re, im) sur place, n une puissance de 2 ; options
+   { sens: 1 } pour l'inverse (sans le facteur 1/n), { debut, pas } pour une ligne ou une colonne d'une grille rangée à plat.
+   Cours.fft2(64)(re, im, sens) : une grille n × n. tf.k(i, largeur) : le nombre d'onde de la case i. */
+(() => {
+  function fft(n) {
+    const bits = Math.log2(n);
+    if (!Number.isInteger(bits)) throw new Error("Cours.fft : " + n + " n'est pas une puissance de 2");
+    const inv = new Uint32Array(n), cs = new Float64Array(n / 2), sn = new Float64Array(n / 2);
+    for (let i = 0; i < n; i++) { let r = 0; for (let b = 0; b < bits; b++) if (i >> b & 1) r |= 1 << (bits - 1 - b); inv[i] = r; }
+    for (let i = 0; i < n / 2; i++) { cs[i] = Math.cos(2 * Math.PI * i / n); sn[i] = Math.sin(2 * Math.PI * i / n); }
+    const tf = (re, im, { sens = -1, debut = 0, pas = 1 } = {}) => {
+      for (let i = 0; i < n; i++) { const j = inv[i]; if (j > i) { const a = debut + i * pas, b = debut + j * pas; let t = re[a]; re[a] = re[b]; re[b] = t; t = im[a]; im[a] = im[b]; im[b] = t; } }
+      for (let m = 2; m <= n; m <<= 1) {
+        const h = m >> 1, q = n / m, saut = h * pas;
+        for (let i = 0; i < n; i += m) for (let j = 0; j < h; j++) {
+          const c = cs[j * q], s = sens * sn[j * q], a = debut + (i + j) * pas, b = a + saut, x = re[b] * c - im[b] * s, y = re[b] * s + im[b] * c;
+          re[b] = re[a] - x; im[b] = im[a] - y; re[a] += x; im[a] += y;
+        }
+      }
+    };
+    tf.k = (i, largeur) => (i < n / 2 ? i : i - n) * 2 * Math.PI / largeur;
+    return tf;
+  }
+  window.Cours.fft = fft;
+  window.Cours.fft2 = n => { const tf = fft(n); const f = (re, im, sens = -1) => { for (let i = 0; i < n; i++) tf(re, im, { sens, debut: i * n }); for (let i = 0; i < n; i++) tf(re, im, { sens, debut: i, pas: n }); }; f.k = tf.k; return f; };
+})();
+
+/*@ espace | Cours\.espace\b */
+/* Scène en trois dimensions : const e = Cours.espace(canvas, e => { e.nappe(…); e.ligne(…); e.point(…); e.texte(…); }, o).
+   o : az, el (degrés), ratio (0,72), hmax (460 px), zoom (1), tourner: un <input data-k> que le glisser fait avancer.
+   e.vue({ az, el }) change de regard, e.maj() redessine. Les faces sont triées du fond vers l'avant ; lignes, points et
+   textes passent devant. L'échelle ne dépend pas de l'azimut : la scène ne respire pas quand elle tourne. */
+(() => {
+  const C = window.Cours;
+  C.espace = (cv, dessin, o = {}) => {
+    const regard = { az: o.az == null ? -60 : o.az, el: o.el == null ? 18 : o.el };
+    let faces, devant;
+    const e = {
+      face(pts, st = {}) { faces.push({ pts, ...st }); return e; },
+      /* z = f(x, y) : sur un disque { r, nr, nf }, ou sur un rectangle { x: [a, b], y: [c, d], n } */
+      nappe(f, { r, nr = 9, nf = 60, x, y, n = 24, ...st } = {}) {
+        if (x) {
+          const X = i => x[0] + (x[1] - x[0]) * i / n, Y = i => y[0] + (y[1] - y[0]) * i / n, P = (i, j) => [X(i), Y(j), f(X(i), Y(j))];
+          for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) e.face([P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], st);
+        } else {
+          const R = r || 1, P = (i, j) => { const a = 2 * Math.PI * j / nf, u = R * i / nr, X = u * Math.cos(a), Y = u * Math.sin(a); return [X, Y, f(X, Y)]; };
+          for (let i = 0; i < nr; i++) for (let j = 0; j < nf; j++) e.face([P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], { ...st, bord: i === nr - 1 });
+        }
+        return e;
+      },
+      ligne(pts, st = {}) { devant.push({ t: "ligne", pts, st }); return e; },
+      point(p, st = {}) { devant.push({ t: "point", pts: [p], st }); return e; },
+      texte(p, s, st = {}) { devant.push({ t: "texte", pts: [p], s, st }); return e; },
+      vue(v) { Object.assign(regard, v); return e; },
+    };
+    const redessiner = C.toile(cv, (l, d) => {
+      faces = []; devant = []; dessin(e);
+      const H = Math.round(Math.min(l * (o.ratio || 0.72), o.hmax || 460)), g = cv.getContext("2d");
+      cv.width = Math.round(l * d); cv.height = Math.round(H * d); cv.style.height = H + "px"; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, l, H);
+      let rho = 1e-9, bas = Infinity, haut = -Infinity;
+      [...faces, ...devant].forEach(q => q.pts.forEach(([x, y, z]) => { rho = Math.max(rho, Math.hypot(x, y)); bas = Math.min(bas, z); haut = Math.max(haut, z); }));
+      const a = regard.az * Math.PI / 180, b = regard.el * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), m = (bas + haut) / 2;
+      const ech = (o.zoom || 1) * Math.min((l - 36) / (2 * rho), (H - 24) / ((haut - bas) * cb + 2 * rho * sb || 1));
+      const proj = ([x, y, z]) => { const u = x * ca - y * sa, v = x * sa + y * ca; return [l / 2 + u * ech, H / 2 - ((z - m) * cb + v * sb) * ech, v * cb - (z - m) * sb]; };
+      const papier = C.couleur("papier");
+      faces.forEach(f => { f.q = f.pts.map(proj); f.z = f.q.reduce((s, p) => s + p[2], 0) / f.q.length;
+        const [A, B, D] = f.pts, u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], w = [D[0] - A[0], D[1] - A[1], D[2] - A[2]], n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+        const L = [ca * 0.55 - sa * 0.55, -sa * 0.55 - ca * 0.55, 0.63], N = Math.hypot(...n) || 1; f.lum = Math.abs((n[0] * L[0] + n[1] * L[1] + n[2] * L[2]) / N); });
+      faces.sort((p, q) => q.z - p.z);
+      for (const f of faces) {
+        const c = C.couleur(f.c || "tirage");
+        g.beginPath(); f.q.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
+        g.globalAlpha = 0.9; g.fillStyle = papier; g.fill(); g.globalAlpha = 0.22 + 0.45 * f.lum; g.fillStyle = c; g.fill();
+        g.globalAlpha = 0.5; g.lineWidth = 0.6; g.strokeStyle = c; g.stroke();
+        if (f.bord) { g.globalAlpha = 1; g.lineWidth = 1.6; g.beginPath(); g.moveTo(f.q[1][0], f.q[1][1]); g.lineTo(f.q[2][0], f.q[2][1]); g.stroke(); }
+      }
+      g.globalAlpha = 1;
+      for (const q of devant) {
+        const P = q.pts.map(proj);
+        if (q.t === "ligne") C.trait(g, P, { w: 1.2, ...q.st });
+        else if (q.t === "point") C.marque(g, P[0][0], P[0][1], q.st.forme || "rond", { c: "rouge", r: 4.5, ...q.st });
+        else C.ecrire(g, P[0][0] + (q.st.dx || 0), P[0][1] + (q.st.dy || 0), q.s, { taille: 15, align: "center", base: "middle", c: "encre", ...q.st });
+      }
+    });
+    e.maj = redessiner;
+    if (o.tourner) {
+      let x0 = null, v0 = 0; const t = o.tourner, pas = +t.step || 1, lo = +t.min, tour = +t.max - lo;
+      cv.style.touchAction = "pan-y"; cv.style.cursor = "grab";
+      cv.addEventListener("pointerdown", ev => { x0 = ev.clientX; v0 = +t.value; cv.setPointerCapture(ev.pointerId); });
+      cv.addEventListener("pointermove", ev => { if (x0 === null) return; const v = v0 + (ev.clientX - x0) * 0.6; t.value = Math.round((((v - lo) % tour + tour) % tour) / pas) * pas + lo; t.dispatchEvent(new Event("input", { bubbles: true })); });
+      ["pointerup", "pointercancel"].forEach(n => cv.addEventListener(n, () => { x0 = null; }));
+    }
+    return e;
+  };
+})();
+
 /*@ qcm | class="(qcm|qnum)\b */
 /* QCM et questions numériques des cours : propositions mélangées à chaque affichage (sauf data-ordre="fixe", ou une
    explication qui cite une proposition par son numéro), plusieurs bonnes réponses possibles (data-bonne="1,3"),
@@ -1346,7 +1443,9 @@
     copie.querySelectorAll(".commandes").forEach(c => { if (!c.textContent.trim()) c.remove(); });
     // ce que la page a ajusté à un écran étroit : schéma qui défile, formule réduite
     copie.querySelectorAll(".schema-defile").forEach(c => { const s = c.querySelector("svg"); if (s) s.style.width = ""; c.replaceWith(...c.childNodes); });
-    copie.querySelectorAll(".katex-display > .katex").forEach(k => { k.style.fontSize = ""; });
+    copie.querySelectorAll(".katex-display > .katex").forEach(k => { k.style.fontSize = ""; k.parentElement.classList.remove("numero-dessous", "suite-g", "suite-d"); });
+    copie.querySelectorAll("caption > .fixe").forEach(f => f.replaceWith(...f.childNodes));
+    [copie, ...copie.querySelectorAll(".tableau")].forEach(t => t.classList.remove("defile", "suite-g", "suite-d"));
     // hors de la page, « Figure 3 / » ne dit plus rien
     const num = copie.querySelector(":is(figcaption, caption) > b:first-child"); if (num && /\/\s*$/.test(num.textContent)) num.remove();
     // composée à sa place dans l'écran d'ordinateur, la copie donne la largeur de la carte et celle des canevas
@@ -1808,6 +1907,33 @@
   document.addEventListener("toggle", e => { if (e.target.open && e.target.querySelector("svg")) ajuster(); }, true);
 })();
 
+/*@ defile | <table\b */
+/* Tableau plus large que son cadre : « defile » tient la légende dans la partie visible (--vue) et les bords s'estompent du
+   côté où il continue. Refait au redimensionnement et à l'ouverture d'un repli. */
+(() => {
+  function bords(t) {
+    t.classList.toggle("suite-g", t.scrollLeft > 2);
+    t.classList.toggle("suite-d", t.scrollLeft + t.clientWidth < t.scrollWidth - 2);
+  }
+  function ajuster() {
+    document.querySelectorAll(".tableau").forEach(t => {
+      t.classList.remove("defile", "suite-g", "suite-d");
+      const l = t.querySelector("caption"), deja = l && l.querySelector(":scope > .fixe");
+      if (deja) deja.replaceWith(...deja.childNodes);
+      if (!t.clientWidth || t.scrollWidth <= t.clientWidth + 2) return;
+      t.style.setProperty("--vue", t.clientWidth + "px"); t.classList.add("defile");
+      if (l) { const f = document.createElement("span"); f.className = "fixe"; f.append(...l.childNodes); l.append(f); }
+      if (!t._defile) { t._defile = true; t.addEventListener("scroll", () => bords(t), { passive: true }); }
+      bords(t);
+    });
+  }
+  ajuster();
+  if (document.fonts) document.fonts.ready.then(ajuster);
+  let minuterie = 0;
+  addEventListener("resize", () => { clearTimeout(minuterie); minuterie = setTimeout(ajuster, 150); });
+  document.addEventListener("toggle", e => { if (e.target.open && e.target.querySelector(".tableau")) ajuster(); }, true);
+})();
+
 /*@ formules | class="katex-display\b */
 /* Formule hors texte plus large que la colonne : réduite jusqu'à 72 % pour tenir ; au-delà, elle défile, le bord estompé
    du côté où elle continue (une barre de défilement masquée par macOS ne le dirait pas). Refait au redimensionnement. */
@@ -1821,7 +1947,12 @@
     document.querySelectorAll(".katex-display").forEach(d => {
       const k = d.querySelector(":scope > .katex"); if (!k) return;
       k.style.fontSize = "";
-      d.classList.remove("suite-g", "suite-d");
+      d.classList.remove("suite-g", "suite-d", "numero-dessous");
+      const numero = k.querySelector(".katex-html > .tag"), bases = k.querySelectorAll(".katex-html > .base");
+      if (numero && bases.length) {
+        const c = d.getBoundingClientRect(), fin = Math.max(...[...bases].map(b => b.getBoundingClientRect().right));
+        if (c.width && fin + 6 > c.right - numero.getBoundingClientRect().width) d.classList.add("numero-dessous");
+      }
       const dispo = d.clientWidth, besoin = d.scrollWidth;
       if (!dispo || besoin <= dispo + 1) return;
       const r = Math.max(MIN, dispo / besoin * .99);

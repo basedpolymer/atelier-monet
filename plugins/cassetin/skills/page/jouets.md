@@ -127,6 +127,26 @@ Au pixel, sur un contexte 2D : `Cours.ecrire(g, x, y, texte, o)`, `Cours.mesurer
   entre § en KaTeX), `Cours.renderMath(el)`. Elles font embarquer KaTeX dans la page (≈ 280 Ko) : à réserver aux
   résultats qui en ont vraiment besoin ; sinon, caractères Unicode (`χ₁₂`).
 
+## Trois dimensions : `Cours.espace(canvas, dessin, o)`
+
+```js
+const scene = Cours.espace(canvas, e => {
+  e.nappe((x, y) => Math.hypot(x, y), { c: "tirage" });            // sur un disque : r, nr, nf ; sur un rectangle : x: [a, b], y: [c, d], n
+  e.ligne([[0, 0, 0], [1.2, 0, 0]], { dash: [4, 4] }).texte([1.3, 0, 0], "g").point([0, 0, 0]);
+}, { tourner: j.querySelector('[data-k="az"]') });                  // ce curseur (degrés) suit aussi le glisser
+Cours.sliders(j, s => scene.vue({ az: s.az, el: s.el }).maj());
+```
+
+Aussi `e.face([[x, y, z]…], { c })` ; options `ratio` (0,72), `hmax` (460 px), `zoom`. L'échelle est automatique, les faces sont triées ;
+lignes, points et textes passent devant.
+
+## Transformée de Fourier : `Cours.fft(n)`, `Cours.fft2(n)`
+
+`const tf = Cours.fft2(64); tf(re, im); tf(re, im, 1)` : aller, puis inverse (diviser par n² ; par n à une dimension), sur place dans des
+`Float64Array`, n puissance de 2. `tf.k(i, largeur)` : le nombre d'onde de la case i. À une dimension : `tf(re, im, { sens: 1, debut, pas })`.
+Un long calcul se découpe par `setTimeout` (une dizaine de ms à la fois). Exemple : le paquet d'ondes du cours
+basedpolymer.eu/cassetin/exemple.
+
 ## Simulation d'une boucle de régulation : `Cours.boucle(o)`
 
 Procédé `G·e^(−tau·s)/(theta·s + 1)` (ou `den: [a2, a1, a0]` pour un second ordre) en boucle ouverte ou fermée par un

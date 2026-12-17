@@ -566,6 +566,43 @@ def decentre(tmp):
         echecs.append("mesure des figures : un dessin décentré passe sans avis")
 
 
+def verifier_lecture(tmp, navigateur):
+    """Extrait d'une source, étiquettes mal placées d'un schéma (signalées), numéro d'équation et légende sur téléphone."""
+    src = tmp / "lecture.md"
+    src.write_text("""---
+titre: Essai
+description: Essai.
+---
+
+## Un {#un}
+
+::: res Nappe {#res-n}
+\\[ a + b + c + d + e + f + g + h + i + j + k + l + m + n + o + p + q \\tag{1} \\]
+:::
+
+| Une colonne longue | Une autre colonne longue | Encore une colonne longue | Et une dernière colonne |
+|---|---|---|---|
+| anticonstitutionnellement | anticonstitutionnellement | anticonstitutionnellement | anticonstitutionnellement |
+
+: Une légende assez longue pour dépasser la largeur d'un téléphone si elle suivait le tableau. {#tab-l}
+
+## Deux
+
+::: source {de="lecture.md#res-n"}
+:::
+
+<figure id="fig-e"><svg viewBox="0 0 200 100" role="img" aria-label="Essai"><path d="M0 50H200" stroke="currentColor"/><text x="60" y="54">barrée</text><text x="180" y="20">coupée au bord</text></svg><figcaption>Essai.</figcaption></figure>
+""", encoding="utf-8")
+    r = subprocess.run([sys.executable, str(RACINE / "cassetin.py"), str(src), "--apercu"], capture_output=True, text=True).stdout
+    page = (tmp / "lecture.html").read_text(encoding="utf-8")
+    if page.count("Nappe") < 2 or "res-n}" not in re.sub(r"<[^>]+>", "", page):
+        echecs.append("lecture : extrait de source absent")
+    if navigateur:
+        for quoi in ("traversée par un trait", "coupée par le bord"):
+            if quoi not in r:
+                echecs.append(f"lecture : étiquette {quoi} non signalée")
+
+
 def verifier_heritage(tmp):
     """Un chapitre reçoit du cours sa bibliographie et son adresse ; l'accueil qui ne cite rien ne donne pas d'avis."""
     d = tmp / "heritage"
@@ -772,6 +809,7 @@ def main():
             echecs.append("exemple.pdf absent")
         lancer([str(RACINE / "exemples" / "cours"), "-o", str(tmp / "cours")])
         verifier_heritage(tmp)
+        verifier_lecture(tmp, cassetin.navigateur())
         chimie(tmp)
         bibliographie(tmp)
         fond_anime(tmp)

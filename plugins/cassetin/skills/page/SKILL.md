@@ -75,6 +75,7 @@ Espaces fines françaises posées seules : taper une espace ordinaire.
 - **Une seule ouverture.** Un `chapeau` de trois phrases au plus (le sujet, la réponse, la phrase clé surlignée), puis au plus un
   résumé (`retenir` de six points, tableau de repères ou `chiffres` : un seul des trois). Pas de paragraphe qui annonce le plan ;
   sources et mode de lecture à la fin ou dans un bloc `plus`.
+- `avis : étiquette …` (avec `--pdf` ou `--apercu`) : un texte de schéma est coupé, superposé ou barré ; le déplacer.
 - Prose rédigée, une idée par paragraphe ; encadrés rares. Toute figure a un texte de remplacement et une légende qui se comprend
   seule : elle part avec l'image que le lecteur peut copier.
 - **Exercices et QCM : seulement sur demande.** Sans elle, la page explique, démontre et illustre.

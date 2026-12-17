@@ -182,6 +182,64 @@ def bloc_inconnu(nom):
     return f"bloc « {nom} » inconnu du gabarit, rendu sans style : {suite}"
 
 
+def morceau_source(dossier, cible):
+    """Le bloc d'identifiant donné dans une source Markdown (« fichier.md#id »), mot pour mot ; None s'il n'y est pas.
+    Un bloc « ::: », une section jusqu'au titre suivant de même rang, un élément HTML, un tableau avec sa légende, ou un paragraphe."""
+    nom, _, ident = cible.partition("#")
+    fichier = Path(dossier) / nom
+    if not ident or not fichier.is_file():
+        return None
+    lignes = fichier.read_text(encoding="utf-8").splitlines()
+    ici = re.compile(rf'\{{[^}}]*#{re.escape(ident)}(?=[\s}}])|\bid="{re.escape(ident)}"')
+    i = next((n for n, x in enumerate(lignes) if ici.search(x)), None)
+    if i is None:
+        return None
+    if re.match(r"\s*:{3,}", lignes[i]):
+        niveau, j = 0, i
+        while j < len(lignes):
+            if re.match(r"\s*:{3,}\s*[\w{]", lignes[j]):
+                niveau += 1
+            elif re.match(r"\s*:{3,}\s*$", lignes[j]):
+                niveau -= 1
+            j += 1
+            if not niveau:
+                break
+        return "\n".join(lignes[i:j])
+    titre = re.match(r"(#+)\s", lignes[i])
+    if titre:
+        j = next((n for n in range(i + 1, len(lignes)) if re.match(rf"#{{1,{len(titre[1])}}}\s", lignes[n])), len(lignes))
+        return "\n".join(lignes[i:j]).rstrip()
+    bloc = re.match(r"\s*<(\w+)\b[^>]*>", lignes[i])
+    if bloc:
+        reste = "\n".join(lignes[i:])
+        fin = fin_balise(reste, bloc.end(), bloc[1])
+        return reste[:fin[1]] if fin else None
+    a = b = i
+    while a and lignes[a - 1].strip():
+        a -= 1
+    if lignes[i].startswith(":") and a == i:   # légende d'un tableau : le tableau est au-dessus de la ligne vide
+        a = max(0, i - 1)
+        while a and lignes[a - 1].strip():
+            a -= 1
+    while b + 1 < len(lignes) and lignes[b + 1].strip():
+        b += 1
+    return "\n".join(lignes[a:b + 1]).strip("\n")
+
+
+def extraits(texte, dossier):
+    """« ::: source {de="chapitre.md#id"} » puis « ::: » : le passage tiré du fichier, en bloc de code."""
+    def un(m):
+        morceau = morceau_source(dossier, m[2])
+        if morceau is None:
+            erreurs.append(f"extrait de source introuvable : {m[2]}")
+            return ""
+        barre = "`" * max(4, 1 + max((len(x) for x in re.findall(r"`+", morceau)), default=0))
+        return f"{barre}markdown\n{morceau}\n{barre}"
+    # un bloc de code qui montre la syntaxe reste tel quel
+    return re.sub(r'^(```+|~~~+)[^\n]*\n.*?^\1[ \t]*$|^:::+[ \t]*source[ \t]*\{de="([^"]+)"\}[ \t]*\n(?:[ \t]*\n)*:::+[ \t]*$',
+                  lambda m: un(m) if m[2] else m[0], texte, flags=re.M | re.S)
+
+
 def markdown(texte):
     """Markdown vers HTML par pandoc. « ::: classe Titre » ouvre un bloc, « ::: » le ferme."""
     if not shutil.which("pandoc"):
@@ -1575,6 +1633,33 @@ def rendre(page, cible, mode):
 MESURE_JS = r"""(() => {
   document.querySelectorAll("details").forEach(d => { d.open = true; });
   const out = [];
+  // étiquettes d'un schéma : coupées par le bord, posées l'une sur l'autre, ou traversées par un trait
+  function etiquettes(s, nom, vb) {
+    const inverse = s.getScreenCTM(); if (!inverse) return;
+    const M = inverse.inverse(), vers = (e, x, y) => { const p = s.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(M.multiply(e.getScreenCTM())); };
+    const cite = t => "« " + t.n + " »", boites = [];
+    s.querySelectorAll("text").forEach(t => {
+      const n = t.textContent.replace(/\s+/g, " ").trim(), st = getComputedStyle(t); if (!n || st.display === "none" || st.visibility === "hidden" || +st.opacity < .05) return;
+      const c = t.getBBox(), h = c.height, q = [[c.x, c.y + h * .22], [c.x + c.width, c.y + h * .22], [c.x, c.y + h * .82], [c.x + c.width, c.y + h * .82]].map(([x, y]) => vers(t, x, y)), X = q.map(p => p.x), Y = q.map(p => p.y);
+      boites.push({ n, g: Math.min(...X), d: Math.max(...X), h: Math.min(...Y), b: Math.max(...Y) });
+    });
+    const dit = (x, quoi) => out.push("étiquette " + quoi + " (" + nom + ") : " + x);
+    boites.forEach((t, i) => {
+      if (t.g < vb.x - 1 || t.d > vb.x + vb.width + 1 || t.h < vb.y - 1 || t.b > vb.y + vb.height + 1) dit(cite(t), "coupée par le bord du schéma");
+      boites.slice(i + 1).forEach(u => { const l = Math.min(t.d, u.d) - Math.max(t.g, u.g), h = Math.min(t.b, u.b) - Math.max(t.h, u.h); if (l > 2 && h > 2) dit(cite(t) + " et " + cite(u), "sur une autre"); });
+    });
+    const vus = new Set(), sonde = document.createElement("i"); document.body.append(sonde);
+    const pales = ["--trait", "--grille"].map(v => { sonde.style.color = "var(" + v + ")"; return getComputedStyle(sonde).color; }); sonde.remove();   // quadrillage : permis
+    s.querySelectorAll("path, line, polyline").forEach(e => {
+      const st = getComputedStyle(e); if (st.stroke === "none" || pales.includes(st.stroke) || +st.opacity < .3 || e.closest("defs, marker, clipPath, mask, pattern") || e.querySelector("animate, animateTransform, animateMotion") || (e.parentElement.querySelector(":scope > animateTransform"))) return;
+      let L = 0; try { L = e.getTotalLength(); } catch (x) { return; }
+      const N = Math.min(600, Math.max(2, Math.ceil(L / 1.5)));
+      for (let i = 0; i <= N; i++) {
+        const p = e.getPointAtLength(L * i / N), v = vers(e, p.x, p.y);
+        boites.forEach(t => { if (!vus.has(t) && v.x > t.g + 2 && v.x < t.d - 2 && v.y > t.h + 1.5 && v.y < t.b - 1.5) { vus.add(t); dit(cite(t), "traversée par un trait"); } });
+      }
+    });
+  }
   document.querySelectorAll("main figure").forEach(f => {
     const b0 = f.querySelector("figcaption b");
     const nom = (b0 ? b0.textContent.replace(/\s*\/\s*$/, "").trim() : "") || (f.id ? "#" + f.id : "figure sans légende");
@@ -1582,6 +1667,7 @@ MESURE_JS = r"""(() => {
       if (s.closest(".katex") || (s.parentElement && s.parentElement.closest("svg"))) return;
       const vb = s.viewBox && s.viewBox.baseVal;
       if (!vb || !vb.width) return;
+      etiquettes(s, nom, vb);
       let b;
       try { b = s.getBBox(); } catch (e) { return; }
       if (!b.width) return;
@@ -1665,7 +1751,7 @@ def page(src, cible, o):
     # pour le favicon : le texte de la source (blocs ::: icone et ::: couverture), les clés de la page elle-même
     meta["_source"], meta["_propres"] = brut, set(meta)
     est_html = src is not None and src.suffix.lower() in (".html", ".htm")
-    corps = brut if est_html else markdown(brut)
+    corps = brut if est_html else markdown(extraits(brut, src.parent if src else Path.cwd()))
     # cours : un chapitre reprend de l'accueil ce qu'il ne dit pas (encre, densité, auteur, langue…)
     cours = cours_de(src)
     if cours and (meta.get("chapitre") or nom_sortie(src).name == cours["fichier_index"]):

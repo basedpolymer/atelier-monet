@@ -27,6 +27,11 @@
 Adresse qui part de `/` : l'image est liée, pas embarquée ; `largeurs="800 1200"` (avec `width` et `height`) y ajoute le srcset de
 `nom-800.webp` et `nom-1200.webp`.
 
+## Extrait d'une source
+
+`::: source {de="02-cone.md#identifiant"}` puis `:::` : le passage qui porte cet identifiant (bloc, section, figure, tableau), tiré du
+fichier à chaque construction, en bloc de code. Pour montrer une source sans la recopier.
+
 ## Ligne de commande
 
 - `--polices locales` : 100 Ko de moins si Latin Modern est installée.
