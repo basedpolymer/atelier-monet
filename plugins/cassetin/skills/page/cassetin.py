@@ -81,12 +81,12 @@ GENERIQUES = {"a retenir", "retenir", "piege", "pieges", "attention", "remarque"
 VIDES = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 FERMETURE_LIBRE = {"p", "li", "td", "th", "tr", "dt", "dd", "thead", "tbody", "tfoot", "colgroup", "option", "caption"}
 LOCALES = {
-    "newcm10-book": "NewCM10-Book", "lmroman10-bold": "LMRoman10-Bold", "newcm10-bookitalic": "NewCM10-BookItalic",
-    "lmroman10-bolditalic": "LMRoman10-BoldItalic", "newcmsans10-book": "NewCMSans10-Book", "lmsans10-bold": "LMSans10-Bold",
-    "newcmsans10-bookoblique": "NewCMSans10-BookOblique", "lmsans10-boldoblique": "LMSans10-BoldOblique",
+    "newcm10-book": "NewCM10-Book", "newcm10-bold": "NewCM10-Bold", "newcm10-bookitalic": "NewCM10-BookItalic",
+    "newcm10-bolditalic": "NewCM10-BoldItalic", "newcmsans10-book": "NewCMSans10-Book", "newcmsans10-bold": "NewCMSans10-Bold",
+    "newcmsans10-bookoblique": "NewCMSans10-BookOblique", "newcmsans10-boldoblique": "NewCMSans10-BoldOblique",
     "newcmmono10-book": "NewCMMono10-Book", "texgyrechorus-mediumitalic": "TeXGyreChorus-MediumItalic",
 }
-TOUJOURS = {"newcm10-book", "lmroman10-bold", "newcm10-bookitalic", "newcmsans10-book", "lmsans10-bold"}
+TOUJOURS = {"newcm10-book", "newcm10-bold", "newcm10-bookitalic", "newcmsans10-book", "newcmsans10-bold"}
 # polices de KaTeX exportées pour un site (--exporter) : un fichier par fonte, nommé comme dans la distribution de KaTeX
 STYLES_KATEX = {("400", "normal"): "Regular", ("700", "normal"): "Bold", ("400", "italic"): "Italic", ("700", "italic"): "BoldItalic"}
 # images : largeur de la colonne (41em à .9375rem, 44em à .875rem en densité compacte), pour « sizes » de srcset
@@ -932,7 +932,7 @@ class Controle(HTMLParser):
             self.niveau = n
         if (tag in ("em", "i") and any(t in ("strong", "b") for t in self.pile)
                 or tag in ("strong", "b") and any(t in ("em", "i") for t in self.pile)):
-            self.polices.add("lmroman10-bolditalic")
+            self.polices.add("newcm10-bolditalic")
         if tag in ("code", "pre", "kbd", "samp"):
             self.polices.add("newcmmono10-book")
         if tag not in VIDES:
@@ -1400,7 +1400,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     mode = options.polices or meta.get("polices") or "embarquees"
     garde_couv = "couv-garde" in page
     utiles = (set(TOUJOURS) | controle.polices | ({"texgyrechorus-mediumitalic"} if lettrine or garde_couv else set())
-              | ({"lmroman10-bolditalic"} if 'class="marque"' in page else set()))
+              | ({"newcm10-bolditalic"} if 'class="marque"' in page else set()))
     motifs = sans_code(page)
     js = scripts(motifs)
     amorce = ('try{var t=localStorage.getItem("tx-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;'
@@ -1419,7 +1419,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     if assets:
         # base (latin-1 et ponctuation) des deux polices du premier écran ; le complément se charge à la demande
         liens = "".join(f'<link rel="preload" href="{assets}/polices/{f}-base.woff2" as="font" type="font/woff2" crossorigin>\n'
-                        for f in ("newcm10-book", "lmsans10-bold"))
+                        for f in ("newcm10-book", "newcmsans10-bold"))
         if n_formules or outils:
             liens += f'<link rel="stylesheet" href="{assets}/katex.css">\n'
         liens += f'<link rel="stylesheet" href="{assets}/cassetin.css">\n'

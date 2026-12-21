@@ -29,7 +29,7 @@ from motifs import ALIAS, CATALOGUE, DOMAINE, MOTIFS, n, sans_accents, scores
 ENCRES = ("#ff48b0", "#f15060", "#ff6c2f", "#ffb511", "#ffe800", "#00a95c", "#00838a", "#0078bf", "#3255a4", "#3d5588",
           "#765ba7", "#9d7ad2", "#914e72", "#a75154", "#68724d", "#407060", "#bb8b41", "#82d8d5", "#5ec8e5")
 CREME, NOIR, NUIT = (0.961, 0.941, 0.902), (0.098, 0.090, 0.086), (0.075, 0.075, 0.078)
-# chasse des capitales de Latin Modern Sans gras (millièmes de cadratin) : taille du titre
+# chasse des capitales de New Computer Modern Sans gras (millièmes de cadratin) : taille du titre
 CHASSE = {**dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (733, 733, 703, 794, 642, 611, 733, 794, 331, 519, 764, 581, 978, 794,
                                                     794, 703, 794, 703, 611, 733, 764, 733, 1039, 733, 733, 672))),
           "Œ": 1069, "Æ": 947, " ": 367, "-": 367, "'": 306, "’": 306, ":": 306, ",": 306, ".": 306, "&": 831, "?": 519,
