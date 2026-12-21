@@ -81,13 +81,12 @@ GENERIQUES = {"a retenir", "retenir", "piege", "pieges", "attention", "remarque"
 VIDES = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 FERMETURE_LIBRE = {"p", "li", "td", "th", "tr", "dt", "dd", "thead", "tbody", "tfoot", "colgroup", "option", "caption"}
 LOCALES = {
-    "lmroman10-regular": "LMRoman10-Regular", "lmroman10-bold": "LMRoman10-Bold", "lmroman10-italic": "LMRoman10-Italic",
-    "lmroman10-bolditalic": "LMRoman10-BoldItalic", "lmromanslant10-regular": "LMRomanSlant10-Regular",
-    "lmromanslant10-bold": "LMRomanSlant10-Bold", "lmsans10-regular": "LMSans10-Regular", "lmsans10-bold": "LMSans10-Bold",
-    "lmsans10-oblique": "LMSans10-Oblique", "lmsans10-boldoblique": "LMSans10-BoldOblique",
-    "lmmono10-regular": "LMMono10-Regular", "texgyrechorus-mediumitalic": "TeXGyreChorus-MediumItalic",
+    "newcm10-book": "NewCM10-Book", "lmroman10-bold": "LMRoman10-Bold", "newcm10-bookitalic": "NewCM10-BookItalic",
+    "lmroman10-bolditalic": "LMRoman10-BoldItalic", "newcmsans10-book": "NewCMSans10-Book", "lmsans10-bold": "LMSans10-Bold",
+    "newcmsans10-bookoblique": "NewCMSans10-BookOblique", "lmsans10-boldoblique": "LMSans10-BoldOblique",
+    "newcmmono10-book": "NewCMMono10-Book", "texgyrechorus-mediumitalic": "TeXGyreChorus-MediumItalic",
 }
-TOUJOURS = {"lmroman10-regular", "lmroman10-bold", "lmromanslant10-regular", "lmsans10-regular", "lmsans10-bold"}
+TOUJOURS = {"newcm10-book", "lmroman10-bold", "newcm10-bookitalic", "newcmsans10-book", "lmsans10-bold"}
 # polices de KaTeX exportées pour un site (--exporter) : un fichier par fonte, nommé comme dans la distribution de KaTeX
 STYLES_KATEX = {("400", "normal"): "Regular", ("700", "normal"): "Bold", ("400", "italic"): "Italic", ("700", "italic"): "BoldItalic"}
 # images : largeur de la colonne (41em à .9375rem, 44em à .875rem en densité compacte), pour « sizes » de srcset
@@ -931,15 +930,11 @@ class Controle(HTMLParser):
             if n > self.niveau + 1:
                 avis.append(f"saut de niveau de titre : h{self.niveau} puis h{n} (ligne {ligne} de la sortie)")
             self.niveau = n
-        if tag in ("em", "i"):
-            if any(t in ("strong", "b") for t in self.pile):
-                self.polices.add("lmromanslant10-bold")
-            if any(t in ("em", "i") for t in self.pile):
-                self.polices.add("lmroman10-italic")
-        if tag in ("strong", "b") and any(t in ("em", "i") for t in self.pile):
-            self.polices.add("lmromanslant10-bold")
+        if (tag in ("em", "i") and any(t in ("strong", "b") for t in self.pile)
+                or tag in ("strong", "b") and any(t in ("em", "i") for t in self.pile)):
+            self.polices.add("lmroman10-bolditalic")
         if tag in ("code", "pre", "kbd", "samp"):
-            self.polices.add("lmmono10-regular")
+            self.polices.add("newcmmono10-book")
         if tag not in VIDES:
             self.pile.append(tag)
             self._classes.append(a.get("class") or "")
@@ -1000,7 +995,7 @@ def plages(valeur):
 
 
 def styles(corps, mode, utiles, caracteres=frozenset()):
-    """Feuille de la page : blocs utiles, polices embarquées (seules celles que la page emploie). Latin Modern est
+    """Feuille de la page : blocs utiles, polices embarquées (seules celles que la page emploie). Chaque police est
     coupée en une base et un complément (polices.py) : une page qui n'a aucun caractère du complément n'embarque que la
     base ; sinon, la police entière (plus légère que les deux parts réunies)."""
     garde, rares = [], {ord(c) for c in caracteres if ord(c) > 0xFF}
@@ -1388,7 +1383,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
         + (couv["html"] if couv else "") + "\n".join(tete) + "\n" + nav
         + f'<main id="contenu" tabindex="-1">\n{corps.strip()}\n</main>\n{pied}</div>'
     )
-    # caractères du texte (sans formules ni styles) : le complément de Latin Modern n'est embarqué que si l'un d'eux est
+    # caractères du texte (sans formules ni styles) : le complément d'une police n'est embarqué que si l'un d'eux est
     # dans sa plage
     texte = re.sub(r"<style\b[^>]*>.*?</style\s*>", " ", page, flags=re.S | re.I)
     texte = re.sub(r"\\\[.+?\\\]|\\\(.+?\\\)", " ", texte, flags=re.S)
@@ -1405,8 +1400,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     mode = options.polices or meta.get("polices") or "embarquees"
     garde_couv = "couv-garde" in page
     utiles = (set(TOUJOURS) | controle.polices | ({"texgyrechorus-mediumitalic"} if lettrine or garde_couv else set())
-              | ({"lmroman10-bolditalic"} if 'class="marque"' in page else set())
-              | ({"lmroman10-italic"} if 'class="couv-sous"' in page or "couv-entiere" in page or garde_couv else set()))
+              | ({"lmroman10-bolditalic"} if 'class="marque"' in page else set()))
     motifs = sans_code(page)
     js = scripts(motifs)
     amorce = ('try{var t=localStorage.getItem("tx-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;'
@@ -1425,7 +1419,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     if assets:
         # base (latin-1 et ponctuation) des deux polices du premier écran ; le complément se charge à la demande
         liens = "".join(f'<link rel="preload" href="{assets}/polices/{f}-base.woff2" as="font" type="font/woff2" crossorigin>\n'
-                        for f in ("lmroman10-regular", "lmsans10-bold"))
+                        for f in ("newcm10-book", "lmsans10-bold"))
         if n_formules or outils:
             liens += f'<link rel="stylesheet" href="{assets}/katex.css">\n'
         liens += f'<link rel="stylesheet" href="{assets}/cassetin.css">\n'
@@ -1740,7 +1734,7 @@ def exporter(dossier):
         return re.sub(r"url\(data:font/woff2;base64,[A-Za-z0-9+/=]+\)", f"url(katex/fonts/{nom})", regle)
     ecrire(dossier / "katex.css", re.sub(r"@font-face\{[^}]*\}", police_katex, (ASSETS / "katex.css").read_text(encoding="utf-8")))
     ecrire(dossier / "katex.min.js", (ASSETS / "katex.min.js").read_bytes())   # formules écrites à l'exécution (Cours.tex)
-    # Latin Modern : fichiers complets (pour les pages qui les appellent directement) et leurs deux parts (polices.py)
+    # polices : fichiers complets (pour les pages qui les appellent directement) et leurs deux parts (polices.py)
     for f in (ASSETS / "polices").glob("*.woff2"):
         ecrire(dossier / "polices" / f.name, f.read_bytes())
     print(f"cassetin : feuille de style, moteur, KaTeX (règles et polices à part) et polices exportés dans {dossier}")
@@ -1848,7 +1842,7 @@ def main():
                                              "(toutes ses sources : un cours entier)")
     p.add_argument("-o", "--sortie", help="fichier produit (défaut : même nom, en .html) ; pour un dossier, dossier de sortie")
     p.add_argument("--ouvrir", action="store_true", help="ouvrir la page : dans le panneau de vitrine s'il est installé, sinon dans le navigateur")
-    p.add_argument("--polices", choices=["embarquees", "locales"], help="embarquees (défaut) ou locales (Latin Modern du système)")
+    p.add_argument("--polices", choices=["embarquees", "locales"], help="embarquees (défaut) ou locales (New Computer Modern et Latin Modern du système)")
     p.add_argument("--assets", help="adresse d'un dossier exporté (site) : styles, moteur et polices liés au lieu d'être embarqués")
     p.add_argument("--images", choices=["embarquees", "liees"], default="embarquees")
     p.add_argument("--pdf", action="store_true", help="écrire aussi nom.pdf (A4) à côté de la page : Chrome sans interface, ou Edge")

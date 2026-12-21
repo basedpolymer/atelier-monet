@@ -876,7 +876,7 @@
   const POLICES_CANEVAS = ['12px "TX Sans"', '600 12px "TX Sans"', "italic 12px KaTeX_Math", "12px KaTeX_Main"];
   function polices() {
     if (!document.fonts || !document.fonts.load) return { pretes: Promise.resolve(true), toutes: Promise.resolve() };
-    /* Latin Modern est coupée en deux (unicode-range) : sa part « complément » (grec, latin étendu…) ne se charge que
+    /* chaque police est coupée en deux (unicode-range) : sa part « complément » (grec, latin étendu…) ne se charge que
        pour un texte qui la demande ; les étiquettes des canevas sont écrites dans les scripts de la page */
     const rares = [...new Set([...document.querySelectorAll("script:not([src])")].map(s => s.textContent).join("").match(/[^\x00-\xff]/gu) || [])].join("");
     const toutes = Promise.all(POLICES_CANEVAS.map(f => document.fonts.load(f, "a" + rares))).catch(() => {});

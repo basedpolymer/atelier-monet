@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Latin Modern et TeX Gyre Chorus en deux parts chacune, par unicode-range : une base (latin-1, et la ponctuation et
-les signes du français : œ Œ ’ “ ” « » – — … € ‰ espaces fines, flèches, signe moins…) et un complément (latin étendu,
-grec, symboles). Sur un site (--assets), le navigateur ne charge le complément que si la page en affiche un caractère ;
-une page autonome embarque la base seule, ou la police entière si elle a besoin du complément (cassetin.py lit la plage
-dans la feuille).
+"""New Computer Modern Book, Latin Modern (graisses grasses) et TeX Gyre Chorus en deux parts chacune, par
+unicode-range : une base (latin-1, et la ponctuation et les signes du français : œ Œ ’ “ ” « » – — … € ‰ espaces
+fines, flèches, signe moins…) et un complément (latin étendu, grec, symboles). Sur un site (--assets), le navigateur
+ne charge le complément que si la page en affiche un caractère ; une page autonome embarque la base seule, ou la police
+entière si elle a besoin du complément (cassetin.py lit la plage dans la feuille).
 
     python3 polices.py      # assets/polices/<nom>-base.woff2 et <nom>-ext.woff2, puis le bloc « polices » de cassetin.css
 
 Les fichiers complets (assets/polices/<nom>.woff2) restent la source et sont exportés aussi : d'autres pages les
-appellent directement. À relancer si l'un d'eux ou la plage de base change. Dépendances (ce script seulement) :
-pip install fonttools brotli.
+appellent directement. À relancer si l'un d'eux ou la plage de base change. Les newcm*-book* sont les OTF « Book » de
+New Computer Modern (CTAN, fonts/newcomputermodern/otf), réduits avec sous_ensemble() aux caractères de la Latin Modern
+qu'ils remplacent : de mêmes chasses que Latin Modern 10, mais aux traits plus épais, ils restent nets sur un écran de
+faible densité. Dépendances (ce script seulement) : pip install fonttools brotli.
 """
 import re
 import sys
@@ -27,17 +29,15 @@ BASE = ("U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, 
         "U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD")
 # (fichier, famille, graisse, style, affichage) : l'ordre et les règles du bloc « polices » de cassetin.css
 FACES = [
-    ("lmroman10-regular", "TX Roman", 400, "normal", "swap"),
+    ("newcm10-book", "TX Roman", 400, "normal", "swap"),
     ("lmroman10-bold", "TX Roman", 700, "normal", "swap"),
-    ("lmroman10-italic", "TX Roman", 400, "italic", "swap"),
+    ("newcm10-bookitalic", "TX Roman", 400, "italic", "swap"),
     ("lmroman10-bolditalic", "TX Roman", 700, "italic", "swap"),
-    ("lmromanslant10-regular", "TX Penche", 400, None, "swap"),
-    ("lmromanslant10-bold", "TX Penche", 700, None, "swap"),
-    ("lmsans10-regular", "TX Sans", 400, "normal", "swap"),
+    ("newcmsans10-book", "TX Sans", 400, "normal", "swap"),
     ("lmsans10-bold", "TX Sans", 700, "normal", "swap"),
-    ("lmsans10-oblique", "TX Sans", 400, "italic", "swap"),
+    ("newcmsans10-bookoblique", "TX Sans", 400, "italic", "swap"),
     ("lmsans10-boldoblique", "TX Sans", 700, "italic", "swap"),
-    ("lmmono10-regular", "TX Mono", 400, None, "swap"),
+    ("newcmmono10-book", "TX Mono", 400, None, "swap"),
     ("texgyrechorus-mediumitalic", "TX Chorus", None, "italic", "block"),
 ]
 
@@ -117,8 +117,8 @@ def main():
     feuille = FEUILLE.read_text(encoding="utf-8")
     debut = feuille.index("/*@ polices */\n") + len("/*@ polices */\n")
     fin = feuille.index("/* polices de repli")
-    entete = ("/* Latin Modern en deux parts (polices.py, ne pas modifier à la main) : base (latin-1, ponctuation du français),\n"
-              "   complément chargé seulement si la page en affiche un caractère */\n")
+    entete = ("/* New Computer Modern Book et Latin Modern en deux parts (polices.py, ne pas modifier à la main) : base\n"
+              "   (latin-1, ponctuation du français), complément chargé seulement si la page en affiche un caractère */\n")
     FEUILLE.write_text(feuille[:debut] + entete + "\n".join(lignes) + "\n" + feuille[fin:], encoding="utf-8", newline="\n")
     print(f"bloc « polices » réécrit : {FEUILLE}")
 

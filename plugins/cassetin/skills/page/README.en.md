@@ -3,7 +3,7 @@
 *Français : [README.md](README.md) · Live example: [basedpolymer.eu/cassetin](https://basedpolymer.eu/cassetin/en)*
 
 A Claude Code skill: a short Markdown source becomes a self-contained HTML page that looks like a LaTeX document
-(Latin Modern, diamond rules, booktabs tables, boxes as cards laid on paper, a wordmark title, pre-rendered KaTeX, light and dark themes), or a full course:
+(New Computer Modern, diamond rules, booktabs tables, boxes as cards laid on paper, a wordmark title, pre-rendered KaTeX, light and dark themes), or a full course:
 linked chapters, interactive figures ("toys"), revision priorities. One option prints an A4 PDF, another makes the
 social preview image; a cover is drawn on request.
 
@@ -77,7 +77,7 @@ translation…). Git ignores it: write your own.
 ## Change the template
 
 `cassetin.py` assembles and checks, `biblio.py` handles the bibliography (a JSON file of references filled from DOIs, linked citations, the reference list), `couverture.py` lays out covers, `motifs.py` holds the patterns and their
-catalogue, `icone.py` the favicon marks; `polices.py` (fontTools) splits each Latin Modern font into a base (Latin-1,
+catalogue, `icone.py` the favicon marks; `polices.py` (fontTools) splits each font into a base (Latin-1,
 French punctuation) and a complement loaded on demand (`unicode-range`), and rewrites the `polices` block of `cassetin.css`; `assets/*.css` and `assets/cassetin.js` are split
 into `/*@ name | pattern */` blocks, each embedded only when its pattern appears in the page. After a change:
 `python3 tests/verifier.py --pdf` (also runs on GitHub). `SKILL.md` is read by Claude every time: keep it short and put
@@ -85,5 +85,5 @@ details in the files read on demand (`cours.md`, `exercices.md`, `jouets.md`, `c
 
 ## Licenses
 
-The skill's code and documentation: MIT (`LICENSE`). KaTeX (MIT), LaTeX.css (MIT), TeXtured (CC0) and the Latin Modern
-and TeX Gyre Chorus fonts (GUST Font License) keep theirs: `LICENCES-TIERCES.md`.
+The skill's code and documentation: MIT (`LICENSE`). KaTeX (MIT), LaTeX.css (MIT), TeXtured (CC0) and the New
+Computer Modern, Latin Modern and TeX Gyre Chorus fonts (GUST Font License) keep theirs: `LICENCES-TIERCES.md`.

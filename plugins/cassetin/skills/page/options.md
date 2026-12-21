@@ -34,7 +34,7 @@ fichier à chaque construction, en bloc de code. Pour montrer une source sans la
 
 ## Ligne de commande
 
-- `--polices locales` : 100 Ko de moins si Latin Modern est installée.
+- `--polices locales` : 100 Ko de moins si New Computer Modern et Latin Modern sont installées.
 - `--assets /chemin` : page légère qui lie l'export du gabarit (`--exporter DOSSIER`).
 - `CASSETIN_NAVIGATEUR=chemin` : le navigateur de `--pdf` et `--apercu`.
 - Source `nom.tx.html` : même en-tête, mêmes classes, en HTML.
