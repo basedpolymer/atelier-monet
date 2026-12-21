@@ -137,8 +137,9 @@ def cassetin_py():
     candidats = [os.environ.get("CASSETIN_PY", ""),
                  str(Path.home() / ".claude/skills/cassetin/cassetin.py"),
                  str(ici.parents[3] / "cassetin/skills/page/cassetin.py")]   # même dépôt (--plugin-dir)
+    # du cache, la version la plus haute (l'ancienne y reste quelques jours après une mise à jour)
     cache = sorted(glob.glob(str(Path.home() / ".claude/plugins/cache/*/cassetin/*/skills/page/cassetin.py")),
-                   key=os.path.getmtime, reverse=True)
+                   key=lambda c: [int(n) for n in re.findall(r"\d+", Path(c).parents[2].name)], reverse=True)
     for c in candidats + cache:
         if c and Path(c).is_file():
             return c

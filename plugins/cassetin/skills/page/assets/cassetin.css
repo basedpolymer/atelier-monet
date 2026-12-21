@@ -367,19 +367,20 @@ pre code { white-space: pre; }
 kbd { padding: .05em .35em; border: 1px solid var(--trait); border-bottom-width: 2px; border-radius: 3px; background: var(--papier); font: 400 .82em var(--sans); white-space: nowrap; }
 /*@ coloration | <pre class="[^"]+"> */
 /* code coloré selon sa langue (```python, ```bash… : classes de pandoc), aux teintes Catppuccin : Latte en clair,
-   Frappé en sombre (le fond et le texte du bloc : --code-fond, --code-texte) */
+   Frappé en sombre (le fond et le texte du bloc : --code-fond, --code-texte). Les teintes de Latte sont foncées, à nuance
+   égale, jusqu'à un contraste de 4,5 au moins sur le fond du bloc (tests/verifier.py le contrôle) */
 code .kw, code .cf, code .im { color: #8839ef; color: light-dark(#8839ef, #ca9ee6); }
-code .st, code .ch, code .vs, code .ss { color: #40a02b; color: light-dark(#40a02b, #a6d189); }
-code .sc { color: #ea76cb; color: light-dark(#ea76cb, #f4b8e4); }
-code .dv, code .bn, code .fl, code .cn { color: #fe640b; color: light-dark(#fe640b, #ef9f76); }
-code .op { color: #04a5e5; color: light-dark(#04a5e5, #99d1db); }
-code .fu { color: #1e66f5; color: light-dark(#1e66f5, #8caaee); }
-code .dt, code .at { color: #df8e1d; color: light-dark(#df8e1d, #e5c890); }
+code .st, code .ch, code .vs, code .ss { color: #217d03; color: light-dark(#217d03, #a6d189); }
+code .sc { color: #b04095; color: light-dark(#b04095, #f4b8e4); }
+code .dv, code .bn, code .fl, code .cn { color: #bb4602; color: light-dark(#bb4602, #ef9f76); }
+code .op { color: #0a74a1; color: light-dark(#0a74a1, #99d1db); }
+code .fu { color: #1961f0; color: light-dark(#1961f0, #8caaee); }
+code .dt, code .at { color: #9a5f06; color: light-dark(#9a5f06, #e5c890); }
 code .bu, code .er, code .al { color: #d20f39; color: light-dark(#d20f39, #e78284); }
-code .va { color: #e64553; color: light-dark(#e64553, #ea999c); }
-code .ex, code .ot { color: #179299; color: light-dark(#179299, #81c8be); }
-code .pp { color: #dc8a78; color: light-dark(#dc8a78, #f2d5cf); }
-code .co, code .do, code .an, code .cv, code .in, code .wa { color: #7c7f93; color: light-dark(#7c7f93, #949cbb); }
+code .va { color: #cd2b40; color: light-dark(#cd2b40, #ea999c); }
+code .ex, code .ot { color: #03787f; color: light-dark(#03787f, #81c8be); }
+code .pp { color: #a45747; color: light-dark(#a45747, #f2d5cf); }
+code .co, code .do, code .an, code .cv, code .in, code .wa { color: #686b7f; color: light-dark(#686b7f, #949cbb); }
 code :is(.co, .do, .an, .cv, .in, .wa) { font-style: italic; }
 code :is(.al, .er) { font-weight: 700; }
 
@@ -497,7 +498,7 @@ main :is(td, th, p, li) .katex .base:has(.mfrac) { padding: .2em 0; }
 .bloc-titre { margin: 0 0 .3em; font: 700 .96em/1.3 var(--sans); text-align: left !important; }
 
 /*@ catppuccin | --ctp- */
-/* teintes Catppuccin, Latte en clair et Frappé en sombre (celles du code coloré), pour un schéma : var(--ctp-rouge)… */
+/* teintes Catppuccin, Latte en clair et Frappé en sombre, pour un schéma : var(--ctp-rouge)… */
 :root {
   --ctp-rosee: light-dark(#dc8a78, #f2d5cf); --ctp-flamant: light-dark(#dd7878, #eebebe); --ctp-rose: light-dark(#ea76cb, #f4b8e4);
   --ctp-mauve: light-dark(#8839ef, #ca9ee6); --ctp-rouge: light-dark(#d20f39, #e78284); --ctp-bordeaux: light-dark(#e64553, #ea999c);

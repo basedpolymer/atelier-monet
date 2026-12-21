@@ -13,11 +13,12 @@ cassetin=
 if [ -f "$HOME/.claude/skills/cassetin/cassetin.py" ]; then
   cassetin=$HOME/.claude/skills/cassetin/cassetin.py
 else
-  # shellcheck disable=SC2012  # tri par date : find ne le fait pas sous macOS ; les noms du cache sont sans retour à la ligne
-  cassetin=$(ls -td "$HOME"/.claude/plugins/cache/*/cassetin/*/ 2>/dev/null |
-    while IFS= read -r d; do
-      if [ -f "${d}skills/page/cassetin.py" ]; then printf '%s' "${d}skills/page/cassetin.py"; break; fi
-    done)
+  # tri par numéro de version : la date d'un dossier change quand Claude Code le marque comme remplacé
+  cassetin=$(for f in "$HOME"/.claude/plugins/cache/*/cassetin/*/skills/page/cassetin.py; do
+      [ -f "$f" ] || continue
+      v=${f%/skills/page/cassetin.py}
+      printf '%s\t%s\n' "${v##*/}" "$f"
+    done | sort -t. -k1,1nr -k2,2nr -k3,3nr | head -n 1 | cut -f 2-)
 fi
 
 # Texte court : il entre dans le contexte de chaque session (et revient après une compaction).

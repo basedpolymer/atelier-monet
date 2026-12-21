@@ -71,8 +71,9 @@ component), `exemples/cours/` (a two-chapter course with two toys).
 
 ## Make it yours
 
-`publier.md`, if present in the skill folder, tells Claude where and how to publish a "shareable version" (website,
-translation…). Git ignores it: write your own.
+Where and how to publish a "shareable version" (website, translation…) goes into the website's `CLAUDE.md`, which Claude reads
+when it works there; or into a `publier.md` in the skill folder if you installed the skill by hand (git ignores it, and a plugin
+does not carry it).
 
 ## Change the template
 

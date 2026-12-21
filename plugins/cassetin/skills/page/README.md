@@ -77,8 +77,9 @@ même depuis un téléphone. Une figure animée en boucle a aussi un bouton paus
 
 ## Personnaliser
 
-`publier.md`, s'il existe dans le dossier du skill, dit à Claude où et comment publier une « version à partager »
-(site, traduction…). Git l'ignore : chacun écrit le sien.
+Où et comment publier une « version à partager » (site, traduction…) se dit dans le `CLAUDE.md` du site, que Claude lit quand il
+y travaille ; ou dans un `publier.md` posé dans le dossier du skill, si le skill est installé à la main (git l'ignore, et un plugin
+ne l'emporte pas).
 
 ## Modifier le gabarit
 

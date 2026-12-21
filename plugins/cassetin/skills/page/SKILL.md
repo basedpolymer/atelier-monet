@@ -67,7 +67,8 @@ Blocs : `::: classe Titre facultatif`, contenu, `:::` seul sur sa ligne ; ils s'
 
 SVG : `stroke="currentColor"`, puis `var(--tirage)`, `--bleu`, `--rouge`, `--vert`, `--orange`, `--violet`, `--cyan`, `--gris`,
 `--doux`, `--trait`, `--papier` : ils suivent le thème, jamais de couleur en dur. `<text>` prend seul police et couleur (la
-changer : `style="fill:var(--doux)"`). Sous une forme translucide posée sur des traits, une forme pleine en `var(--papier)`.
+changer : `style="fill:var(--doux)"`). Sous une forme translucide posée sur des traits, une forme pleine en `var(--papier)`. Flèche
+en pointillés : sa pointe dans un tracé à part, plein.
 
 Espaces fines françaises posées seules : taper une espace ordinaire.
 
@@ -76,9 +77,11 @@ Espaces fines françaises posées seules : taper une espace ordinaire.
 - **Une seule ouverture.** Un `chapeau` de trois phrases au plus (le sujet, la réponse, la phrase clé surlignée), puis au plus un
   résumé (`retenir` de six points, tableau de repères ou `chiffres` : un seul des trois). Pas de paragraphe qui annonce le plan ;
   sources et mode de lecture à la fin ou dans un bloc `plus`.
-- `avis : étiquette …` (avec `--pdf` ou `--apercu`) : un texte de schéma est coupé, superposé ou barré ; le déplacer.
+- `avis : étiquette …` : un texte de schéma est coupé, superposé ou barré ; le déplacer. `schémas : non contrôlés` : pas de
+  navigateur ici, regarder la page.
 - Prose rédigée, une idée par paragraphe ; encadrés rares. Toute figure a un texte de remplacement et une légende qui se comprend
   seule : elle part avec l'image que le lecteur peut copier.
 - **Exercices et QCM : seulement sur demande.** Sans elle, la page explique, démontre et illustre.
-- **Rien n'est publié sans demande** : si `publier.md` existe dans ce dossier, le suivre ; sinon `url:` dans l'en-tête et `--apercu`.
+- **Rien n'est publié sans demande** : suivre alors la recette du site (son `CLAUDE.md`, ou `publier.md` dans ce dossier) ; sans
+  recette, `url:` dans l'en-tête et `--apercu`.
 - Modifier le gabarit lui-même : `README.md`.

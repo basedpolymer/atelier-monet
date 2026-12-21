@@ -1626,7 +1626,7 @@ def rendre(page, cible, mode):
 
 # Dessin décentré dans son SVG : le gabarit centre le cadre de la figure, pas ce qui est dessiné dedans ; un viewBox plus
 # large que le dessin laisse un vide d'un côté (marges de 30 et 148 sur 720, par exemple). Mesuré dans le navigateur
-# (getBBox à la fin de la lecture de la page, volets ouverts : --dump-dom n'attend pas les polices), seulement quand la page y passe déjà (--pdf, --apercu).
+# (getBBox à la fin de la lecture de la page, volets ouverts : --dump-dom n'attend pas les polices), pour toute page qui a une figure en SVG.
 MESURE_JS = r"""(() => {
   document.querySelectorAll("details").forEach(d => { d.open = true; });
   const out = [];
@@ -1639,13 +1639,19 @@ MESURE_JS = r"""(() => {
       const n = t.textContent.replace(/\s+/g, " ").trim(), st = getComputedStyle(t); if (!n || st.display === "none" || st.visibility === "hidden" || +st.opacity < .05) return;
       const c = t.getBBox(), h = c.height, q = [[c.x, c.y + h * .22], [c.x + c.width, c.y + h * .22], [c.x, c.y + h * .82], [c.x + c.width, c.y + h * .82]].map(([x, y]) => vers(t, x, y)), X = q.map(p => p.x), Y = q.map(p => p.y);
       if (Math.abs(q[1].y - q[0].y) > 2) return;   // texte incliné : son cadre droit ne dit rien
-      boites.push({ n, g: Math.min(...X), d: Math.max(...X), h: Math.min(...Y), b: Math.max(...Y) });
+      boites.push({ e: t, n, g: Math.min(...X), d: Math.max(...X), h: Math.min(...Y), b: Math.max(...Y) });
     });
     const dit = (x, quoi) => out.push("étiquette " + quoi + " (" + nom + ") : " + x);
     boites.forEach((t, i) => {
       if (t.g < vb.x - 1 || t.d > vb.x + vb.width + 1 || t.h < vb.y - 1 || t.b > vb.y + vb.height + 1) dit(cite(t), "coupée par le bord du schéma");
       boites.slice(i + 1).forEach(u => { const l = Math.min(t.d, u.d) - Math.max(t.g, u.g), h = Math.min(t.b, u.b) - Math.max(t.h, u.h); if (l > 2 && h > 2) dit(cite(t) + " et " + cite(u), "sur une autre"); });
     });
+    // forme pleine dessinée après le trait et avant le texte : elle cache le trait, le texte se lit
+    const pleines = [...s.querySelectorAll("rect, circle, ellipse, polygon, path")].filter(c => {
+      const st = getComputedStyle(c), a = st.fill.match(/^rgba\(.*,\s*([\d.]+)\)$|\/\s*([\d.]+)\)$/);
+      return st.fill !== "none" && !st.fill.startsWith("url") && !(a && +(a[1] || a[2]) < 1) && +st.fillOpacity === 1 && +st.opacity === 1 && !c.closest("defs, marker, clipPath, mask, pattern");
+    });
+    const cache = (e, t, v) => pleines.some(c => (e.compareDocumentPosition(c) & 4) && (c.compareDocumentPosition(t) & 4) && c.isPointInFill(v.matrixTransform(c.getScreenCTM().inverse().multiply(s.getScreenCTM()))));
     const vus = new Set(), sonde = document.createElement("i"); document.body.append(sonde);
     const pales = ["--trait", "--grille"].map(v => { sonde.style.color = "var(" + v + ")"; return getComputedStyle(sonde).color; }); sonde.remove();   // quadrillage : permis
     s.querySelectorAll("path, line, polyline").forEach(e => {
@@ -1654,7 +1660,7 @@ MESURE_JS = r"""(() => {
       const N = Math.min(600, Math.max(2, Math.ceil(L / 1.5)));
       for (let i = 0; i <= N; i++) {
         const p = e.getPointAtLength(L * i / N), v = vers(e, p.x, p.y);
-        boites.forEach(t => { if (!vus.has(t) && v.x > t.g + 2 && v.x < t.d - 2 && v.y > t.h + 1.5 && v.y < t.b - 1.5) { vus.add(t); dit(cite(t), "traversée par un trait"); } });
+        boites.forEach(t => { if (!vus.has(t) && v.x > t.g + 2 && v.x < t.d - 2 && v.y > t.h + 1.5 && v.y < t.b - 1.5 && !cache(e, t.e, v)) { vus.add(t); dit(cite(t), "traversée par un trait"); } });
       }
     });
   }
@@ -1680,14 +1686,20 @@ MESURE_JS = r"""(() => {
 })();"""
 
 
+def a_schema(page):
+    """La page a-t-elle une figure en SVG (ce que mesurer_figures contrôle) ?"""
+    return any("<svg" in f for f in re.findall(r"<figure\b.*?</figure>", page[page.find("<main"):], re.S))
+
+
 def mesurer_figures(page):
-    """Ajoute aux avis les figures dont le dessin n'est pas centré dans son SVG (page autonome, sans politique de sécurité)."""
+    """Ajoute aux avis les étiquettes coupées, superposées ou barrées d'un schéma, et les dessins décentrés dans leur SVG
+    (page autonome, sans politique de sécurité). Rend False si le contrôle n'a pas pu se faire."""
     nav = navigateur()
-    if not nav or "<figure" not in page:
-        return
+    if not nav:
+        return False
     i = page.rfind("</body>")   # la dernière : le moteur embarqué écrit aussi « </body> » dans ses chaînes
     if i < 0:
-        return
+        return False
     page = page[:i] + f"<script>{MESURE_JS}</script>\n" + page[i:]
     with tempfile.TemporaryDirectory(prefix="cassetin-", ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
@@ -1699,10 +1711,11 @@ def mesurer_figures(page):
         try:
             r = subprocess.run(commande, capture_output=True, timeout=180)
         except (OSError, subprocess.TimeoutExpired):
-            return
+            return False
     m = re.search(rb'data-tx-mesure="([^"]*)"', r.stdout)
     if m:
         avis.extend(x for x in html.unescape(m.group(1).decode("utf-8", "replace")).split("\n") if x)
+    return bool(m)
 
 
 def exporter(dossier):
@@ -1796,10 +1809,11 @@ def page(src, cible, o):
     sortie, bilan = construire(meta, corps, dossier, o, cours, page_nom)
     cible.parent.mkdir(parents=True, exist_ok=True)
     cible.write_text(sortie, encoding="utf-8")
-    produits = []
-    if o.pdf or apercu:
+    produits, schemas, controles = [], a_schema(sortie), True
+    if o.pdf or apercu or schemas:
         rendu = autonome(sortie, meta, corps, dossier, o, cible.resolve().parent.as_uri() + "/", cours, page_nom)
-        mesurer_figures(rendu)
+        if schemas:
+            controles = mesurer_figures(rendu)
         if o.pdf:
             produits.append(("pdf", rendre(rendu, cible.with_suffix(".pdf"), "pdf")))
         if apercu:
@@ -1820,6 +1834,8 @@ def page(src, cible, o):
     for nom, ecrit in produits:
         if ecrit:
             print(f"  {nom} : {ecrit}")
+    if not controles:
+        print("  schémas : non contrôlés (il faut Chrome ou Edge) ; regarder leurs étiquettes")
     for x in erreurs[:30]:
         print("  erreur : " + x)
     for x in list(dict.fromkeys(avis))[:30]:

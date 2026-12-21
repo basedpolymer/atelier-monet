@@ -613,13 +613,64 @@ def graphiques(tmp):
 
 
 def decentre(tmp):
-    """Avec --pdf, un dessin qui n'occupe que la gauche de son viewBox donne un avis « dessin décentré »."""
+    """Sans aucune option, un dessin qui n'occupe que la gauche de son viewBox donne un avis « dessin décentré »."""
     src = tmp / "decentre.md"
     src.write_text(DECENTRE_MD, encoding="utf-8")
-    r = subprocess.run([sys.executable, str(RACINE / "cassetin.py"), str(src), "-o", str(tmp / "decentre.html"), "--pdf"],
+    r = subprocess.run([sys.executable, str(RACINE / "cassetin.py"), str(src), "-o", str(tmp / "decentre.html")],
                        capture_output=True, text=True)
     if "dessin décentré dans son SVG (Figure 1)" not in r.stdout:
         echecs.append("mesure des figures : un dessin décentré passe sans avis")
+
+
+ETIQUETTES_MD = """---
+titre: Des étiquettes
+description: Essai.
+---
+
+## Schéma
+
+<figure id="fig-etiq"><svg viewBox="0 0 300 120" role="img" aria-label="Essai.">
+<path d="M10 30H290" stroke="currentColor" fill="none"/>
+<path d="M10 90H290" stroke="currentColor" fill="none"/>
+<text x="150" y="34" text-anchor="middle" font-size="13">barrée</text>
+<rect x="110" y="75" width="80" height="30" fill="var(--papier)" stroke="currentColor"/>
+<text x="150" y="94" text-anchor="middle" font-size="13">posée</text>
+</svg><figcaption>Essai.</figcaption></figure>
+"""
+
+
+def etiquettes(tmp):
+    """Un trait qui barre une étiquette donne un avis ; caché par la forme pleine où le texte est posé, il n'en donne pas."""
+    src = tmp / "etiquettes.md"
+    src.write_text(ETIQUETTES_MD, encoding="utf-8")
+    r = subprocess.run([sys.executable, str(RACINE / "cassetin.py"), str(src), "-o", str(tmp / "etiquettes.html")],
+                       capture_output=True, text=True)
+    if "traversée par un trait (Figure 1) : « barrée »" not in r.stdout:
+        echecs.append("mesure des figures : une étiquette barrée passe sans avis")
+    if "posée" in r.stdout:
+        echecs.append("mesure des figures : avis à tort pour une étiquette posée sur une forme pleine")
+
+
+def couleurs_code():
+    """Chaque couleur du code coloré se lit sur le fond du bloc, en clair et en sombre : contraste de 4,5 au moins (WCAG AA)."""
+    css = (RACINE / "assets" / "cassetin.css").read_text(encoding="utf-8")
+
+    def luminance(c):
+        r, v, b = ((x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4) for x in (int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+        return .2126 * r + .7152 * v + .0722 * b
+
+    def contraste(a, b):
+        x, y = sorted((luminance(a), luminance(b)), reverse=True)
+        return (x + .05) / (y + .05)
+    paire = r"light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\)"
+    fonds = re.search(r"--code-fond: " + paire, css).groups()
+    regles = re.findall(r"^(code \.[^{]*?) \{ color: #[0-9a-f]{6}; color: " + paire, css, re.M)
+    if len(regles) < 12:
+        echecs.append(f"couleurs du code : {len(regles)} règles trouvées, 12 attendues")
+    for nom, *teintes in regles:
+        for theme, teinte, fond in zip(("clair", "sombre"), teintes, fonds):
+            if contraste(teinte, fond) < 4.5:
+                echecs.append(f"couleurs du code : {nom} en {theme}, contraste de {contraste(teinte, fond):.2f}")
 
 
 def verifier_lecture(tmp, navigateur):
@@ -875,6 +926,7 @@ def main():
         sujets()
         favicons(tmp)
         verifier_nouveautes(tmp)
+        couleurs_code()
         # couverture sur un chapitre (encre et densité héritées de l'accueil) et planche de tous les motifs
         chap = RACINE / "exemples" / "cours" / "01-flory-huggins.md"
         lancer([str(chap), "-o", str(tmp / "couv" / "chapitre.html"), "--couverture", "oui", "--planche"] + (["--pdf"] if o.pdf else []))
@@ -896,8 +948,8 @@ def main():
                     images(page, nav, tmp)
             images(tmp / "exemple.html", nav, tmp)
             animations(nav, tmp)
-            if o.pdf:
-                decentre(tmp)
+            decentre(tmp)
+            etiquettes(tmp)
         else:
             print("  (pas de navigateur Chromium : jouets non exécutés)")
             if o.pdf:
