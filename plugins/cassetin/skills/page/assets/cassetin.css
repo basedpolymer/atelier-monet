@@ -226,14 +226,17 @@ main { padding-bottom: 3em; }
 .tete button:hover { border-color: var(--trait); color: var(--encre); }
 .tete button svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
-/* titre du document : grande lettre grise en Chorus derrière le titre (\chapterheadingletter) */
-.titre { position: relative; margin: 2.2em 0 1.6em; }
+/* titre du document : plus large que le corps et centré sur son axe, comme un bloc .large (jusqu'à --large, autant que
+   la fenêtre le permet) ; grande lettre grise en Chorus derrière sa première lettre (\chapterheadingletter), que
+   cassetin.js suit là où le centrage la met (--x-lettrine ; sans script, au bord gauche du bloc). À côté d'une
+   couverture (couverture.css) et sur papier : dans la colonne, aligné à gauche. */
+.titre { position: relative; margin: 2.2em 0 1.6em; margin-inline: calc((min(100vw - 2 * var(--marge), var(--large)) - 100%) / -2); text-align: center; }
 .titre > * { position: relative; }
 .titre .lettrine {
-  position: absolute; left: -.04em; top: -.42em; font: italic 400 clamp(5.4rem, 16vw, 7.4rem)/1 var(--chorus);
+  position: absolute; left: var(--x-lettrine, -.04em); top: -.42em; font: italic 400 clamp(5.4rem, 16vw, 7.4rem)/1 var(--chorus);
   color: var(--pastel); user-select: none; pointer-events: none;
 }
-.titre h1 { margin: 0; font-size: clamp(1.9rem, 1.2rem + 3.6vw, 2.7rem); line-height: 1.12; letter-spacing: -.005em; text-wrap: pretty; }
+.titre h1 { margin: 0; font-size: clamp(1.9rem, 1.1rem + 3.4vw, 3.2rem); line-height: 1.12; letter-spacing: -.005em; text-align: center; text-wrap: balance; }
 .titre .surtitre { margin: 0 0 .35em; font: 400 .82em/1.3 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--doux); }
 .titre .soustitre { margin: .7em 0 0; font: 400 1.08em/1.35 var(--sans); color: var(--doux); text-wrap: pretty; }
 .titre .meta { margin: .8em 0 0; font: 400 .88em/1.4 var(--sans); color: var(--doux); }
@@ -268,7 +271,9 @@ footer.pied p { margin: .2em 0; }
   /* la lettrine dépasse un peu le haut du titre : juste assez de marge pour elle, le titre commence là où commence le
      texte des autres pages */
   .page { max-width: var(--col); padding: .9em 0 0; }
-  .titre { margin-top: 0; }
+  .titre { margin: 0 0 1.6em; text-align: left; }
+  .titre h1 { font-size: clamp(1.9rem, 1.2rem + 3.6vw, 2.7rem); text-align: left; text-wrap: pretty; }
+  .titre .lettrine { left: -.04em; }
   main { padding-bottom: 0; }
   main a[href] { background: none; border: 0; box-shadow: none; padding: 0; }
   main a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .85em; color: var(--doux); overflow-wrap: anywhere; }
@@ -295,6 +300,7 @@ footer.pied p { margin: .2em 0; }
 /* « plan: ligne » : les sections d'une page courte, en une ligne de liens sous le titre, au bleu des liens */
 .sommaire-ligne { margin: .8em 0 0; font: 400 .88em/1.5 var(--sans); }
 .sommaire-ligne ul { display: flex; flex-wrap: wrap; gap: .1rem 1.05rem; margin: 0; padding: 0; list-style: none; }
+.titre .sommaire-ligne ul { justify-content: center; }
 .sommaire-ligne li { display: inline-flex; align-items: center; min-height: 24px; margin: 0; }
 .sommaire-ligne a { border-radius: .15em; color: var(--lien); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
 /* au survol, rien que le léger cadre des renvois */
@@ -321,8 +327,8 @@ nav.plan .num { margin-right: .55em; }
   /* à côté du plan, un bloc large ne déborde qu'à droite, dans la place libre */
   :root:not(.sans-plan) .a-plan :is(.large, .paysage, .exo.elargi) { margin-inline: 0 calc(-1 * max(0px, min(var(--large) - 100%, (100vw - 2 * var(--marge) - 100%) / 2))); }
   .a-plan > nav.plan {
-    grid-column: 1; grid-row: 2 / span 3; align-self: start; justify-self: end; width: 15em; position: sticky; top: calc(var(--avert-h, 0px) + var(--h-tete) + 1.2rem);
-    max-height: calc(100dvh - var(--h-tete) - 2.4rem); overflow-y: auto; overscroll-behavior: contain; margin: 2.6em 0 0;
+    grid-column: 1; grid-row: 3 / span 3; align-self: start; justify-self: end; width: 15em; position: sticky; top: calc(var(--avert-h, 0px) + var(--h-tete) + 1.2rem);
+    max-height: calc(100dvh - var(--h-tete) - 2.4rem); overflow-y: auto; overscroll-behavior: contain; margin: 0;
   }
 }
 /* plus étroit : le sommaire ouvert flotte au-dessus de la page, à gauche, sous l'en-tête, sans rien déplacer ; un lien

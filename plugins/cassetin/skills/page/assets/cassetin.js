@@ -148,6 +148,26 @@
   addEventListener("afterprint", () => { replies.forEach(d => { d.open = false; }); });
 })();
 
+// lettrine : derrière la première lettre du titre, là où le centrage la met (--x-lettrine, relue chaque fois que le
+// titre change de taille : fenêtre, polices arrivées) ; sur papier, la feuille la remet au bord gauche
+(() => {
+  const lettrine = document.querySelector(".titre > .lettrine");
+  const h1 = lettrine && lettrine.parentNode.querySelector("h1");
+  if (!h1 || !window.ResizeObserver) return;
+  const placer = () => {
+    const w = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode()) && !/\S/.test(n.data));
+    if (!n) return;
+    const i = n.data.search(/\S/), r = document.createRange();
+    r.setStart(n, i); r.setEnd(n, i + 1);
+    const x = r.getBoundingClientRect().left - lettrine.parentNode.getBoundingClientRect().left;
+    lettrine.style.setProperty("--x-lettrine", `calc(${x.toFixed(1)}px - .04em)`);
+  };
+  new ResizeObserver(placer).observe(h1);
+  if (document.fonts) document.fonts.ready.then(placer);
+})();
+
 /*@ outils | Cours\. */
 /* Boîte à outils des jouets, reprise du moteur des cours complets (cours.js) : window.Cours. Référence : jouets.md.
    Une courbe, un marqueur ou une entrée de légende sans couleur prend l'encre de la page (« tirage »).

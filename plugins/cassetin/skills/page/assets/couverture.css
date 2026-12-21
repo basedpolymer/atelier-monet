@@ -72,6 +72,12 @@
 .couv-fiche dt { font-size: 2.4cqi; letter-spacing: .14em; text-transform: uppercase; }
 .couv-fiche dd { margin: 0; font-size: 3.3cqi; font-variant-numeric: tabular-nums; }
 .couv-pied { display: flex; justify-content: space-between; gap: 3cqi; font-size: 2.5cqi; letter-spacing: .16em; text-transform: uppercase; }
+/* à côté d'une couverture, le titre reste dans la colonne, aligné à gauche : élargi, il passerait sous elle ; le
+   sommaire ouvert garde sa place en face du titre */
+.couverture ~ .titre { margin-inline: 0; text-align: left; }
+.couverture ~ .titre h1 { font-size: clamp(1.9rem, 1.2rem + 3.6vw, 2.7rem); text-align: left; text-wrap: pretty; }
+.couverture ~ .titre .sommaire-ligne ul { justify-content: flex-start; }
+@media (min-width: 78rem) { :root:not(.sans-plan) .a-plan:has(> .couverture) > nav.plan { grid-row: 2 / span 3; margin-top: 2.6em; } }
 /* téléphone : pas de couverture, le titre ouvre la page (la planche montre toujours les siennes ; le PDF garde sa page de garde) */
 @media screen and (max-width: 40em) { .page > .couverture { display: none; } }
 /* grand écran : dans la marge de droite, sauf « corps » (couv-corps), qui reste dans la colonne, à droite du titre */
