@@ -1338,7 +1338,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
             if not meta.get("auteur"):
                 avis.append("« ia: » sans « auteur: » : le badge a besoin d'un nom (Claude Opus 5.6…)")
             else:
-                mention, style_ia = ia.badge(mode_ia, meta["auteur"], lang)
+                mention, style_ia = ia.badge(mode_ia, meta["auteur"])
                 ligne = [mention]
                 fin_ia = ia.colophon(mode_ia, meta["auteur"], lang, meta.get("ia-detail", ""), compose=True) + "\n"
                 metas_ia = ia.metas(mode_ia, meta["auteur"], titre_nu, meta.get("url", ""))

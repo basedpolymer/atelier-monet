@@ -1,10 +1,10 @@
 """Mention « page écrite par une IA », dans le style de l'imprimé et dans l'encre de la page (--tirage) :
-  - sous le titre, « ◆ Claude Opus 5.6, IA » : losange plein pour une IA, vide pour un humain ; il bouge deux fois, puis au survol ;
+  - sous le titre, « ◆ Claude Opus 5.6 » : losange plein pour une IA, vide pour un humain ; il bouge deux fois, puis au survol ;
   - à la fin, un colophon : une petite gravure, qui a écrit, comment (`ia-detail:`), et si un humain a relu.
 En-tête : `ia:` (options.md). Sert aussi aux pages qui n'ont pas cassetin :
 
     from ia import badge, colophon, metas
-    mention, style = badge("duo", "basedpolymer et Claude", "fr")
+    mention, style = badge("duo", "basedpolymer et Claude")
 
 Rien d'autre à charger : le colophon porte son style.
 """
@@ -69,15 +69,6 @@ STYLE_COLOPHON = """.ia-colophon{"""+ENCRE+""";max-width:36em;margin:1.1em auto 
 .ia-colophon p{max-width:none;margin:0;font:inherit;font-style:italic;text-align:center;text-indent:0;text-wrap:balance;color:inherit}"""
 
 
-def nommer(auteur, lang="fr"):
-    """« Claude Opus 5.6, IA » ; au milieu d'une phrase, « Claude (IA) et ses sous-agents »."""
-    sigle = {"fr": "IA", "en": "AI"}[lang]
-    m = re.search(r"Claude(?: [A-Z]\w+ [\d.]+)?", auteur)
-    if not m:
-        return auteur
-    return f"{auteur}, {sigle}" if m.end() == len(auteur) else f"{auteur[:m.end()]} ({sigle}){auteur[m.end():]}"
-
-
 def verifier(mode):
     mode = {"yes": "oui", "subagents": "sous-agents", "reviewed": "relu", "checked": "verifie", "hand": "main"}.get(mode, mode)
     if mode not in MODES:
@@ -85,11 +76,11 @@ def verifier(mode):
     return mode
 
 
-def badge(mode, auteur, lang="fr"):
+def badge(mode, auteur):
     """(mention, style) : la mention se met dans une ligne de texte, le style après le paragraphe."""
     mode = verifier(mode)
     los = "".join(f'<i class="{c}"></i>' for c in LOSANGES[mode])
-    nom = html.escape(auteur if mode == "main" else nommer(auteur, lang if lang in COLOPHON else "fr"), quote=False)
+    nom = html.escape(auteur, quote=False)
     return f'<span class="ia-badge"><span class="ia-los" aria-hidden="true">{los}</span>{nom}</span>', f"<style>{STYLE}</style>"
 
 
