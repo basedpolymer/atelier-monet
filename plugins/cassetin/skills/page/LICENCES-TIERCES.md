@@ -9,7 +9,7 @@ This skill bundles the work of other authors, under their own licenses.
 | [LaTeX.css](https://github.com/vincentdoerig/latex-css), Vincent Dörig : quelques règles de mise en page | inspiration de `assets/cassetin.css` | MIT (ci-dessous) |
 | [KaTeX](https://katex.org) 0.16.11, Khan Academy et contributeurs | `assets/katex.min.js`, `assets/katex.css` (et ses polices embarquées, écrites à part par `--exporter`) | MIT (ci-dessous) |
 | [mhchem](https://mhchem.github.io/MathJax-mhchem/) pour KaTeX 0.16.11, Martin Hensel et contributeurs : `\ce`, `\pu` | `assets/mhchem.min.js` | MIT (portage KaTeX, ci-dessus), Apache 2.0 (MathJax mhchem d'origine, notice dans le fichier) |
-| MLModern 2.0a (Daniel Benjamin Miller, d'après Latin Modern), New Computer Modern 8.1.1, graisses Book et Bold (Antonis Tsolomitis), Latin Modern (GUST, B. Jackowski, J. M. Nowacki) et TeX Gyre Chorus (GUST) | `assets/polices/*.woff2` (conversions au format WOFF2, réduites aux caractères employés ; dans MLModern, le μ grec reprend le signe micro ; `*-base.woff2` et `*-ext.woff2` : leurs sous-ensembles, tirés par `polices.py`, fichiers renommés comme le demande la licence) | GUST Font License (`assets/polices/GUST-FONT-LICENSE.txt`), c'est-à-dire LPPL 1.3c |
+| New Computer Modern 8.1.1, graisses Book et Bold (Antonis Tsolomitis), Latin Modern (GUST, B. Jackowski, J. M. Nowacki) et TeX Gyre Chorus (GUST) | `assets/polices/*.woff2` (conversions au format WOFF2 ; `*-base.woff2` et `*-ext.woff2` : leurs sous-ensembles, tirés par `polices.py`, fichiers renommés comme le demande la licence) | GUST Font License (`assets/polices/GUST-FONT-LICENSE.txt`), c'est-à-dire LPPL 1.3c |
 
 ## MIT : KaTeX
 

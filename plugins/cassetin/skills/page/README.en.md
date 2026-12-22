@@ -3,7 +3,7 @@
 *Français : [README.md](README.md) · Live example: [basedpolymer.eu/cassetin](https://basedpolymer.eu/cassetin/en)*
 
 A Claude Code skill: a short Markdown source becomes a self-contained HTML page that looks like a LaTeX document
-(MLModern, diamond rules, booktabs tables, boxes as cards laid on paper, a wordmark title, pre-rendered KaTeX, light and dark themes), or a full course:
+(New Computer Modern, diamond rules, booktabs tables, boxes as cards laid on paper, a wordmark title, pre-rendered KaTeX, light and dark themes), or a full course:
 linked chapters, interactive figures ("toys"), revision priorities. One option prints an A4 PDF, another makes the
 social preview image; a cover is drawn on request.
 
@@ -86,5 +86,5 @@ details in the files read on demand (`cours.md`, `exercices.md`, `jouets.md`, `c
 
 ## Licenses
 
-The skill's code and documentation: MIT (`LICENSE`). KaTeX (MIT), LaTeX.css (MIT), TeXtured (CC0) and the MLModern (LPPL), New
+The skill's code and documentation: MIT (`LICENSE`). KaTeX (MIT), LaTeX.css (MIT), TeXtured (CC0) and the New
 Computer Modern, Latin Modern and TeX Gyre Chorus fonts (GUST Font License) keep theirs: `LICENCES-TIERCES.md`.

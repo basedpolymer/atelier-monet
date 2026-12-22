@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MLModern (texte), New Computer Modern (sans et chasse fixe) et TeX Gyre Chorus en deux parts chacune, par
+"""New Computer Modern (graisses Book et Bold) et TeX Gyre Chorus en deux parts chacune, par
 unicode-range : une base (latin-1, et la ponctuation et les signes du français : œ Œ ’ “ ” « » – — … € ‰ espaces
 fines, flèches, signe moins…) et un complément (latin étendu, grec, symboles). Sur un site (--assets), le navigateur
 ne charge le complément que si la page en affiche un caractère ; une page autonome embarque la base seule, ou la police
@@ -8,15 +8,12 @@ entière si elle a besoin du complément (cassetin.py lit la plage dans la feuil
     python3 polices.py      # assets/polices/<nom>-base.woff2 et <nom>-ext.woff2, puis le bloc « polices » de cassetin.css
 
 Les fichiers complets (assets/polices/<nom>.woff2) restent la source et sont exportés aussi : d'autres pages les
-appellent directement. À relancer si l'un d'eux ou la plage de base change. Le texte est en MLModern 10 (CTAN,
-fonts/mlmodern/otf) : mêmes chasses que Latin Modern 10, mais des traits plus épais, aussi noirs que ceux des formules
-(KaTeX) et nets sur un écran de faible densité. Les newcm* sont les OTF « Book » et « Bold » de New Computer Modern
-(CTAN, fonts/newcomputermodern/otf). Tous sont réduits aux caractères de la Latin Modern ; MLModern se refait par
-    python3 polices.py --otf DOSSIER      (dossier des mlmroman10-*.otf)
-qui donne aussi au μ grec, absent de MLModern, le dessin du signe micro. Le gras du sans empattement a des minuscules 5 % plus étroites, et ni " ni
+appellent directement. À relancer si l'un d'eux ou la plage de base change. Les newcm* sont les OTF « Book » et
+« Bold » de New Computer Modern (CTAN, fonts/newcomputermodern/otf), réduits avec sous_ensemble() aux caractères de la
+Latin Modern qu'ils remplacent : la graisse Book, de mêmes chasses que Latin Modern 10 mais aux traits plus épais,
+reste nette sur un écran de faible densité ; le gras du sans empattement a des minuscules 5 % plus étroites, et ni " ni
 < ni > (repris par la police de repli). Dépendances (ce script seulement) : pip install fonttools brotli.
 """
-import io
 import re
 import sys
 from pathlib import Path
@@ -33,10 +30,10 @@ BASE = ("U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, 
         "U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD")
 # (fichier, famille, graisse, style, affichage) : l'ordre et les règles du bloc « polices » de cassetin.css
 FACES = [
-    ("mlmroman10-regular", "TX Roman", 400, "normal", "swap"),
-    ("mlmroman10-bold", "TX Roman", 700, "normal", "swap"),
-    ("mlmroman10-italic", "TX Roman", 400, "italic", "swap"),
-    ("mlmroman10-bolditalic", "TX Roman", 700, "italic", "swap"),
+    ("newcm10-book", "TX Roman", 400, "normal", "swap"),
+    ("newcm10-bold", "TX Roman", 700, "normal", "swap"),
+    ("newcm10-bookitalic", "TX Roman", 400, "italic", "swap"),
+    ("newcm10-bolditalic", "TX Roman", 700, "italic", "swap"),
     ("newcmsans10-book", "TX Sans", 400, "normal", "swap"),
     ("newcmsans10-bold", "TX Sans", 700, "normal", "swap"),
     ("newcmsans10-bookoblique", "TX Sans", 400, "italic", "swap"),
@@ -90,20 +87,6 @@ def sous_ensemble(source, cible, points):
     police.save(cible)
 
 
-def depuis_otf(dossier):
-    """assets/polices/mlmroman10-*.woff2, tirés des OTF de CTAN : mêmes caractères que le sans, μ grec compris."""
-    voulus = set(TTFont(POLICES / "newcmsans10-book.woff2").getBestCmap())
-    for otf in sorted(Path(dossier).rglob("mlmroman10-*.otf")):
-        police = TTFont(otf)
-        for table in police["cmap"].tables:
-            if 0xB5 in table.cmap:
-                table.cmap.setdefault(0x3BC, table.cmap[0xB5])
-        tampon = io.BytesIO()
-        police.save(tampon)
-        tampon.seek(0)
-        sous_ensemble(tampon, POLICES / f"{otf.stem}.woff2", voulus & set(police.getBestCmap()))
-
-
 def regle(nom, famille, graisse, style, affichage, plage):
     proprietes = [f'font-family: "{famille}"']
     if graisse:
@@ -115,8 +98,6 @@ def regle(nom, famille, graisse, style, affichage, plage):
 
 
 def main():
-    if "--otf" in sys.argv:
-        depuis_otf(sys.argv[sys.argv.index("--otf") + 1])
     base = {p for a, b in plages(BASE) for p in range(a, b + 1)}
     lignes = []
     for nom, famille, graisse, style, affichage in FACES:
@@ -137,7 +118,7 @@ def main():
     feuille = FEUILLE.read_text(encoding="utf-8")
     debut = feuille.index("/*@ polices */\n") + len("/*@ polices */\n")
     fin = feuille.index("/* polices de repli")
-    entete = ("/* MLModern et New Computer Modern en deux parts (polices.py, ne pas modifier à la main) : base\n"
+    entete = ("/* New Computer Modern en deux parts (polices.py, ne pas modifier à la main) : base\n"
               "   (latin-1, ponctuation du français), complément chargé seulement si la page en affiche un caractère */\n")
     FEUILLE.write_text(feuille[:debut] + entete + "\n".join(lignes) + "\n" + feuille[fin:], encoding="utf-8", newline="\n")
     print(f"bloc « polices » réécrit : {FEUILLE}")
