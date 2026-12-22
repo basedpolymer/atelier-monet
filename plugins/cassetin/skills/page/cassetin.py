@@ -33,6 +33,7 @@ from urllib.parse import urljoin, urlparse
 import biblio
 import couverture
 import graphique
+import ia
 import icone
 
 ICI = Path(__file__).resolve().parent
@@ -59,7 +60,7 @@ TEXTES = {
 ENCRES = ["#0078bf", "#00a95c", "#ff48b0", "#ff6c2f", "#00838a", "#765ba7", "#f15060", "#3255a4", "#bb8b41", "#62a8e5",
           "#a75154", "#4a9d7f"]
 # ce qu'un chapitre reprend de l'en-tête de l'accueil de son cours, s'il ne le dit pas lui-même
-HERITES = ("tirage", "densite", "auteur", "lang", "pied", "prive", "icone", "polices", "numeros", "epreuve", "avertissement", "biblio")
+HERITES = ("tirage", "densite", "auteur", "ia", "ia-detail", "lang", "pied", "prive", "icone", "polices", "numeros", "epreuve", "avertissement", "biblio")
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 REPLIS = ("demo", "corr", "indice", "plus")
@@ -1327,11 +1328,24 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     if meta.get("soustitre"):
         st = e(meta["soustitre"])
         tete.append(f'<p class="soustitre">{espaces_fines(st) if lang == "fr" else st}</p>')
-    ligne = [e(meta["auteur"])] if meta.get("auteur") else []
+    ligne, style_ia, fin_ia, metas_ia = [e(meta["auteur"])] if meta.get("auteur") else [], "", "", []
+    if (mode_ia := meta.get("ia", "non").lower()) not in ("non", "no", ""):
+        try:
+            mode_ia = ia.verifier(mode_ia)
+        except ValueError as x:
+            erreurs.append(str(x))
+        else:
+            if not meta.get("auteur"):
+                avis.append("« ia: » sans « auteur: » : le badge a besoin d'un nom (Claude Opus 5.6…)")
+            else:
+                mention, style_ia = ia.badge(mode_ia, meta["auteur"], lang)
+                ligne = [mention]
+                fin_ia = ia.colophon(mode_ia, meta["auteur"], lang, meta.get("ia-detail", ""), compose=True) + "\n"
+                metas_ia = ia.metas(mode_ia, meta["auteur"], titre_nu, meta.get("url", ""))
     if meta.get("date"):
         ligne.append(date_lisible(meta["date"], lang))
     if ligne:
-        tete.append(f'<p class="meta">{" · ".join(ligne)}</p>')
+        tete.append(f'<p class="meta">{" · ".join(ligne)}</p>{style_ia}')
     if nav_ligne:
         tete.append(nav_ligne)
     tete.append("</header>")
@@ -1381,7 +1395,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
         f'<button class="theme" type="button" aria-label="{T["theme"]}" title="{T["theme"]}">{AUTO}</button></span>'
         f'<span class="filet" aria-hidden="true"></span></div>\n'
         + (couv["html"] if couv else "") + "\n".join(tete) + "\n" + nav
-        + f'<main id="contenu" tabindex="-1">\n{corps.strip()}\n</main>\n{pied}</div>'
+        + f'<main id="contenu" tabindex="-1">\n{corps.strip()}\n</main>\n{fin_ia}{pied}</div>'
     )
     # caractères du texte (sans formules ni styles) : le complément d'une police n'est embarqué que si l'un d'eux est
     # dans sa plage
@@ -1503,6 +1517,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
         '<meta name="theme-color" content="#292929" media="(prefers-color-scheme: dark)">',
         f'<meta name="description" content="{e(description)}">' if description else "",
         f'<meta name="author" content="{e(meta["auteur"])}">' if meta.get("auteur") else "",
+        *metas_ia,
         '<meta name="robots" content="noindex, nofollow">' if meta.get("prive", "non") == "oui" else "",
         '<meta name="generator" content="cassetin">',
     ]

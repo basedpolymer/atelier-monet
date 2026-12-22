@@ -8,6 +8,9 @@
 - **Impression** : `entete: oui` (titre courant et numéro en haut des pages) ; bloc `::: paysage` (ses propres pages en paysage).
 - **Titre** : `surtitre: Rubrique` (petites capitales au-dessus du titre, seulement sur demande), `lettrine: 3|non`, `court:`
   (titre courant et onglet), `onglet:`, `icone:` (`couverture.md`).
+- **Page écrite par une IA** : `ia:` met un losange et « IA » à la ligne d'auteur, et un colophon à la fin de la page ; valeurs :
+  `oui`, `sous-agents`, `relu` (par un humain, en entier), `verifie` (par une seconde IA), `duo` (humain et IA), `main` (sans IA).
+  `ia-detail:` ajoute au colophon une phrase courte, propre à la page (« | » entre deux). Les chapitres d'un cours en héritent.
 - **Corps** : `numeros: non`, `densite: compacte`.
 - **Encre** : deux couleurs, `tirage: #d20f39 #e78284` (la seconde vaut en thème sombre) ; `tirage: non` (page grise) ; sans la
   ligne, une encre tirée du titre.
