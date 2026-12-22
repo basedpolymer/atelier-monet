@@ -10,7 +10,7 @@
   (titre courant et onglet), `onglet:`, `icone:` (`couverture.md`).
 - **Page écrite par une IA** : `ia:` met un losange devant l'auteur, et un colophon à la fin de la page ; valeurs :
   `oui`, `sous-agents`, `relu` (par un humain, en entier), `verifie` (par une seconde IA), `duo` (humain et IA), `main` (sans IA).
-  `ia-detail:` ajoute au colophon une phrase courte, propre à la page (« | » entre deux). Les chapitres d'un cours en héritent.
+  `ia-detail:` ajoute au colophon une phrase courte, propre à la page, qui ne redit ni l'auteur ni la relecture (« | » entre deux). Les chapitres d'un cours en héritent.
 - **Corps** : `numeros: non`, `densite: compacte`.
 - **Encre** : deux couleurs, `tirage: #d20f39 #e78284` (la seconde vaut en thème sombre) ; `tirage: non` (page grise) ; sans la
   ligne, une encre tirée du titre.
@@ -37,7 +37,7 @@ fichier à chaque construction, en bloc de code. Pour montrer une source sans la
 
 ## Ligne de commande
 
-- `--polices locales` : 100 Ko de moins si New Computer Modern et Latin Modern sont installées.
+- `--polices locales` : 100 Ko de moins si MLModern et New Computer Modern sont installées.
 - `--assets /chemin` : page légère qui lie l'export du gabarit (`--exporter DOSSIER`).
 - `CASSETIN_NAVIGATEUR=chemin` : le navigateur de `--pdf` et `--apercu`.
 - Source `nom.tx.html` : même en-tête, mêmes classes, en HTML.

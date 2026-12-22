@@ -12,7 +12,7 @@ Cette page montre tous les composants, dans l'ordre où un document les rencontr
 
 ## Texte courant
 
-Le texte est en New Computer Modern, justifié et coupé. L'*emphase* est en italique, le **gras** reste rare. Un lien externe est encadré de corail ([TeXtured](https://github.com/jdujava/TeXtured)), un renvoi interne de gris : voir [](#encadres), la [](#fig-schema) et le [](#tab-regimes). Une source se cite ainsi [Thermo 2026, p. 12]{.src}, un apport extérieur ainsi : [la constante de Boltzmann vaut \(1{,}381\cdot 10^{-23}\ \text{J/K}\)]{.hs}. Une note de bas de page[^1] et du `code en ligne` complètent le tout.
+Le texte est en MLModern, justifié et coupé. L'*emphase* est en italique, le **gras** reste rare. Un lien externe est encadré de corail ([TeXtured](https://github.com/jdujava/TeXtured)), un renvoi interne de gris : voir [](#encadres), la [](#fig-schema) et le [](#tab-regimes). Une source se cite ainsi [Thermo 2026, p. 12]{.src}, un apport extérieur ainsi : [la constante de Boltzmann vaut \(1{,}381\cdot 10^{-23}\ \text{J/K}\)]{.hs}. Une note de bas de page[^1] et du `code en ligne` complètent le tout.
 
 [^1]: Le texte de la note.
 

@@ -1,6 +1,6 @@
 """Mention « page écrite par une IA », dans le style de l'imprimé et dans l'encre de la page (--tirage) :
-  - sous le titre, « ◆ Claude Opus 5.6 » : losange plein pour une IA, vide pour un humain ; il bouge deux fois, puis au survol ;
-  - à la fin, un colophon : une petite gravure, qui a écrit, comment (`ia-detail:`), et si un humain a relu.
+  - sous le titre, « ◆ Claude Opus 5.6 » : losange plein pour une IA, vide pour un humain ; il bouge deux fois à l'ouverture ;
+  - à la fin, un colophon : une petite gravure, une phrase (qui a écrit, si un humain a tout relu), et `ia-detail:` s'il y en a un.
 En-tête : `ia:` (options.md). Sert aussi aux pages qui n'ont pas cassetin :
 
     from ia import badge, colophon, metas
@@ -34,17 +34,21 @@ GRAVURES = {
     "duo": '<g transform="rotate(38 12 12)"><path class="opaque" d="M10.2 1.5h3.6v15.2L12 21.5l-1.8-4.8z"/><path d="M10.2 4.6h3.6M10.2 16.7h3.6"/></g><g transform="rotate(-38 12 12)"><path class="opaque" d="M11.1 1.5h1.8v9.3h-1.8z"/><path class="e" d="M10.4 10.8h3.2l1 4.4-2.6 6.9-2.6-6.9z"/><path d="M12 22v-5.6"/></g>',
     "main": '<path d="M16.8 3.2 20.8 7.2 8.6 19.4 3.4 20.6 4.6 15.4z"/><path d="m14.4 5.6 4 4"/><path class="e" d="m4.6 15.4 4 4"/>',
 }
-# colophon : la première phrase ({a} : l'auteur), puis la relecture
+# colophon : une phrase, qui a écrit et si un humain a tout relu ({a} : l'auteur)
 COLOPHON = {
-    "fr": {"oui": "Texte écrit par {a}, une intelligence artificielle", "sous-agents": "Texte écrit par {a}, des intelligences artificielles",
-           "relu": "Texte écrit par {a}, une intelligence artificielle,<br>et relu en entier par un humain", "verifie": "Texte écrit par {a}, une intelligence artificielle,<br>et vérifié par une autre",
-           "duo": "Page faite par {a}, une intelligence artificielle", "main": "Texte écrit par {a}, sans intelligence artificielle"},
-    "en": {"oui": "Text written by {a}, an artificial intelligence", "sous-agents": "Text written by {a}, artificial intelligences",
-           "relu": "Text written by {a}, an artificial intelligence,<br>and fully reviewed by a human", "verifie": "Text written by {a}, an artificial intelligence,<br>and checked by another",
-           "duo": "Page made by {a}, an artificial intelligence", "main": "Text written by {a}, without artificial intelligence"},
+    "fr": {"oui": "Écrit par {a}, une IA, sans relecture humaine complète.",
+           "sous-agents": "Écrit par {a}, des IA, sans relecture humaine complète.",
+           "relu": "Écrit par {a}, une IA, et relu en entier par un humain.",
+           "verifie": "Écrit par {a}, une IA, et vérifié par une autre, sans relecture humaine complète.",
+           "duo": "Fait par {a}, une IA.",
+           "main": "Écrit par {a}, sans IA."},
+    "en": {"oui": "Written by {a}, an AI, without a full human review.",
+           "sous-agents": "Written by {a}, all AIs, without a full human review.",
+           "relu": "Written by {a}, an AI, and fully reviewed by a human.",
+           "verifie": "Written by {a}, an AI, and checked by another, without a full human review.",
+           "duo": "Made by {a}, an AI.",
+           "main": "Written by {a}, without AI."},
 }
-COMPOSE = {"fr": ",<br>composé en New Computer Modern", "en": ",<br>set in New Computer Modern"}
-NON_RELU = {"fr": "Aucune relecture humaine intégrale n'est déclarée.", "en": "No full human review is declared."}
 
 ENCRE = "--ia-encre:color-mix(in srgb,var(--tirage,currentColor) 62%,var(--encre,currentColor));--ia-fond:var(--fond,light-dark(#f9fafb,#292929))"
 STYLE = """.ia-badge{"""+ENCRE+"""}
@@ -54,12 +58,8 @@ STYLE = """.ia-badge{"""+ENCRE+"""}
 .ia-los .s{width:.4em;height:.4em;align-self:center}
 .ia-los .s:nth-child(2){animation-delay:.2s}.ia-los .s:nth-child(3){animation-delay:.4s}
 .ia-los .d{background:linear-gradient(135deg,var(--ia-encre) 50%,transparent 50%);animation:ia-tour 2.4s ease-in-out CYCLES}
-.ia-badge:hover :is(.p,.s){animation:ia-plein-s 2.4s ease-in-out infinite}
-.ia-badge:hover .d{animation:ia-tour-s 2.4s ease-in-out infinite}
 @keyframes ia-plein{0%{background-size:100% 0}45%,100%{background-size:100% 100%}}
-@keyframes ia-plein-s{0%{background-size:100% 0}45%,100%{background-size:100% 100%}}
 @keyframes ia-tour{40%,100%{rotate:405deg}}
-@keyframes ia-tour-s{40%,100%{rotate:405deg}}
 @media (prefers-reduced-motion:reduce){.ia-badge .ia-los i{animation:none}}"""
 STYLE = STYLE.replace("CYCLES", str(CYCLES))
 STYLE_COLOPHON = """.ia-colophon{"""+ENCRE+""";max-width:36em;margin:1.1em auto 2em;padding:0 1.25rem;text-align:center;font-size:.9rem;line-height:1.5;color:var(--doux,light-dark(#595959,#a6a6a6));break-inside:avoid}
@@ -84,17 +84,12 @@ def badge(mode, auteur):
     return f'<span class="ia-badge"><span class="ia-los" aria-hidden="true">{los}</span>{nom}</span>', f"<style>{STYLE}</style>"
 
 
-def colophon(mode, auteur, lang="fr", detail="", compose=False):
-    """La fin de la page. `compose` : dire aussi la police (pages en New Computer Modern). `detail` : phrases en plus, séparées par « | »."""
+def colophon(mode, auteur, lang="fr", detail=""):
+    """La fin de la page. `detail` : phrases en plus, séparées par « | »."""
     mode = verifier(mode)
-    lang = lang if lang in COLOPHON else "fr"
     e = lambda t: html.escape(t, quote=False)
-    paras = [COLOPHON[lang][mode].format(a=e(auteur)) + (COMPOSE[lang] if compose and mode not in ("relu", "verifie", "duo") else "") + "."]
-    # la dernière ligne dit déjà qu'aucun humain n'a tout relu : ne pas le répéter
-    paras += [re.sub(r" ([:;?!»])", "\u00a0\\1", e(p.strip())).replace("« ", "«\u00a0") for p in re.split(r"\||(?<=\.) (?=Aucune? |No )", detail)
-              if p.strip() and not re.search("relecture humaine|human review", p)]
-    if mode in ("oui", "sous-agents", "verifie"):
-        paras.append(NON_RELU[lang])
+    paras = [COLOPHON.get(lang, COLOPHON["fr"])[mode].format(a=re.sub(r"\w+-\w+", r'<span style="white-space:nowrap">\g<0></span>', e(auteur)))]
+    paras += [re.sub(r" ([:;?!»])", "\u00a0\\1", e(p.strip())).replace("« ", "«\u00a0") for p in detail.split("|") if p.strip()]
     return (f'<style>{STYLE_COLOPHON}</style><div class="ia-colophon"><svg viewBox="0 0 24 24" aria-hidden="true">{GRAVURES[mode]}</svg>'
             + "".join(f"<p>{p}</p>" for p in paras) + "</div>")
 

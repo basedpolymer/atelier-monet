@@ -82,12 +82,12 @@ GENERIQUES = {"a retenir", "retenir", "piege", "pieges", "attention", "remarque"
 VIDES = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 FERMETURE_LIBRE = {"p", "li", "td", "th", "tr", "dt", "dd", "thead", "tbody", "tfoot", "colgroup", "option", "caption"}
 LOCALES = {
-    "newcm10-book": "NewCM10-Book", "newcm10-bold": "NewCM10-Bold", "newcm10-bookitalic": "NewCM10-BookItalic",
-    "newcm10-bolditalic": "NewCM10-BoldItalic", "newcmsans10-book": "NewCMSans10-Book", "newcmsans10-bold": "NewCMSans10-Bold",
+    "mlmroman10-regular": "MLMRoman10-Regular", "mlmroman10-bold": "MLMRoman10-Bold", "mlmroman10-italic": "MLMRoman10-Italic",
+    "mlmroman10-bolditalic": "MLMRoman10-BoldItalic", "newcmsans10-book": "NewCMSans10-Book", "newcmsans10-bold": "NewCMSans10-Bold",
     "newcmsans10-bookoblique": "NewCMSans10-BookOblique", "newcmsans10-boldoblique": "NewCMSans10-BoldOblique",
     "newcmmono10-book": "NewCMMono10-Book", "texgyrechorus-mediumitalic": "TeXGyreChorus-MediumItalic",
 }
-TOUJOURS = {"newcm10-book", "newcm10-bold", "newcm10-bookitalic", "newcmsans10-book", "newcmsans10-bold"}
+TOUJOURS = {"mlmroman10-regular", "mlmroman10-bold", "mlmroman10-italic", "newcmsans10-book", "newcmsans10-bold"}
 # polices de KaTeX exportées pour un site (--exporter) : un fichier par fonte, nommé comme dans la distribution de KaTeX
 STYLES_KATEX = {("400", "normal"): "Regular", ("700", "normal"): "Bold", ("400", "italic"): "Italic", ("700", "italic"): "BoldItalic"}
 # images : largeur de la colonne (41em à .9375rem, 44em à .875rem en densité compacte), pour « sizes » de srcset
@@ -933,7 +933,7 @@ class Controle(HTMLParser):
             self.niveau = n
         if (tag in ("em", "i") and any(t in ("strong", "b") for t in self.pile)
                 or tag in ("strong", "b") and any(t in ("em", "i") for t in self.pile)):
-            self.polices.add("newcm10-bolditalic")
+            self.polices.add("mlmroman10-bolditalic")
         if tag in ("code", "pre", "kbd", "samp"):
             self.polices.add("newcmmono10-book")
         if tag not in VIDES:
@@ -1340,7 +1340,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
             else:
                 mention, style_ia = ia.badge(mode_ia, meta["auteur"])
                 ligne = [mention]
-                fin_ia = ia.colophon(mode_ia, meta["auteur"], lang, meta.get("ia-detail", ""), compose=True) + "\n"
+                fin_ia = ia.colophon(mode_ia, meta["auteur"], lang, meta.get("ia-detail", "")) + "\n"
                 metas_ia = ia.metas(mode_ia, meta["auteur"], titre_nu, meta.get("url", ""))
     if meta.get("date"):
         ligne.append(date_lisible(meta["date"], lang))
@@ -1414,7 +1414,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     mode = options.polices or meta.get("polices") or "embarquees"
     garde_couv = "couv-garde" in page
     utiles = (set(TOUJOURS) | controle.polices | ({"texgyrechorus-mediumitalic"} if lettrine or garde_couv else set())
-              | ({"newcm10-bolditalic"} if 'class="marque"' in page else set()))
+              | ({"mlmroman10-bolditalic"} if 'class="marque"' in page else set()))
     motifs = sans_code(page)
     js = scripts(motifs)
     amorce = ('try{var t=localStorage.getItem("tx-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;'
@@ -1433,7 +1433,7 @@ def construire(meta, corps, dossier, options, cours=None, page_nom="page.html"):
     if assets:
         # base (latin-1 et ponctuation) des deux polices du premier écran ; le complément se charge à la demande
         liens = "".join(f'<link rel="preload" href="{assets}/polices/{f}-base.woff2" as="font" type="font/woff2" crossorigin>\n'
-                        for f in ("newcm10-book", "newcmsans10-bold"))
+                        for f in ("mlmroman10-regular", "newcmsans10-bold"))
         if n_formules or outils:
             liens += f'<link rel="stylesheet" href="{assets}/katex.css">\n'
         liens += f'<link rel="stylesheet" href="{assets}/cassetin.css">\n'
@@ -1873,7 +1873,7 @@ def main():
                                              "(toutes ses sources : un cours entier)")
     p.add_argument("-o", "--sortie", help="fichier produit (défaut : même nom, en .html) ; pour un dossier, dossier de sortie")
     p.add_argument("--ouvrir", action="store_true", help="ouvrir la page : dans le panneau de vitrine s'il est installé, sinon dans le navigateur")
-    p.add_argument("--polices", choices=["embarquees", "locales"], help="embarquees (défaut) ou locales (New Computer Modern et Latin Modern du système)")
+    p.add_argument("--polices", choices=["embarquees", "locales"], help="embarquees (défaut) ou locales (MLModern et New Computer Modern du système)")
     p.add_argument("--assets", help="adresse d'un dossier exporté (site) : styles, moteur et polices liés au lieu d'être embarqués")
     p.add_argument("--images", choices=["embarquees", "liees"], default="embarquees")
     p.add_argument("--pdf", action="store_true", help="écrire aussi nom.pdf (A4) à côté de la page : Chrome sans interface, ou Edge")

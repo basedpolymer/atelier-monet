@@ -2,8 +2,8 @@
 
 *English: [README.en.md](README.en.md) · Exemple en ligne : [basedpolymer.eu/cassetin](https://basedpolymer.eu/cassetin)*
 
-Skill Claude Code : une source Markdown courte devient une page HTML autonome au style d'un document LaTeX (New
-Computer Modern, filets à losanges, tableaux booktabs, encadrés en cartes de papier posées, titre-marque, formules KaTeX pré-rendues, thème clair et sombre), ou un cours
+Skill Claude Code : une source Markdown courte devient une page HTML autonome au style d'un document LaTeX
+(MLModern, filets à losanges, tableaux booktabs, encadrés en cartes de papier posées, titre-marque, formules KaTeX pré-rendues, thème clair et sombre), ou un cours
 complet : chapitres reliés, jouets interactifs, priorités de révision. Une option en tire un PDF A4, une autre l'image
 de partage ; une couverture se dessine sur demande.
 
@@ -101,5 +101,5 @@ ne l'emporte pas).
 
 ## Licences
 
-Code et documentation du skill : MIT (`LICENSE`). KaTeX et mhchem (MIT, Apache 2.0), LaTeX.css (MIT), TeXtured (CC0) et les polices New Computer Modern, Latin Modern et TeX Gyre Chorus (GUST Font License) gardent
+Code et documentation du skill : MIT (`LICENSE`). KaTeX et mhchem (MIT, Apache 2.0), LaTeX.css (MIT), TeXtured (CC0) et les polices MLModern (LPPL), New Computer Modern, Latin Modern et TeX Gyre Chorus (GUST Font License) gardent
 les leurs : `LICENCES-TIERCES.md`.
